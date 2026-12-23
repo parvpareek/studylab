@@ -1,0 +1,976 @@
+"""StudyLab core: course paths, content loading, code runner, validation, events, progress.
+
+Shared by server.py (HTTP) and labctl.py (the CLI a tutor harness uses). Stdlib only.
+
+Paths
+- The app (this folder) never holds learner data, so `git pull` can't touch progress.
+- Each course lives in STUDYLAB_HOME/courses/<name>/ (STUDYLAB_HOME defaults to ~/.studylab):
+    course.json            name, title, subject
+    lessons/*.json         every lesson (installed from a pack or pushed by the tutor)
+    tracks.json            tracks installed from packs
+    learner/profile.json   who the learner is (written by the tutor during onboarding)
+    plan/curriculum.json   concepts, prerequisites, tracks, depth (written by the tutor)
+    plan/journal.md        one line per tutor decision, so the next session knows why
+    state.json events.ndjson outbox/ tmp/
+- The active course: STUDYLAB_COURSE, else the name in STUDYLAB_HOME/current.
+- STUDYLAB_DATA=<dir> points straight at a course folder (tests use this).
+"""
+from __future__ import annotations
+
+import copy
+import json
+import math
+import os
+import re
+import shutil
+import signal
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+APP = Path(__file__).resolve().parent
+REPO = APP.parent
+STATIC = APP / "static"
+HOME = Path(os.environ.get("STUDYLAB_HOME") or (Path.home() / ".studylab")).expanduser().resolve()
+COURSE_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,47}$")
+
+# Course paths; set by configure(). DATA is None when no course is selected yet.
+DATA: Path | None = None
+STATE = EVENTS = LESSONS = OUTBOX = TMP = COURSE_FILE = TRACKS_FILE = None
+PROFILE = CURRICULUM = JOURNAL = TARGET = NOTES = MISTAKES = None
+
+
+def courses_dir() -> Path:
+    return HOME / "courses"
+
+
+def list_courses() -> list:
+    d = courses_dir()
+    return sorted(p.name for p in d.iterdir() if (p / "course.json").exists()) if d.exists() else []
+
+
+def current_course() -> str | None:
+    name = os.environ.get("STUDYLAB_COURSE")
+    if not name:
+        cur = HOME / "current"
+        name = cur.read_text(encoding="utf-8").strip() if cur.exists() else ""
+    return name or None
+
+
+def configure(data: Path | None) -> None:
+    """Point every course path at `data` (a course folder) and create its subfolders if it exists."""
+    global DATA, STATE, EVENTS, LESSONS, OUTBOX, TMP, COURSE_FILE, TRACKS_FILE, PROFILE, CURRICULUM, JOURNAL
+    global TARGET, NOTES, MISTAKES
+    DATA = Path(data).resolve() if data else None
+    if DATA is None:
+        STATE = EVENTS = LESSONS = OUTBOX = TMP = COURSE_FILE = TRACKS_FILE = None
+        PROFILE = CURRICULUM = JOURNAL = TARGET = NOTES = MISTAKES = None
+        return
+    STATE, EVENTS = DATA / "state.json", DATA / "events.ndjson"
+    LESSONS, OUTBOX, TMP = DATA / "lessons", DATA / "outbox", DATA / "tmp"
+    COURSE_FILE, TRACKS_FILE = DATA / "course.json", DATA / "tracks.json"
+    PROFILE = DATA / "learner" / "profile.json"
+    CURRICULUM, JOURNAL = DATA / "plan" / "curriculum.json", DATA / "plan" / "journal.md"
+    TARGET = DATA / "plan" / "target.md"
+    NOTES, MISTAKES = DATA / "learner" / "notes.md", DATA / "learner" / "mistakes.md"
+    if DATA.exists():
+        for d in (LESSONS, OUTBOX, OUTBOX / "done", TMP, PROFILE.parent, CURRICULUM.parent):
+            d.mkdir(parents=True, exist_ok=True)
+
+
+def _initial_data() -> Path | None:
+    if os.environ.get("STUDYLAB_DATA"):
+        return Path(os.environ["STUDYLAB_DATA"])
+    name = current_course()
+    return courses_dir() / name if name else None
+
+
+configure(_initial_data())
+
+
+def course_info() -> dict:
+    """course.json of the active course (name, title, subject), with safe defaults."""
+    info = {}
+    if COURSE_FILE and COURSE_FILE.exists():
+        try:
+            info = read_json(COURSE_FILE)
+        except Exception:
+            info = {}
+    if not isinstance(info, dict):
+        info = {}
+    name = info.get("name") or (DATA.name if DATA else "")
+    return {"name": name, "title": info.get("title") or name or "StudyLab", "subject": info.get("subject") or ""}
+
+MAX_OUTPUT = 20_000
+MAX_CODE = 200_000
+DEFAULT_TIMEOUT = 5.0
+MAX_TIMEOUT = 10.0
+PASS_MARKER = "TESTS PASSED"
+SECRET_CHALLENGE_KEYS = ("tests", "solution")
+
+
+MIN_PYTHON = (3, 10)
+
+
+def _pick_python() -> str:
+    """Interpreter for learner code: STUDYLAB_PYTHON, else this one (3.10+), else the newest python3.x on PATH."""
+    env = os.environ.get("STUDYLAB_PYTHON")
+    if env and Path(env).exists():
+        return env
+    if sys.version_info[:2] >= MIN_PYTHON:
+        return sys.executable
+    for minor in range(20, MIN_PYTHON[1] - 1, -1):
+        found = shutil.which(f"python3.{minor}")
+        if found:
+            return found
+    return sys.executable
+
+
+PYTHON = _pick_python()
+
+
+def now_iso() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+
+
+# ---------------------------------------------------------------- content
+
+def read_json(path: Path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _read_list(p: Path | None, key: str | None = None) -> list:
+    if not p or not p.exists():
+        return []
+    try:
+        data = read_json(p)
+        if key is not None:
+            data = data.get(key) if isinstance(data, dict) else None
+        return [t for t in data if isinstance(t, dict) and t.get("id")] if isinstance(data, list) else []
+    except Exception as e:
+        print(f"bad {p.name}:", e, file=sys.stderr, flush=True)
+        return []
+
+
+def load_tracks_file() -> list:
+    """Tracks from the course's tracks.json (packs) then plan/curriculum.json; first definition wins."""
+    out, seen = [], set()
+    for t in _read_list(TRACKS_FILE) + _read_list(CURRICULUM, "tracks"):
+        if t["id"] not in seen:
+            seen.add(t["id"])
+            out.append({"id": str(t["id"]), "name": str(t.get("name") or t["id"]),
+                        "color": str(t.get("color") or "#9aa7d0"), "blurb": str(t.get("blurb") or "")})
+    return out
+
+
+def _load_dir(folder: Path, origin: str) -> list:
+    mods = []
+    for p in sorted(folder.glob("*.json")):
+        if p.name == "tracks.json" or p.name.startswith("."):
+            continue
+        try:
+            m = read_json(p)
+        except Exception as e:
+            print(f"bad content file {p}: {e}", file=sys.stderr, flush=True)
+            continue
+        if isinstance(m, dict) and m.get("id"):
+            m["_file"] = str(p)
+            # "content" = installed from a pack (source.pack set); "inbox" = pushed by the tutor
+            src = m.get("source") if isinstance(m.get("source"), dict) else {}
+            m["_origin"] = "content" if src.get("pack") else origin
+            mods.append(m)
+    return mods
+
+
+def load_raw_modules() -> list:
+    """Every lesson in the course's lessons/ folder."""
+    if LESSONS is None or not LESSONS.exists():
+        return []
+    by_id: dict = {}
+    for m in _load_dir(LESSONS, "inbox"):
+        by_id[str(m["id"])] = m
+    mods = list(by_id.values())
+    mods.sort(key=lambda m: (str(m.get("track", "")), m.get("order", 0) or 0, str(m.get("id"))))
+    return mods
+
+
+def merged_tracks(mods: list) -> list:
+    """tracks.json plus any track created by a module's inline track_meta."""
+    tracks = load_tracks_file()
+    known = {t.get("id") for t in tracks}
+    for m in mods:
+        meta, tid = m.get("track_meta"), m.get("track")
+        if tid and tid not in known and isinstance(meta, dict):
+            tracks.append({
+                "id": tid,
+                "name": str(meta.get("name") or tid),
+                "color": str(meta.get("color") or "#9aa7d0"),
+                "blurb": str(meta.get("blurb") or ""),
+            })
+            known.add(tid)
+    return tracks
+
+
+# ---------------------------------------------------------------- units (flat module | part | synthesis)
+#
+# A "unit" is anything with its own quiz + challenges + progress state:
+#   flat module  -> unit key None          state: state.modules[mid]
+#   part         -> unit key "<part id>"   state: state.modules[mid].parts[pid]
+#   synthesis    -> unit key "synthesis"   state: state.modules[mid].synthesis
+
+SYNTHESIS = "synthesis"
+FLAT_PASS = 0.7
+PARTS_PASS = 0.8
+FLAT_STATE_KEYS = ("briefRead", "quizBest", "quizLast", "quizTotal", "quizAt", "challenges",
+                   "explain", "explainedAt", "finishedAt", "feedback", "feel")
+
+
+def is_parts_module(m) -> bool:
+    return isinstance(m, dict) and isinstance(m.get("parts"), list)
+
+
+def _num(v, default):
+    return v if isinstance(v, (int, float)) and not isinstance(v, bool) else default
+
+
+def ordered_parts(m: dict) -> list:
+    """Parts sorted by `order`, falling back to array position."""
+    parts = [(i, p) for i, p in enumerate(m.get("parts") or []) if isinstance(p, dict)]
+    parts.sort(key=lambda ip: (_num(ip[1].get("order"), ip[0]), ip[0]))
+    return [p for _, p in parts]
+
+
+def units_of(m: dict):
+    """Yield (path_prefix, unit_key, unit) for every unit of a module, in array order."""
+    if not isinstance(m, dict):
+        return
+    if is_parts_module(m):
+        for i, p in enumerate(m["parts"]):
+            if isinstance(p, dict):
+                yield f"parts[{i}].", p.get("id"), p
+        if isinstance(m.get("synthesis"), dict):
+            yield "synthesis.", SYNTHESIS, m["synthesis"]
+    else:
+        yield "", None, m
+
+
+def _items(unit: dict, key: str):
+    v = unit.get(key)
+    return [x for x in v if isinstance(x, dict)] if isinstance(v, list) else []
+
+
+def iter_questions(m: dict):
+    """Yield (path, index, unit_key, question) for every quiz question in a module."""
+    for path, ukey, unit in units_of(m):
+        for i, q in enumerate(unit.get("quiz") or []):
+            if isinstance(q, dict):
+                yield path, i, ukey, q
+
+
+def iter_challenges(m: dict):
+    """Yield (path, index, unit_key, challenge) for every challenge in a module."""
+    for path, ukey, unit in units_of(m):
+        for i, c in enumerate(unit.get("challenges") or []):
+            if isinstance(c, dict):
+                yield path, i, ukey, c
+
+
+def event_part_id(unit_key):
+    """part_id as written to events: part id for parts, null for synthesis and flat."""
+    return None if unit_key in (None, SYNTHESIS) else unit_key
+
+
+def _strip_secrets(node) -> None:
+    """Remove tests/solution from every challenge, at any depth (flat, parts, synthesis)."""
+    if isinstance(node, dict):
+        for k, v in node.items():
+            if k == "challenges" and isinstance(v, list):
+                for c in v:
+                    if isinstance(c, dict):
+                        for s in SECRET_CHALLENGE_KEYS:
+                            c.pop(s, None)
+            _strip_secrets(v)
+    elif isinstance(node, list):
+        for v in node:
+            _strip_secrets(v)
+
+
+def client_module(m: dict) -> dict:
+    """Copy of a module safe to send to the browser: no tests, no solutions."""
+    out = copy.deepcopy(m)
+    out["inbox"] = out.pop("_origin", "content") == "inbox"
+    out.pop("_file", None)
+    _strip_secrets(out)
+    return out
+
+
+def load_client_content() -> dict:
+    mods = load_raw_modules()
+    return {"course": course_info(), "tracks": merged_tracks(mods), "modules": [client_module(m) for m in mods]}
+
+
+def find_challenge(challenge_id: str):
+    """-> (module, unit_key, challenge) for a challenge anywhere in any lesson, or (None, None, None)."""
+    for m in load_raw_modules():
+        for _, _, ukey, c in iter_challenges(m):
+            if c.get("id") == challenge_id:
+                return m, ukey, c
+    return None, None, None
+
+
+# ---------------------------------------------------------------- runner
+
+def run_python(code: str, timeout: float = DEFAULT_TIMEOUT, stdin: str = "") -> dict:
+    """Run code in a fresh isolated interpreter; kill the whole process group on timeout.
+    stdin is what the program reads from input(); it never inherits the server's terminal (no hangs)."""
+    tmpdir = tempfile.mkdtemp(prefix="run_", dir=str(TMP) if TMP else None)   # no course yet: system temp
+    script = Path(tmpdir) / "main.py"
+    script.write_text(code, encoding="utf-8")
+    t0 = time.perf_counter()
+    proc = subprocess.Popen(
+        [PYTHON, "-I", "-u", str(script)],
+        cwd=tmpdir, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        text=True, start_new_session=True,
+    )
+    timed_out = False
+    try:
+        out, err = proc.communicate(input=stdin or "", timeout=timeout)
+    except subprocess.TimeoutExpired:
+        timed_out = True
+        try:
+            os.killpg(proc.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        out, err = proc.communicate()
+    elapsed_ms = round((time.perf_counter() - t0) * 1000, 1)
+    shutil.rmtree(tmpdir, ignore_errors=True)
+    return {
+        "stdout": (out or "")[-MAX_OUTPUT:],
+        "stderr": (err or "")[-MAX_OUTPUT:],
+        "exit_code": proc.returncode if proc.returncode is not None else -1,
+        "elapsed_ms": elapsed_ms,
+        "timed_out": timed_out,
+    }
+
+
+def challenge_timeout(ch: dict) -> float:
+    try:
+        t = float(ch.get("timeout", DEFAULT_TIMEOUT))
+    except (TypeError, ValueError):
+        t = DEFAULT_TIMEOUT
+    return max(0.5, min(MAX_TIMEOUT, t))
+
+
+def run_challenge(code: str, ch: dict) -> dict:
+    """User code + hidden tests. Passed = exit 0 and the pass marker printed."""
+    tests = ch.get("tests") or ""
+    res = run_python(code + "\n\n" + tests, timeout=challenge_timeout(ch), stdin=ch.get("stdin") or "")
+    res["passed"] = bool(tests) and res["exit_code"] == 0 and PASS_MARKER in res["stdout"]
+    return res
+
+
+def error_summary(res: dict) -> str | None:
+    """One line describing why a run failed (for events and reports)."""
+    if res.get("passed"):
+        return None
+    if res.get("timed_out"):
+        return "Timeout: killed after the time limit"
+    lines = [ln.strip() for ln in (res.get("stderr") or "").splitlines() if ln.strip()]
+    if lines:
+        return lines[-1][:300]
+    if res.get("exit_code") == 0:
+        return f"Exited 0 but did not print {PASS_MARKER}"
+    return f"exit code {res.get('exit_code')}"
+
+
+# ---------------------------------------------------------------- validation
+
+ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")
+COLOR_RE = re.compile(r"^#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$")
+QUIZ_TYPES = ("mcq", "short", "predict")
+CHALLENGE_KINDS = ("fill", "fix", "write")
+KNOWN_MODULE_KEYS = {
+    "id", "track", "order", "title", "subtitle", "minutes", "brief", "quiz", "challenges",
+    "track_meta", "explain_prompt", "source", "passMark", "parts", "synthesis", "intro",
+    "concepts", "role", "schema_version",
+}
+LESSON_ROLES = ("lesson", "diagnostic", "review", "capstone")
+PART_KEYS = {"id", "order", "title", "subtitle", "minutes", "brief", "quiz", "challenges", "passMark", "connects",
+             "concepts"}
+INTRO_KEYS = {"title", "subtitle", "minutes", "brief", "goals"}
+SYNTHESIS_KEYS = {"title", "subtitle", "minutes", "brief", "quiz", "challenges", "passMark", "explain_prompt"}
+PART_QUIZ_RANGE = (4, 8)
+SYNTHESIS_QUIZ_RANGE = (5, 20)
+SYNTHESIS_CHALLENGE_RANGE = (1, 4)
+
+
+def _is_str(v) -> bool:
+    return isinstance(v, str) and v.strip() != ""
+
+
+def _is_num(v) -> bool:
+    return isinstance(v, (int, float)) and not isinstance(v, bool)
+
+
+def _check_question(q, i: int, errs: list, warns: list, prefix: str = ""):
+    where = f"{prefix}quiz[{i}]"
+    if not isinstance(q, dict):
+        errs.append(f"{where}: must be an object")
+        return
+    where = f"{prefix}quiz[{i}] ({q.get('id', '?')})"
+    if not _is_str(q.get("id")):
+        errs.append(f"{where}: missing id")
+    if q.get("type") not in QUIZ_TYPES:
+        errs.append(f"{where}: type must be one of {QUIZ_TYPES}, got {q.get('type')!r}")
+    if not _is_str(q.get("prompt")):
+        errs.append(f"{where}: missing prompt")
+    if q.get("type") == "mcq":
+        opts = q.get("options")
+        if not (isinstance(opts, list) and 2 <= len(opts) <= 6 and all(_is_str(o) for o in opts)):
+            errs.append(f"{where}: mcq needs 2-6 non-empty string options")
+            return
+        ans = q.get("answer")
+        if not (isinstance(ans, int) and not isinstance(ans, bool) and 0 <= ans < len(opts)):
+            errs.append(f"{where}: answer must be an int index 0..{len(opts) - 1}, got {ans!r}")
+    elif q.get("type") in ("short", "predict"):
+        acc = q.get("accept")
+        if not (isinstance(acc, list) and acc and all(_is_str(a) for a in acc)):
+            errs.append(f"{where}: {q.get('type')} needs a non-empty 'accept' list of strings")
+        if q.get("type") == "predict" and not _is_str(q.get("code")):
+            warns.append(f"{where}: predict question has no 'code' to show")
+    if not _is_str(q.get("explanation")):
+        warns.append(f"{where}: no explanation (shown after answering)")
+
+
+def _check_challenge(c, i: int, errs: list, warns: list, prefix: str = ""):
+    where = f"{prefix}challenges[{i}]"
+    if not isinstance(c, dict):
+        errs.append(f"{where}: must be an object")
+        return
+    where = f"{prefix}challenges[{i}] ({c.get('id', '?')})"
+    for key in ("id", "title", "prompt", "template", "tests"):
+        if not _is_str(c.get(key)):
+            errs.append(f"{where}: missing '{key}'")
+    if c.get("kind", "write") not in CHALLENGE_KINDS:
+        errs.append(f"{where}: kind must be one of {CHALLENGE_KINDS}")
+    if _is_str(c.get("tests")) and PASS_MARKER not in c["tests"]:
+        errs.append(f"{where}: tests must print '{PASS_MARKER}' when they pass")
+    if "solution" in c and not _is_str(c.get("solution")):
+        errs.append(f"{where}: solution must be a non-empty string")
+    hints = c.get("hints", [])
+    if not (isinstance(hints, list) and all(isinstance(h, str) for h in hints)):
+        errs.append(f"{where}: hints must be a list of strings")
+    if "stdin" in c and not isinstance(c["stdin"], str):
+        errs.append(f"{where}: stdin must be a string (what input() reads, lines separated by \\n)")
+    t = c.get("timeout", DEFAULT_TIMEOUT)
+    if not (_is_num(t) and 0 < t <= MAX_TIMEOUT):
+        errs.append(f"{where}: timeout must be a number in (0, {MAX_TIMEOUT:g}]")
+
+
+def _check_fields(obj: dict, prefix: str, errs: list, numbers=(), strings=()):
+    for key in numbers:
+        if key in obj and not _is_num(obj[key]):
+            errs.append(f"{prefix}'{key}' must be a number")
+    for key in strings:
+        if key in obj and not isinstance(obj[key], str):
+            errs.append(f"{prefix}'{key}' must be a string")
+    if "passMark" in obj and not (_is_num(obj["passMark"]) and 0 < obj["passMark"] <= 1):
+        errs.append(f"{prefix}passMark must be a number in (0, 1], got {obj['passMark']!r}")
+
+
+def _check_unit_lists(unit: dict, prefix: str, errs: list, warns: list):
+    for key, check in (("quiz", _check_question), ("challenges", _check_challenge)):
+        items = unit.get(key, [])
+        if not isinstance(items, list):
+            errs.append(f"{prefix}{key} must be a list")
+            continue
+        for i, item in enumerate(items):
+            check(item, i, errs, warns, prefix)
+
+
+def _warn_range(n: int, rng: tuple, what: str, where: str, warns: list):
+    if not rng[0] <= n <= rng[1]:
+        warns.append(f"{where}: {n} {what} (recommended {rng[0]}-{rng[1]})")
+
+
+def _check_part(p, i: int, errs: list, warns: list):
+    where = f"parts[{i}]"
+    if not isinstance(p, dict):
+        errs.append(f"{where}: must be an object")
+        return
+    prefix = f"{where}."
+    label = f"{where} ({p.get('id', '?')})"
+    pid = p.get("id")
+    if not (isinstance(pid, str) and ID_RE.match(pid)):
+        errs.append(f"{label}: id must match {ID_RE.pattern}, got {pid!r}")
+    for key in ("title", "brief"):
+        if not _is_str(p.get(key)):
+            errs.append(f"{label}: missing '{key}'")
+    if not (isinstance(p.get("quiz"), list) and p["quiz"]):
+        errs.append(f"{label}: a part needs a 'quiz' with at least 1 question")
+    _check_fields(p, prefix, errs, numbers=("order", "minutes"), strings=("subtitle",))
+    if "connects" in p and not (isinstance(p["connects"], list) and all(_is_str(x) for x in p["connects"])):
+        errs.append(f"{label}: connects must be a list of short non-empty strings")
+    _check_unit_lists(p, prefix, errs, warns)
+    if isinstance(p.get("quiz"), list) and p["quiz"]:
+        _warn_range(len(p["quiz"]), PART_QUIZ_RANGE, "quiz questions", label, warns)
+    unknown = sorted(set(p) - PART_KEYS)
+    if unknown:
+        warns.append(f"{label}: unknown keys (ignored by the app): {unknown}")
+
+
+def _check_synthesis(s, errs: list, warns: list):
+    if not isinstance(s, dict):
+        errs.append("synthesis must be an object")
+        return
+    _check_fields(s, "synthesis.", errs, numbers=("minutes",),
+                  strings=("title", "subtitle", "brief", "explain_prompt"))
+    _check_unit_lists(s, "synthesis.", errs, warns)
+    quiz = s.get("quiz") if isinstance(s.get("quiz"), list) else []
+    chs = s.get("challenges") if isinstance(s.get("challenges"), list) else []
+    if not quiz and not chs:
+        errs.append("synthesis: needs at least one quiz question or one challenge")
+    _warn_range(len(quiz), SYNTHESIS_QUIZ_RANGE, "quiz questions", "synthesis", warns)
+    _warn_range(len(chs), SYNTHESIS_CHALLENGE_RANGE, "challenges", "synthesis", warns)
+    unknown = sorted(set(s) - SYNTHESIS_KEYS)
+    if unknown:
+        warns.append(f"synthesis: unknown keys (ignored by the app): {unknown}")
+
+
+def _check_intro(intro, errs: list, warns: list):
+    if not isinstance(intro, dict):
+        errs.append("intro must be an object")
+        return
+    for key in ("title", "brief"):
+        if not _is_str(intro.get(key)):
+            errs.append(f"intro: missing '{key}'")
+    _check_fields(intro, "intro.", errs, numbers=("minutes",), strings=("subtitle",))
+    goals = intro.get("goals")
+    if goals is None:
+        warns.append("intro: no 'goals' (the \"What you'll learn\" list; 3-4 recommended)")
+    elif not (isinstance(goals, list) and all(_is_str(g) for g in goals)):
+        errs.append("intro: goals must be a list of non-empty strings")
+    for key in ("quiz", "challenges"):
+        if key in intro:
+            errs.append(f"intro: '{key}' is not allowed (an intro has no quiz or code)")
+    unknown = sorted(set(intro) - INTRO_KEYS - {"quiz", "challenges"})
+    if unknown:
+        warns.append(f"intro: unknown keys (ignored by the app): {unknown}")
+
+
+def _check_parts_layout(m: dict, errs: list, warns: list):
+    parts = m["parts"]
+    if "intro" in m:
+        _check_intro(m["intro"], errs, warns)
+    else:
+        warns.append("no 'intro' (recommended: a short scene-setting page with goals before Part 1)")
+    if not parts:
+        errs.append("parts must be a non-empty list")
+    for key in ("brief", "quiz", "challenges"):
+        if key in m:
+            errs.append(f"top-level '{key}' is not allowed when 'parts' is present; put it in a part or in synthesis")
+    if "synthesis" not in m:
+        errs.append("a module with 'parts' must include 'synthesis'")
+    else:
+        _check_synthesis(m["synthesis"], errs, warns)
+    for i, p in enumerate(parts):
+        _check_part(p, i, errs, warns)
+
+
+def _check_flat_layout(m: dict, errs: list, warns: list):
+    for key in ("synthesis", "intro"):
+        if key in m:
+            errs.append(f"'{key}' is only allowed together with 'parts'")
+    if not _is_str(m.get("brief")):
+        errs.append("missing 'brief'")
+    _check_unit_lists(m, "", errs, warns)
+    if not m.get("quiz") and not m.get("challenges"):
+        errs.append("a lesson needs at least one quiz question or challenge")
+
+
+def _check_top(m: dict, errs: list, warns: list):
+    mid = m.get("id")
+    if not (isinstance(mid, str) and ID_RE.match(mid)):
+        errs.append(f"id must match {ID_RE.pattern} (it becomes the inbox filename), got {mid!r}")
+    for key in ("track", "title"):
+        if not _is_str(m.get(key)):
+            errs.append(f"missing '{key}'")
+    _check_fields(m, "", errs, numbers=("order", "minutes"), strings=("subtitle", "explain_prompt"))
+    meta = m.get("track_meta")
+    if meta is not None:
+        if not (isinstance(meta, dict) and _is_str(meta.get("name"))):
+            errs.append("track_meta must be an object with a 'name'")
+        elif "color" in meta and not (isinstance(meta["color"], str) and COLOR_RE.match(meta["color"])):
+            errs.append("track_meta.color must be a hex color like #a78bfa")
+    src = m.get("source")
+    if src is not None and not isinstance(src, dict):
+        errs.append("source must be an object")
+    unknown = sorted(set(k for k in m if not k.startswith("_")) - KNOWN_MODULE_KEYS)
+    if unknown:
+        warns.append(f"unknown top-level keys (ignored by the app): {unknown}")
+    if "parts" in m and not isinstance(m["parts"], list):
+        errs.append("parts must be a list")
+    elif is_parts_module(m):
+        _check_parts_layout(m, errs, warns)
+    else:
+        _check_flat_layout(m, errs, warns)
+
+
+def curriculum_concepts() -> set | None:
+    """Concept ids declared in plan/curriculum.json, or None when there is no curriculum yet."""
+    if not CURRICULUM or not CURRICULUM.exists():
+        return None
+    try:
+        cur = read_json(CURRICULUM)
+    except Exception:
+        return None
+    cs = cur.get("concepts") if isinstance(cur, dict) else None
+    return {c["id"] for c in cs if isinstance(c, dict) and isinstance(c.get("id"), str)} if isinstance(cs, list) else None
+
+
+def tagged_items(m: dict):
+    """(path, concepts) for the module, each part, each question and each challenge that has a concepts list."""
+    if "concepts" in m:
+        yield "concepts", m.get("concepts")
+    if is_parts_module(m):
+        for i, part in enumerate(m.get("parts") or []):
+            if isinstance(part, dict) and "concepts" in part:
+                yield f"parts[{i}].concepts", part.get("concepts")
+    for path, i, _, q in iter_questions(m):
+        if isinstance(q, dict) and "concepts" in q:
+            yield f"{path}quiz[{i}].concepts", q.get("concepts")
+    for path, i, _, c in iter_challenges(m):
+        if isinstance(c, dict) and "concepts" in c:
+            yield f"{path}challenges[{i}].concepts", c.get("concepts")
+
+
+def _check_concepts(m: dict, errs: list, warns: list):
+    role = m.get("role")
+    if role is not None and role not in LESSON_ROLES:
+        errs.append(f"role must be one of {LESSON_ROLES}, got {role!r}")
+    known = curriculum_concepts()
+    unknown = set()
+    for path, tags in tagged_items(m):
+        if not (isinstance(tags, list) and all(_is_str(t) for t in tags)):
+            errs.append(f"{path} must be a list of concept id strings")
+        elif known is not None:
+            unknown.update(t for t in tags if t not in known)
+    if unknown:
+        warns.append(f"concept ids not in plan/curriculum.json: {sorted(unknown)}")
+    if known is not None and not any(True for _ in tagged_items(m)):
+        warns.append("no 'concepts' tags: tag the lesson, parts or questions so mastery and pacing work")
+    elif known is not None and isinstance(m.get("synthesis"), dict) and not m.get("concepts"):
+        untagged = [q.get("id") for q in _items(m["synthesis"], "quiz") + _items(m["synthesis"], "challenges")
+                    if not q.get("concepts")]
+        if untagged:
+            warns.append(f"synthesis items without 'concepts' (invisible to mastery): {untagged}")
+    answers = [q.get("answer") for _, _, _, q in iter_questions(m) if q.get("type") == "mcq"]
+    if len(answers) >= 4 and len(set(answers)) == 1:
+        warns.append(f"every MCQ answer is option {'ABCDEFGH'[answers[0]] if isinstance(answers[0], int) and 0 <= answers[0] < 8 else answers[0]}: vary the position")
+
+
+def _own_ids(m: dict):
+    """(question ids with paths, challenge ids with paths, part ids) declared by a module."""
+    qs = [(f"{path}quiz[{i}]", q.get("id")) for path, i, _, q in iter_questions(m) if q.get("id")]
+    cs = [(f"{path}challenges[{i}]", c.get("id")) for path, i, _, c in iter_challenges(m) if c.get("id")]
+    ps = [(f"parts[{i}]", p.get("id")) for i, p in enumerate(m.get("parts") or [])
+          if is_parts_module(m) and isinstance(p, dict) and p.get("id")]
+    return qs, cs, ps
+
+
+def _check_ids_and_refs(m: dict, others: list, errs: list, warns: list):
+    """IDs unique inside the module and across every other loaded lesson; track exists."""
+    qs, cs, ps = _own_ids(m)
+    for label, pairs in (("question", qs), ("challenge", cs), ("part", ps)):
+        seen: dict = {}
+        for path, i in pairs:
+            seen.setdefault(i, []).append(path)
+        for i, paths in sorted(seen.items()):
+            if len(paths) > 1:
+                errs.append(f"duplicate {label} id {i!r} at {', '.join(paths)}")
+    taken: dict = {}
+    for o in others:
+        if not isinstance(o, dict) or o.get("id") == m.get("id"):
+            continue
+        oq, oc, op = _own_ids(o)
+        for _, i in oq + oc + op:
+            taken[i] = o.get("id")
+    clashes = sorted({f"{i} at {path} (in {taken[i]})" for path, i in qs + cs + ps if i in taken})
+    if clashes:
+        errs.append(f"ids already used by another lesson: {clashes}")
+    track_ids = {t.get("id") for t in merged_tracks([o for o in others if o.get("id") != m.get("id")])}
+    tid = m.get("track")
+    if tid and tid not in track_ids and not isinstance(m.get("track_meta"), dict):
+        errs.append(f"track {tid!r} does not exist; known: {sorted(track_ids)}. Add track_meta to create it.")
+
+
+def _run_one(path: str, c: dict, require_solution: bool, errs: list, warns: list, log=None):
+    cid = c.get("id", "?")
+    where = f"{path} ({cid})"
+    res = run_challenge(c["template"], c)
+    if log:
+        log(f"  {cid}: template + tests -> {'PASS' if res['passed'] else 'fail'} ({res['elapsed_ms']} ms)")
+    if res["passed"]:
+        errs.append(f"{where}: template already passes the tests; the challenge teaches nothing")
+    sol = c.get("solution")
+    if not _is_str(sol):
+        if require_solution:
+            errs.append(f"{where}: 'solution' is required (push and --strict run it against the tests)")
+        else:
+            warns.append(f"{where}: no solution, so the tests are unverified")
+        return
+    res = run_challenge(sol, c)
+    if log:
+        log(f"  {cid}: solution + tests -> {'PASS' if res['passed'] else 'FAIL'} ({res['elapsed_ms']} ms)")
+    if not res["passed"]:
+        errs.append(f"{where}: solution fails the tests: {error_summary(res)}")
+
+
+def _run_checks(m: dict, require_solution: bool, errs: list, warns: list, log=None):
+    for path, i, _, c in iter_challenges(m):
+        if _is_str(c.get("tests")) and _is_str(c.get("template")):
+            _run_one(f"{path}challenges[{i}]", c, require_solution, errs, warns, log)
+
+
+def validate_module(m, require_solution: bool = False, run_code: bool = True, others=None, log=None):
+    """Return (errors, warnings). others = lessons already loaded (for id/track checks)."""
+    errs: list = []
+    warns: list = []
+    if not isinstance(m, dict):
+        return ["lesson must be a JSON object"], warns
+    _check_top(m, errs, warns)
+    _check_concepts(m, errs, warns)
+    _check_ids_and_refs(m, load_raw_modules() if others is None else others, errs, warns)
+    if run_code and not errs:
+        _run_checks(m, require_solution, errs, warns, log)
+    elif require_solution:
+        for path, i, _, c in iter_challenges(m):
+            if not _is_str(c.get("solution")):
+                errs.append(f"{path}challenges[{i}] ({c.get('id', '?')}): solution is required")
+    return errs, warns
+
+
+def module_counts(m: dict) -> str:
+    """Human summary used by labctl: '2 parts + synthesis, 9 questions, 3 challenges'."""
+    nq = sum(1 for _ in iter_questions(m))
+    nc = sum(1 for _ in iter_challenges(m))
+    head = f"{len(m.get('parts') or [])} parts + synthesis, " if is_parts_module(m) else ""
+    return f"{head}{nq} questions, {nc} challenges"
+
+
+# ---------------------------------------------------------------- events / state / outbox
+
+EVENT_TYPES = {
+    "lesson_started", "brief_read", "answer", "quiz_finished", "code_run",
+    "explain", "request_next", "lesson_finished",
+    "intro_read", "part_started", "part_finished", "synthesis_finished",
+    "question",                                   # "Ask tutor" from the app (also an outbox message)
+    "feel",                                       # one-tap "too easy / just right / too hard" after a quiz
+    "hint_opened",                                # learner opened a challenge's hints
+}
+FEEL_RATINGS = ("too_easy", "just_right", "too_hard")
+# Written by labctl on behalf of the tutor; the browser may not post these.
+TUTOR_EVENT_TYPES = {"tutor_note", "explain_graded", "understanding_checked", "outbox_handled", "lesson_pushed", "pack_installed"}
+EVENT_TYPES = EVENT_TYPES | TUTOR_EVENT_TYPES
+MAX_EVENT_BYTES = 20_000
+_events_lock = threading.Lock()
+
+
+def append_event(ev: dict) -> dict:
+    if ev.get("type") not in EVENT_TYPES:
+        raise ValueError(f"unknown event type {ev.get('type')!r}")
+    ev = dict(ev)
+    ev["ts"] = ev.get("ts") or now_iso()
+    line = json.dumps(ev, ensure_ascii=False)
+    if len(line) > MAX_EVENT_BYTES:
+        raise ValueError("event too large")
+    with _events_lock, open(EVENTS, "a", encoding="utf-8") as f:
+        f.write(line + "\n")
+    return ev
+
+
+def read_events() -> list:
+    if not EVENTS.exists():
+        return []
+    out = []
+    for line in EVENTS.read_text(encoding="utf-8").splitlines():
+        try:
+            ev = json.loads(line)
+            if isinstance(ev, dict):
+                out.append(ev)
+        except json.JSONDecodeError:
+            continue
+    return out
+
+
+def count_code_runs(challenge_id: str) -> int:
+    return sum(1 for e in read_events() if e.get("type") == "code_run" and e.get("challenge_id") == challenge_id)
+
+
+def load_state() -> dict:
+    try:
+        s = read_json(STATE)
+        return s if isinstance(s, dict) else {}
+    except Exception:
+        return {}
+
+
+_WRITE_LOCK = threading.Lock()
+
+
+def write_json_atomic(path: Path, data) -> None:
+    """Write via a unique temp file + rename. The server is threaded: a shared temp
+    name let two overlapping saves race (one rename stole the other's file)."""
+    text = json.dumps(data, indent=2, ensure_ascii=False) + "\n"
+    with _WRITE_LOCK:
+        fd, tmp = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=path.parent)
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as f:
+                f.write(text)
+            os.replace(tmp, path)
+        except BaseException:
+            Path(tmp).unlink(missing_ok=True)
+            raise
+
+
+def write_outbox(kind: str, payload: dict) -> Path:
+    ts = now_iso()
+    msg = dict(payload, kind=kind, ts=ts)
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+    path = OUTBOX / f"{stamp}-{kind}.json"
+    write_json_atomic(path, msg)
+    return path
+
+
+# ---------------------------------------------------------------- progress
+
+def pass_need(total: int, pass_mark: float) -> int:
+    """Questions needed to pass: ceil(pass_mark * total), robust to float noise."""
+    return math.ceil(total * pass_mark - 1e-9) if total else 0
+
+
+def level_for(pct: int) -> int:
+    return 4 if pct >= 100 else 3 if pct >= 67 else 2 if pct >= 34 else 1 if pct > 0 else 0
+
+
+def _module_state(m: dict, state: dict) -> dict:
+    p = (state.get("modules") or {}).get(m.get("id"))
+    return p if isinstance(p, dict) else {}
+
+
+def lesson_stats(m: dict, state: dict) -> dict:
+    """Flat lessons only. Mirror of the app's stats(): pct/level from brief, quiz pass, challenges."""
+    p = _module_state(m, state)
+    qn = len(m.get("quiz") or [])
+    quiz_pass = pass_need(qn, _num(m.get("passMark"), FLAT_PASS))
+    best = p.get("quizBest") or 0
+    chs = m.get("challenges") or []
+    passed = sum(1 for c in chs if ((p.get("challenges") or {}).get(c.get("id")) or {}).get("passed"))
+    steps = 1 + (1 if qn else 0) + len(chs)
+    done = (1 if p.get("briefRead") else 0) + (1 if qn and best >= quiz_pass else 0) + passed
+    pct = round(done / steps * 100) if steps else 0
+    return {"pct": pct, "level": level_for(pct), "quiz_best": best, "quiz_total": qn, "quiz_pass": quiz_pass,
+            "passed": passed, "challenges": len(chs), "brief_read": bool(p.get("briefRead")),
+            "finished": bool(p.get("finishedAt"))}
+
+
+def unit_progress(unit: dict, ustate: dict, pass_mark: float, need_brief: bool) -> dict:
+    """Completion of one part or synthesis.
+
+    complete = (brief read, if required) + quiz best >= ceil(passMark * total) + every challenge passed.
+    Once completedAt is recorded it stays complete, even if the tutor later adds questions.
+    """
+    ustate = ustate if isinstance(ustate, dict) else {}
+    quiz = _items(unit, "quiz")
+    chs = _items(unit, "challenges")
+    need = pass_need(len(quiz), pass_mark)
+    best = ustate.get("quizBest") or 0
+    ch_state = ustate.get("challenges") or {}
+    passed = sum(1 for c in chs if (ch_state.get(c.get("id")) or {}).get("passed"))
+    quiz_ok = not quiz or best >= need
+    rules = (not need_brief or bool(ustate.get("briefRead"))) and quiz_ok and passed == len(chs)
+    return {
+        "brief_read": bool(ustate.get("briefRead")), "quiz_best": best, "quiz_last": ustate.get("quizLast"),
+        "quiz_total": len(quiz), "quiz_pass": need, "quiz_ok": quiz_ok, "passed": passed,
+        "challenges": len(chs), "completed_at": ustate.get("completedAt"),
+        "complete": rules or bool(ustate.get("completedAt")),
+    }
+
+
+def legacy_state(m: dict, state: dict):
+    """Flat-era progress for a module that now has parts (preserved under 'legacy'), else None."""
+    p = _module_state(m, state)
+    if isinstance(p.get("legacy"), dict):
+        return p["legacy"]
+    if is_parts_module(m) and "parts" not in p:
+        old = {k: p[k] for k in FLAT_STATE_KEYS if k in p}
+        return old or None
+    return None
+
+
+def module_progress(m: dict, state: dict) -> dict:
+    """Parts modules: per-part progress with lock state, synthesis progress, module completion."""
+    p = _module_state(m, state)
+    migrated = "parts" in p or "synthesis" in p     # before migration, flat fields are not part progress
+    pstate = p.get("parts") if isinstance(p.get("parts"), dict) else {}
+    has_intro = isinstance(m.get("intro"), dict)
+    intro_read = bool(p.get("introRead"))
+    parts, prev_complete = [], intro_read or not has_intro
+    for i, part in enumerate(ordered_parts(m)):
+        pr = unit_progress(part, pstate.get(part.get("id")) or {}, _num(part.get("passMark"), PARTS_PASS), True)
+        pr.update(id=part.get("id"), title=part.get("title"), index=i + 1, unlocked=prev_complete)
+        prev_complete = pr["complete"]
+        parts.append(pr)
+    all_parts = all(x["complete"] for x in parts)
+    synth = m.get("synthesis") if isinstance(m.get("synthesis"), dict) else {}
+    sp = unit_progress(synth, p.get("synthesis") if migrated else {}, _num(synth.get("passMark"), PARTS_PASS), False)
+    sp["unlocked"] = all_parts
+    done = sum(1 for x in parts if x["complete"]) + (1 if sp["complete"] else 0)
+    pct = round(done / (len(parts) + 1) * 100)
+    known = {x["id"] for x in parts}
+    orphaned = sorted(k for k in pstate if k not in known)   # kept in state, ignored for progress
+    return {"parts": parts, "synthesis": sp, "parts_done": sum(1 for x in parts if x["complete"]),
+            "parts_total": len(parts), "complete": all_parts and sp["complete"], "pct": pct,
+            "level": level_for(pct), "legacy": legacy_state(m, state),
+            "has_intro": has_intro, "intro_read": intro_read, "orphaned_parts": orphaned}
+
+
+def parse_since(spec: str | None):
+    """'all' | ISO timestamp/date | '<n>h' | '<n>d' -> aware datetime or None (= all)."""
+    if not spec or spec == "all":
+        return None
+    m = re.fullmatch(r"(\d+)([hd])", spec.strip())
+    if m:
+        n = int(m.group(1))
+        delta = timedelta(hours=n) if m.group(2) == "h" else timedelta(days=n)
+        return datetime.now(timezone.utc) - delta
+    dt = datetime.fromisoformat(spec.strip().replace("Z", "+00:00"))
+    return dt if dt.tzinfo else dt.astimezone()
+
+
+def event_time(ev: dict):
+    try:
+        return datetime.fromisoformat(str(ev.get("ts")).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+
+
+def inbox_status(m: dict, state: dict) -> str:
+    """new | started | finished. Parts modules: finished = synthesis complete; flat-era progress doesn't count."""
+    p = _module_state(m, state)
+    if is_parts_module(m):
+        prog = module_progress(m, state)
+        if prog["complete"]:
+            return "finished"
+        touched = (any(v for v in (p.get("parts") or {}).values()) or bool(p.get("synthesis"))
+                   or bool(p.get("introRead")))
+        return "started" if touched else "new"
+    if p.get("finishedAt"):
+        return "finished"
+    if p:
+        return "started"
+    return "new"

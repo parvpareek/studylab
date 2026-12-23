@@ -1,0 +1,130 @@
+{
+  "id": "C1",
+  "track": "C",
+  "order": 1,
+  "title": "Failure modes and causal chains",
+  "subtitle": "Event \u2192 detection \u2192 reaction \u2192 impact \u2192 mitigation \u2192 residual risk",
+  "minutes": 35,
+  "brief": "## Answer failures as a causal chain\n\nFor any failure, walk it through time:\n\n**event \u2192 detection \u2192 reaction \u2192 user impact \u2192 mitigation \u2192 residual risk**\n\nInterviewers listen for the chain, not a list of buzzwords. \"We retry\" is a reaction; what does the retry do to an overloaded dependency?\n\n## Timeouts mean *unknown*, not *failed*\n\nWhen a call times out you do not know whether the other side did the work. The request may never have arrived, or it may have committed and only the response was lost. Every retry decision follows from that.\n\n## Six failures to rehearse\n\n### 1. A dependency times out\n- Detection: your client-side timeout fires. Without a timeout you wait forever and hold resources (threads, connections, memory).\n- Reaction trap: retries add load to something that is already slow. Retries **multiply across layers**: 3 attempts at each of 3 layers is 3 \u00d7 3 \u00d7 3 = 27 calls at the bottom.\n- Mitigation: timeouts on every call, an overall deadline, retry at one layer only, capped exponential backoff with jitter, circuit breaker to fail fast.\n\n### 2. The same message arrives twice\n- Most queues and every retry loop give **at-least-once** delivery, so duplicates are normal, not exotic.\n- Mitigation: idempotent handlers (idempotency key and dedupe table, upserts, conditional writes). You get *effectively-once* processing from at-least-once delivery plus idempotency.\n\n### 3. A worker crashes mid-job\n- The queue redelivers once the lease expires (in SQS, the visibility timeout). Some side effects may already have happened.\n- Mitigation: idempotent steps or checkpoints. Size the lease above normal job time, or extend it while working. A lease that is too short gives duplicates even when nothing crashed, because a slow worker looks dead.\n\n### 4. Traffic exceeds capacity\n- Queues grow \u2192 latency rises \u2192 callers time out \u2192 callers retry \u2192 more load. That feedback loop is how overload turns into an outage.\n- Mitigation: shed load early (fast 429/503), bounded queues, backpressure, per-client rate limits. Autoscaling helps, but too slowly to stop the first spike.\n\n### 5. A client disconnects mid-stream and reconnects\n- Without a resume point you either lose messages or replay everything.\n- Mitigation: sequence numbers or offsets; the client sends its last-seen id on reconnect (SSE's `Last-Event-ID`); the server keeps a replay buffer; the client dedupes.\n\n### 6. The ack is lost after a successful write\n- The server committed, the response was lost, and the client sees a timeout and retries: a **duplicate write** (the double charge).\n- Mitigation: the client generates an **idempotency key** per operation and reuses it on every retry. The server stores the key with the result and returns the stored result for repeats.\n\n## Retry hygiene: full jitter\n\n```python\ndelay = random.uniform(0, min(cap, base * 2 ** attempt))\n```\n\nExponential backoff spreads retries out over time; **jitter** stops thousands of clients retrying in lockstep. Also cap the attempts, and only retry errors that can be retried (timeouts, 503), never bugs (400, `KeyError`).\n\nFurther reading: AWS Builders' Library, *Timeouts, retries, and backoff with jitter*; Google SRE book, *Addressing Cascading Failures*.\n",
+  "quiz": [
+    {
+      "id": "C1-q1",
+      "type": "mcq",
+      "prompt": "A client's `POST /charge` times out. The server had already committed the charge. The client retries with no idempotency key. Result?",
+      "options": [
+        "The retry fails with 409 automatically",
+        "The customer is charged twice",
+        "The database rejects the duplicate",
+        "Nothing; the timeout cancelled the first charge"
+      ],
+      "answer": 1,
+      "explanation": "A timeout means unknown, not failed. The first charge committed and only the ack was lost, so a blind retry is a second charge."
+    },
+    {
+      "id": "C1-q2",
+      "type": "short",
+      "prompt": "What should a client send with every attempt of the same write, so the server can recognise a retry? (two words)",
+      "accept": [
+        "idempotency key",
+        "an idempotency key",
+        "idempotency-key",
+        "idempotency token",
+        "idempotency keys"
+      ],
+      "explanation": "The client generates the idempotency key once per logical operation and reuses it on every retry. The server stores key \u2192 result and replays the result."
+    },
+    {
+      "id": "C1-q3",
+      "type": "mcq",
+      "prompt": "Three service layers each make up to 3 attempts per call. Worst case, how many calls hit the bottom service for one user request?",
+      "options": [
+        "3",
+        "9",
+        "27",
+        "81"
+      ],
+      "answer": 2,
+      "explanation": "Attempts multiply: 3 \u00d7 3 \u00d7 3 = 27. That is why you retry at one layer and give the request an overall deadline."
+    },
+    {
+      "id": "C1-q4",
+      "type": "mcq",
+      "prompt": "A worker charges a card, then crashes before acknowledging the queue message. With an SQS-style queue, what happens next?",
+      "options": [
+        "The message is lost",
+        "After the visibility timeout the message is delivered again, so the charge step must be idempotent",
+        "The queue rolls back the charge",
+        "The message moves straight to the dead-letter queue"
+      ],
+      "answer": 1,
+      "explanation": "An unacked message becomes visible again after the lease expires and another worker gets it. At-least-once delivery means the handler must tolerate repeats. A DLQ only receives it after maxReceiveCount deliveries."
+    },
+    {
+      "id": "C1-q5",
+      "type": "mcq",
+      "prompt": "Best default retry policy for calls to a shared dependency?",
+      "options": [
+        "Retry immediately, unlimited",
+        "Fixed 1 s delay, unlimited",
+        "Exponential backoff with full jitter, a cap, and a small attempt limit",
+        "Never retry anything"
+      ],
+      "answer": 2,
+      "explanation": "Backoff spaces retries out, jitter de-synchronises clients, and the cap and attempt limit bound the extra load. Immediate or unlimited retries feed overload."
+    },
+    {
+      "id": "C1-q6",
+      "type": "predict",
+      "prompt": "What does this print?",
+      "code": "balance = 100\nseen = set()\n\ndef charge(req_id, amount):\n    global balance\n    if req_id in seen:\n        return\n    seen.add(req_id)\n    balance -= amount\n\ncharge(\"r1\", 30)\ncharge(\"r1\", 30)   # retry of r1\ncharge(\"r2\", 30)\nprint(balance)",
+      "accept": [
+        "40"
+      ],
+      "explanation": "The retry of `r1` is deduplicated, so only two charges of 30 apply: 100 - 60 = 40."
+    },
+    {
+      "id": "C1-q7",
+      "type": "mcq",
+      "prompt": "A service is past capacity and latency is climbing. Which action breaks the overload feedback loop fastest?",
+      "options": [
+        "Raise client timeouts so fewer requests fail",
+        "Add more retries",
+        "Shed load: reject excess requests early with 429/503",
+        "Make the request queue unbounded"
+      ],
+      "answer": 2,
+      "explanation": "Rejecting early keeps the work you accept fast and stops the time-out-then-retry spiral. Longer timeouts and unbounded queues only hide the load and add latency."
+    }
+  ],
+  "challenges": [
+    {
+      "id": "C1-c1",
+      "kind": "fix",
+      "title": "Make the charge idempotent",
+      "prompt": "A client timed out and retried `charge` with the **same idempotency key**, and the customer was charged twice.\n\nFix `charge`:\n- First call with a key: do the charge, store the result under the key, return it.\n- Later calls with the same key: return the stored result and **don't** charge again.\n- Same key with a different account or amount: raise `ValueError`. That is a client bug, not a retry.",
+      "template": "class PaymentService:\n    def __init__(self):\n        self.balance = {}   # account -> cents charged so far\n        self.results = {}   # idempotency_key -> result (use this)\n        self.calls = 0      # how many real charges happened downstream\n\n    def _do_charge(self, account: str, cents: int) -> dict:\n        self.calls += 1\n        self.balance[account] = self.balance.get(account, 0) + cents\n        return {\"ok\": True, \"account\": account, \"charged\": cents, \"charge_no\": self.calls}\n\n    def charge(self, idempotency_key: str, account: str, cents: int) -> dict:\n        # BUG: a retry with the same key charges the customer again\n        return self._do_charge(account, cents)\n",
+      "solution": "class PaymentService:\n    def __init__(self):\n        self.balance = {}   # account -> cents charged so far\n        self.results = {}   # idempotency_key -> result (use this)\n        self.calls = 0      # how many real charges happened downstream\n\n    def _do_charge(self, account: str, cents: int) -> dict:\n        self.calls += 1\n        self.balance[account] = self.balance.get(account, 0) + cents\n        return {\"ok\": True, \"account\": account, \"charged\": cents, \"charge_no\": self.calls}\n\n    def charge(self, idempotency_key: str, account: str, cents: int) -> dict:\n        prev = self.results.get(idempotency_key)\n        if prev is not None:\n            if (prev[\"account\"], prev[\"charged\"]) != (account, cents):\n                raise ValueError(\"idempotency key reused with different parameters\")\n            return prev\n        result = self._do_charge(account, cents)\n        self.results[idempotency_key] = result\n        return result\n",
+      "tests": "_s = PaymentService()\n_r1 = _s.charge(\"k1\", \"acct-1\", 500)\n_r2 = _s.charge(\"k1\", \"acct-1\", 500)\nassert _s.calls == 1, f\"the retry charged again: {_s.calls} downstream charges\"\nassert _r1 == _r2, \"a retry must return the original result\"\nassert _s.balance[\"acct-1\"] == 500, _s.balance\n_s.charge(\"k2\", \"acct-1\", 500)\nassert _s.calls == 2 and _s.balance[\"acct-1\"] == 1000, \"a new key is a new charge\"\ntry:\n    _s.charge(\"k1\", \"acct-1\", 900)\nexcept ValueError:\n    pass\nelse:\n    raise AssertionError(\"reusing a key with different parameters should raise ValueError\")\nassert _s.calls == 2, \"a rejected request must not charge\"\nprint(\"TESTS PASSED\")\n",
+      "hints": [
+        "Check `self.results` before calling `_do_charge`.",
+        "Compare the stored `account` and `charged` with the new request to detect key reuse."
+      ],
+      "timeout": 5
+    },
+    {
+      "id": "C1-c2",
+      "kind": "write",
+      "title": "Retry with full jitter",
+      "prompt": "Implement `retry_call(fn, ...)`:\n\n- Call `fn()`; return its value on success.\n- On `TimeoutError`, retry up to `attempts` calls in total. Before retry `i` (`i = 0` for the first retry), sleep `rng.uniform(0, min(cap, base * 2**i))`.\n- If the last attempt also times out, re-raise **that** `TimeoutError`. Don't sleep after the last attempt.\n- Any other exception propagates immediately, with no retry.\n\n`sleep` and `rng` are injected so the tests are deterministic.",
+      "template": "import random\nimport time\n\ndef retry_call(fn, *, attempts=4, base=0.1, cap=2.0, sleep=None, rng=None):\n    sleep = sleep or time.sleep\n    rng = rng or random\n    # TODO: retry on TimeoutError with full-jitter backoff\n    return fn()\n",
+      "solution": "import random\nimport time\n\ndef retry_call(fn, *, attempts=4, base=0.1, cap=2.0, sleep=None, rng=None):\n    sleep = sleep or time.sleep\n    rng = rng or random\n    for i in range(attempts):\n        try:\n            return fn()\n        except TimeoutError:\n            if i == attempts - 1:\n                raise\n            sleep(rng.uniform(0, min(cap, base * 2 ** i)))\n",
+      "tests": "class _Rng:\n    def __init__(self):\n        self.calls = []\n    def uniform(self, a, b):\n        self.calls.append((a, b))\n        return b\n\n_sleeps = []\n_n = {\"c\": 0}\ndef _flaky():\n    _n[\"c\"] += 1\n    if _n[\"c\"] < 3:\n        raise TimeoutError(\"slow\")\n    return \"ok\"\n_rng = _Rng()\nassert retry_call(_flaky, attempts=4, base=0.1, cap=2.0, sleep=_sleeps.append, rng=_rng) == \"ok\", \"should return fn()'s value\"\nassert _n[\"c\"] == 3, f\"expected 3 calls, got {_n['c']}\"\nassert _rng.calls == [(0, 0.1), (0, 0.2)], f\"jitter windows wrong: {_rng.calls}\"\nassert _sleeps == [0.1, 0.2], f\"sleep the jittered delay: {_sleeps}\"\n\n_k = {\"c\": 0}\ndef _down():\n    _k[\"c\"] += 1\n    raise TimeoutError(f\"attempt {_k['c']}\")\n_rng2 = _Rng()\ntry:\n    retry_call(_down, attempts=5, base=1.0, cap=3.0, sleep=lambda s: None, rng=_rng2)\nexcept TimeoutError as e:\n    assert str(e) == \"attempt 5\", f\"re-raise the last TimeoutError, got {e}\"\nelse:\n    raise AssertionError(\"should raise once attempts run out\")\nassert _k[\"c\"] == 5, f\"expected 5 attempts, got {_k['c']}\"\nassert [b for _, b in _rng2.calls] == [1.0, 2.0, 3.0, 3.0], f\"cap not applied or extra sleep: {_rng2.calls}\"\n\n_m = {\"c\": 0}\ndef _bug():\n    _m[\"c\"] += 1\n    raise KeyError(\"bug\")\ntry:\n    retry_call(_bug, sleep=lambda s: None, rng=_Rng())\nexcept KeyError:\n    pass\nassert _m[\"c\"] == 1, \"never retry non-timeout errors\"\nprint(\"TESTS PASSED\")\n",
+      "hints": [
+        "A `for i in range(attempts)` loop with `try/except TimeoutError` inside.",
+        "On the last attempt, `raise` with no argument re-raises the current exception."
+      ],
+      "timeout": 5
+    }
+  ],
+  "explain_prompt": "Pick one failure (lost ack after a successful write is a good one) and walk the full chain in 60 seconds: event \u2192 detection \u2192 reaction \u2192 user impact \u2192 mitigation \u2192 residual risk."
+}

@@ -1,0 +1,805 @@
+{
+  "id": "A2",
+  "track": "A",
+  "order": 2,
+  "title": "Tasks, cancellation, TaskGroup",
+  "subtitle": "Owning background work on one event loop",
+  "minutes": 75,
+  "intro": {
+    "title": "The problem: the client is gone, the job is not",
+    "minutes": 3,
+    "brief": "A court clerk is dictating into a web app. Ten minutes in, the Wi-Fi drops. The browser stops sending audio. On the server, two things are now true: the client is gone, and a transcription job is still running.\n\nIf nobody stops it, the job keeps using a model slot, memory, and an audio buffer for a user who will never read the result. If the server tries to stop it badly, cleanup never finishes, a database lease leaks, or shutdown gets stuck.\n\nIn A1 you learned how one event loop runs a single coroutine. This module is about owning **many** jobs on that loop: starting them, cancelling them, cleaning up, and making groups of tasks fail together. Everything here is in service of one promise: when a user disconnects, work stops cleanly and nothing is lost or leaked.",
+    "goals": [
+      "Schedule background work with asyncio.create_task and explain why its body has not started yet.",
+      "Cancel a task, wait for it to finish, and avoid swallowing CancelledError.",
+      "Use a TaskGroup so one failure cancels its siblings, and contrast it with gather.",
+      "Use shield correctly and explain what a disconnect handler must do."
+    ]
+  },
+  "source": {
+    "generated_by": "hermes",
+    "created_at": "2026-12-17T06:57:36Z",
+    "reason": "A2 rebuilt as intro + 5 parts (6-question quizzes, micro drills) + synthesis (18 interleaved questions, 3 code problems)"
+  },
+  "parts": [
+    {
+      "id": "A2-p1",
+      "order": 1,
+      "title": "Starting work with create_task",
+      "subtitle": "Schedule a job now; it runs when the loop gets control",
+      "minutes": 10,
+      "brief": "**Words you need**\n- `asyncio.run(main())` \u2014 starts the event loop, runs `main` to completion, and closes the loop.\n- `asyncio.create_task(coro)` \u2014 schedules a coroutine on the loop as a Task and returns the Task right away. Its body has not run yet.\n- `Task` \u2014 a wrapper around a running coroutine. You can `await` it or cancel it.\n- `await asyncio.sleep(0)` \u2014 pause this task once and let the loop run other tasks that are ready.\n\nIn A1 you learned that the event loop runs on one thread and keeps a ready queue. It runs one task until that task hits an `await` whose result is not ready, returns, or raises. Then it runs the next ready task. Calling a coroutine does not run it: `await hello()` runs it and waits.\n\nSometimes you want to start a job now and keep working. `asyncio.create_task()` does that: it puts the coroutine on the loop as a Task and returns immediately.\n\n**Predict:** which line prints first \u2014 `main` or `hello`?\n\n```python\nimport asyncio\n\nasync def hello():\n    print(\"hello\")\n\nasync def main():\n    task = asyncio.create_task(hello())\n    print(\"main\")\n    await task\n\nasyncio.run(main())\n```\n\nOutput: `main`, then `hello`. `create_task` schedules `hello`. `main` keeps running and prints `main`. Only when `main` reaches `await task` and yields does the loop run `hello`.\n\nTrace:\n\n1. `asyncio.run(main())` starts the loop and runs `main`.\n2. `create_task(hello())` schedules `hello`. Its body has not run.\n3. `main` prints `main`.\n4. `main` reaches `await task` and yields. The loop runs `hello`; it prints `hello` and finishes.\n5. `main` resumes after the await and finishes.\n\n**Keep a reference.** The loop holds only a weak reference to a Task. If you write `asyncio.create_task(hello())` and store it nowhere, Python may garbage-collect the task before it finishes. Keep it in a variable or a set until it is done. `await task` waits for it and collects its result or error.\n\n**Give the loop a turn.** `await asyncio.sleep(0)` yields once: other ready tasks can run, then this task resumes. The next part uses it to let a worker start before cancelling it.\n\n**Common mistake.** Thinking `create_task` runs the body before returning. The lines after `create_task` run before the body's first line.\n\nRecap:\n- `create_task` schedules work and returns a Task immediately.\n- Keep a reference; await the task to wait for it and read its result.\n- The body starts only when the loop gives the task control.",
+      "quiz": [
+        {
+          "id": "A2-p1-q1",
+          "type": "mcq",
+          "prompt": "When you call `asyncio.create_task(worker())`, when does `worker` start running?",
+          "options": [
+            "Immediately, before `create_task` returns",
+            "When the event loop next gives the task control",
+            "Only when you call `await asyncio.run(worker())`",
+            "After `asyncio.run` closes the loop"
+          ],
+          "answer": 1,
+          "explanation": "`create_task` only schedules the coroutine as a Task. Its body runs when the loop next gets control, for example when the current task reaches an awaiting point."
+        },
+        {
+          "id": "A2-p1-q2",
+          "type": "predict",
+          "prompt": "What does this print? (words separated by spaces)",
+          "code": "import asyncio\n\nasync def worker():\n    print(\"worker\")\n\nasync def main():\n    task = asyncio.create_task(worker())\n    print(\"main\")\n    await task\n\nasyncio.run(main())",
+          "accept": [
+            "main worker"
+          ],
+          "explanation": "`create_task` schedules `worker` but does not run it. `main` prints first, then yields at `await task`; only then does `worker` print."
+        },
+        {
+          "id": "A2-p1-q3",
+          "type": "mcq",
+          "prompt": "What can happen to a task created with `asyncio.create_task()` if you never await it and keep no reference?",
+          "options": [
+            "It is guaranteed to run to completion",
+            "It may be garbage-collected before finishing",
+            "It raises immediately",
+            "It blocks the event loop"
+          ],
+          "answer": 1,
+          "explanation": "The loop keeps only a weak reference to a task. Store the Task in a variable or a set so it stays alive until done."
+        },
+        {
+          "id": "A2-p1-q4",
+          "type": "short",
+          "prompt": "Which kind of object does `asyncio.create_task()` return?",
+          "accept": [
+            "task",
+            "task object",
+            "asyncio.task",
+            "a task"
+          ],
+          "explanation": "`create_task` returns a `Task`, which wraps the running coroutine and can be awaited or cancelled."
+        },
+        {
+          "id": "A2-p1-q5",
+          "type": "mcq",
+          "prompt": "What does `await asyncio.sleep(0)` do?",
+          "options": [
+            "Pause this task once and let the loop run other ready tasks",
+            "Block the entire thread for zero seconds",
+            "Cancel the current task",
+            "Create a new Task"
+          ],
+          "answer": 0,
+          "explanation": "`sleep(0)` yields once without waiting for real time. Control returns to the loop, so other ready tasks get a turn."
+        },
+        {
+          "id": "A2-p1-q6",
+          "type": "predict",
+          "prompt": "What does this print? (words separated by spaces)",
+          "code": "import asyncio\n\nasync def worker():\n    print(\"worker\")\n\nasync def main():\n    task = asyncio.create_task(worker())\n    print(\"main1\")\n    await asyncio.sleep(0)\n    print(\"main2\")\n    await task\n\nasyncio.run(main())",
+          "accept": [
+            "main1 worker main2"
+          ],
+          "explanation": "`main1` prints. `await sleep(0)` yields; `worker` runs and prints `worker`, then finishes. `main` resumes, prints `main2`, and finds the task already done."
+        }
+      ],
+      "challenges": [
+        {
+          "id": "A2-p1-c1",
+          "kind": "fill",
+          "title": "Schedule, then await",
+          "prompt": "Fill in both TODOs so `run_main` creates a task for `worker`, appends `main` before awaiting it, and returns the log. Expected result: `['main', 'worker']`.",
+          "template": "import asyncio\n\nasync def run_main() -> list[str]:\n    log: list[str] = []\n\n    async def worker() -> None:\n        log.append(\"worker\")\n\n    # TODO: schedule worker as a task\n    log.append(\"main\")\n    # TODO: await the task before returning\n    return log\n",
+          "solution": "import asyncio\n\nasync def run_main() -> list[str]:\n    log: list[str] = []\n\n    async def worker() -> None:\n        log.append(\"worker\")\n\n    task = asyncio.create_task(worker())\n    log.append(\"main\")\n    await task\n    return log\n",
+          "tests": "import asyncio\n\n_log = asyncio.run(run_main())\nassert _log == [\"main\", \"worker\"], f\"expected ['main', 'worker'], got {_log}\"\nprint(\"TESTS PASSED\")\n",
+          "hints": [
+            "Use `asyncio.create_task(worker())` and store the returned Task.",
+            "After `log.append(\"main\")`, use `await task`."
+          ],
+          "timeout": 5
+        }
+      ]
+    },
+    {
+      "id": "A2-p2",
+      "order": 2,
+      "title": "Cancellation is a request",
+      "subtitle": "cancel() asks; the loop delivers CancelledError at the next await",
+      "minutes": 12,
+      "brief": "**Words you need**\n- `task.cancel()` \u2014 asks a Task to stop. It returns immediately.\n- `asyncio.CancelledError` \u2014 the exception delivered inside the task when cancellation is processed.\n- `await task` \u2014 waits for the task to finish; if it was cancelled, this raises `CancelledError` in the caller.\n\n`task.cancel()` does not stop a task in the middle of a line. It marks the task and arranges for `CancelledError` to be raised inside it when the loop next runs it \u2014 normally at the `await` where it is paused. If the task is in a long CPU loop with no `await`, cancellation waits until the next `await`. If the task has not started yet, its body never runs.\n\n**Predict:** what does this print?\n\n```python\nimport asyncio\n\nasync def worker():\n    print(\"start\")\n    await asyncio.sleep(10)\n    print(\"done\")\n\nasync def main():\n    task = asyncio.create_task(worker())\n    await asyncio.sleep(0)      # let worker start\n    task.cancel()\n    try:\n        await task\n    except asyncio.CancelledError:\n        print(\"cancelled\")\n    print(\"end\")\n\nasyncio.run(main())\n```\n\nOutput: `start`, `cancelled`, `end`. Trace:\n\n1. `main` creates the task and yields at `await asyncio.sleep(0)`.\n2. The loop runs `worker`: it prints `start` and pauses at `await asyncio.sleep(10)`.\n3. The loop resumes `main`. `task.cancel()` marks `worker` for cancellation and returns at once.\n4. `main` reaches `await task` and yields, waiting for `worker` to finish.\n5. The loop resumes `worker` inside `sleep(10)`. `CancelledError` is raised there; `worker` ends as cancelled. The line `done` never runs.\n6. `await task` now raises `CancelledError` in `main`. `main` catches it, prints `cancelled`, then prints `end`.\n\n**Ordering edge case: cancel before the task starts.** If you cancel before the loop ever runs the task, the body never enters. A `finally` inside the body never runs either:\n\n```python\nasync def worker():\n    try:\n        print(\"worker: start\")\n    finally:\n        print(\"worker: cleanup\")\n\nasync def main():\n    task = asyncio.create_task(worker())\n    task.cancel()               # before the loop runs worker\n    try:\n        await task\n    except asyncio.CancelledError:\n        print(\"cancelled\")\n\nasyncio.run(main())\n```\n\nThis prints only `cancelled`. The `await asyncio.sleep(0)` in the earlier example is what lets `worker` enter its `try` block before cancellation arrives.\n\n**Why `await task` matters.** `cancel()` only requests. `await task` waits until the task has actually ended, and then raises `CancelledError` in the caller if the task ended cancelled. Without the await, the handler can return while the task is still running or cleaning up.\n\n**Common mistake.** Assuming `cancel()` waits for the task to stop. It returns immediately; only `await task` waits.\n\nRecap:\n- `cancel()` requests cancellation; `CancelledError` is delivered at the next `await`.\n- `await task` waits for the task to finish and raises `CancelledError` if it was cancelled.\n- Cancelling before the task starts means its body never runs.",
+      "quiz": [
+        {
+          "id": "A2-p2-q1",
+          "type": "mcq",
+          "prompt": "When does `task.cancel()` actually stop the task?",
+          "options": [
+            "Immediately, even in the middle of a line of Python",
+            "At the task's next `await` (or before it starts if it has not started)",
+            "Only when the task is garbage-collected",
+            "After the event loop finishes all timers"
+          ],
+          "answer": 1,
+          "explanation": "`cancel()` only marks the task and schedules a wakeup. `CancelledError` is delivered when the loop next runs the task, at the point where it was paused."
+        },
+        {
+          "id": "A2-p2-q2",
+          "type": "mcq",
+          "prompt": "You create a task and call `task.cancel()` immediately, before the event loop runs the task at all. What happens?",
+          "options": [
+            "The task body runs once, then CancelledError is raised",
+            "The task body never starts; awaiting the task raises CancelledError",
+            "The task runs to completion normally",
+            "`cancel()` raises an error because the task has not started"
+          ],
+          "answer": 1,
+          "explanation": "Cancellation is delivered before the first step, so the coroutine never enters its body. A `finally` inside the body never runs."
+        },
+        {
+          "id": "A2-p2-q3",
+          "type": "predict",
+          "prompt": "What does this print? (words separated by spaces)",
+          "code": "import asyncio\n\nasync def worker():\n    try:\n        print(\"worker: start\")\n    finally:\n        print(\"worker: cleanup\")\n\nasync def main():\n    task = asyncio.create_task(worker())\n    task.cancel()\n    try:\n        await task\n    except asyncio.CancelledError:\n        print(\"cancelled\")\n\nasyncio.run(main())",
+          "accept": [
+            "cancelled"
+          ],
+          "explanation": "The task is cancelled before it ever starts, so its body and `finally` block never run. `await task` raises CancelledError in `main`, which prints `cancelled`."
+        },
+        {
+          "id": "A2-p2-q4",
+          "type": "mcq",
+          "prompt": "After `task.cancel()`, what does `await task` do?",
+          "options": [
+            "Returns None immediately",
+            "Waits for the task to finish cancellation and cleanup, then raises CancelledError",
+            "Restarts the task",
+            "Cancels the caller"
+          ],
+          "answer": 1,
+          "explanation": "`cancel()` is a request. `await task` gives the loop time to deliver CancelledError and lets the task finish; the task ends cancelled, so the await raises CancelledError in the caller."
+        },
+        {
+          "id": "A2-p2-q5",
+          "type": "short",
+          "prompt": "Which method on a `Task` requests cancellation? (for example, `task.____()`)",
+          "accept": [
+            "cancel",
+            "cancel()",
+            "task.cancel",
+            "task.cancel()",
+            ".cancel()"
+          ],
+          "explanation": "`task.cancel()` requests cancellation; it returns immediately and the task receives CancelledError when the loop next runs it."
+        },
+        {
+          "id": "A2-p2-q6",
+          "type": "mcq",
+          "prompt": "A task is running a long CPU loop with no `await`. You call `task.cancel()`. What happens?",
+          "options": [
+            "It stops at the next CPU instruction",
+            "It keeps running until it reaches an `await`, then gets CancelledError",
+            "It stops after 10 seconds automatically",
+            "It raises an error immediately in the caller"
+          ],
+          "answer": 1,
+          "explanation": "Cancellation is cooperative. The loop can only deliver CancelledError when the task yields at an `await`, so CPU work without an await delays cancellation."
+        }
+      ],
+      "challenges": [
+        {
+          "id": "A2-p2-c1",
+          "kind": "fill",
+          "title": "Cancel and wait for cleanup",
+          "prompt": "The worker is running. Fill in the TODO so `main` cancels the task, waits for it to finish cancelling, and does not let `CancelledError` escape. The returned log should be `['start', 'cleanup']`.",
+          "template": "import asyncio\n\nasync def worker(log: list[str]) -> None:\n    try:\n        log.append(\"start\")\n        await asyncio.sleep(10)\n        log.append(\"done\")\n    finally:\n        log.append(\"cleanup\")\n\nasync def main() -> list[str]:\n    log: list[str] = []\n    task = asyncio.create_task(worker(log))\n    await asyncio.sleep(0)   # let the worker start\n    # TODO: cancel task, wait for it to finish, and swallow CancelledError\n    return log\n",
+          "solution": "import asyncio\n\nasync def worker(log: list[str]) -> None:\n    try:\n        log.append(\"start\")\n        await asyncio.sleep(10)\n        log.append(\"done\")\n    finally:\n        log.append(\"cleanup\")\n\nasync def main() -> list[str]:\n    log: list[str] = []\n    task = asyncio.create_task(worker(log))\n    await asyncio.sleep(0)   # let the worker start\n    task.cancel()\n    try:\n        await task\n    except asyncio.CancelledError:\n        pass\n    return log\n",
+          "tests": "async def _snapshot():\n    # copy the log at the moment main() returns; asyncio.run's shutdown would\n    # otherwise cancel a forgotten task and append \"cleanup\" after the fact\n    return list(await main())\n\n_log = asyncio.run(_snapshot())\nassert _log == [\"start\", \"cleanup\"], f\"expected ['start', 'cleanup'] when main returns, got {_log}\"\nprint(\"TESTS PASSED\")\n",
+          "hints": [
+            "`task.cancel()` only requests cancellation; you must await the task for it to finish.",
+            "Wrap `await task` in `try ... except asyncio.CancelledError: pass`."
+          ],
+          "timeout": 5
+        },
+        {
+          "id": "A2-p2-c2",
+          "kind": "fill",
+          "title": "Cancel before it starts",
+          "prompt": "The worker should be cancelled before the loop ever runs it, so its body never starts and `log` stays empty. Add the missing cancellation line in the TODO. Expected result: `[]`.",
+          "template": "import asyncio\n\nasync def cancel_before_start() -> list[str]:\n    log: list[str] = []\n\n    async def worker() -> None:\n        try:\n            log.append(\"started\")\n        finally:\n            log.append(\"cleanup\")\n\n    task = asyncio.create_task(worker())\n    # TODO: cancel the task before the loop ever runs it\n    try:\n        await task\n    except asyncio.CancelledError:\n        pass\n    return log\n",
+          "solution": "import asyncio\n\nasync def cancel_before_start() -> list[str]:\n    log: list[str] = []\n\n    async def worker() -> None:\n        try:\n            log.append(\"started\")\n        finally:\n            log.append(\"cleanup\")\n\n    task = asyncio.create_task(worker())\n    task.cancel()\n    try:\n        await task\n    except asyncio.CancelledError:\n        pass\n    return log\n",
+          "tests": "import asyncio\n\n_log = asyncio.run(cancel_before_start())\nassert _log == [], f\"worker should never start; got {_log}\"\nprint(\"TESTS PASSED\")\n",
+          "hints": [
+            "Call `task.cancel()` immediately after `create_task`, before any `await`.",
+            "`await task` still raises CancelledError even though the body never ran."
+          ],
+          "timeout": 5
+        }
+      ]
+    },
+    {
+      "id": "A2-p3",
+      "order": 3,
+      "title": "Cleanup and re-raise",
+      "subtitle": "finally runs on cancel; CancelledError must not disappear",
+      "minutes": 10,
+      "brief": "**Words you need**\n- `try / finally` \u2014 the `finally` block runs whenever the `try` block ends, whether normally, by an exception, or by cancellation. Use it for cleanup.\n- `BaseException` \u2014 the base class of all exceptions, including `CancelledError`. `except Exception` does not catch it.\n- `await task` \u2014 waits for the task to finish; if it ended cancelled, this raises `CancelledError` in the caller.\n\nCancellation stops a task at an `await`. That gives the task a chance to clean up before it ends. Put cleanup in `finally`: it runs on normal exit and on cancellation.\n\n**Predict:** what does this print?\n\n```python\nimport asyncio\n\nasync def worker():\n    try:\n        print(\"worker: start\")\n        await asyncio.sleep(10)\n        print(\"worker: done\")\n    finally:\n        print(\"worker: cleanup\")\n\nasync def main():\n    task = asyncio.create_task(worker())\n    await asyncio.sleep(0)\n    task.cancel()\n    try:\n        await task\n    except asyncio.CancelledError:\n        pass\n    print(\"main: end\")\n\nasyncio.run(main())\n```\n\nOutput: `worker: start`, `worker: cleanup`, `main: end`.\n\nTrace:\n\n1. `main` schedules `worker` and yields at `sleep(0)`.\n2. `worker` prints `worker: start` and pauses at `await asyncio.sleep(10)`.\n3. `main` calls `task.cancel()` and then awaits the task.\n4. The loop resumes `worker` inside `sleep(10)`. `CancelledError` is raised. The `finally` block prints `worker: cleanup`. The line `worker: done` is skipped.\n5. `worker` ends cancelled. `await task` raises `CancelledError` in `main`; `main` catches it and prints `main: end`.\n\n**Clean up in `finally`; re-raise if you catch.** Swallowing `CancelledError` makes the task look successful to its caller. A shutdown or disconnect handler then cannot tell that the work was cut short:\n\n```python\n# BAD: cancellation disappears\nasync def worker():\n    try:\n        await asyncio.sleep(10)\n    except BaseException:\n        print(\"cleanup\")\n        return\n\n# GOOD: cleanup always runs, cancellation still propagates\nasync def worker():\n    try:\n        await asyncio.sleep(10)\n    finally:\n        print(\"cleanup\")\n```\n\nIf you must catch `CancelledError` to log it, do the logging and then `raise` it again. Because `CancelledError` inherits from `BaseException`, a broad `except Exception` will not catch it by accident.\n\n**`await task` waits for cleanup.** `cancel()` only requests cancellation. Awaiting the task is what waits until the task has reached its `finally` block and finished. Without the await, a request handler can return while cleanup is still running.\n\n**One ordering reminder from Part 2:** if a task is cancelled before it ever starts, its body never enters the `try` block, so its `finally` never runs. `await asyncio.sleep(0)` after `create_task` lets the task start first.\n\n**Common mistake.** Putting cleanup after the `await` (it is never reached) or catching `BaseException` and returning (cancellation is swallowed).\n\nRecap:\n- Put cleanup in `finally` so it runs on normal exit and on cancellation.\n- Catch `CancelledError` only to log, then re-raise it.\n- `await task` waits for cleanup to finish; `cancel()` alone does not.",
+      "quiz": [
+        {
+          "id": "A2-p3-q1",
+          "type": "mcq",
+          "prompt": "You catch `asyncio.CancelledError` in a helper to log cleanup. What must you do next?",
+          "options": [
+            "Return normally",
+            "Re-raise it",
+            "Call `task.cancel()` again",
+            "Nothing"
+          ],
+          "answer": 1,
+          "explanation": "Cancellation is cooperative. Do cleanup, then re-raise `CancelledError` so the caller still sees the task as cancelled."
+        },
+        {
+          "id": "A2-p3-q2",
+          "type": "mcq",
+          "prompt": "In Python 3.8+, `asyncio.CancelledError` inherits from which class?",
+          "options": [
+            "Exception",
+            "BaseException",
+            "RuntimeError",
+            "KeyboardInterrupt"
+          ],
+          "answer": 1,
+          "explanation": "It derives from BaseException so a broad `except Exception` will not accidentally swallow cancellation."
+        },
+        {
+          "id": "A2-p3-q3",
+          "type": "mcq",
+          "prompt": "Why is `asyncio.CancelledError` a subclass of `BaseException` rather than `Exception`?",
+          "options": [
+            "So broad `except Exception` blocks do not swallow cancellation",
+            "So it can be raised from `finally`",
+            "So it can only be caught by `except BaseException`",
+            "So it runs faster"
+          ],
+          "answer": 0,
+          "explanation": "Cancellation must not be swallowed by ordinary error handling like `except Exception: pass`; it needs to travel up so the task ends cancelled."
+        },
+        {
+          "id": "A2-p3-q4",
+          "type": "predict",
+          "prompt": "What does this print? (words separated by spaces)",
+          "code": "import asyncio\n\nasync def worker():\n    try:\n        await asyncio.sleep(10)\n    except asyncio.CancelledError:\n        print(\"caught\")\n        raise\n    finally:\n        print(\"cleanup\")\n\nasync def main():\n    task = asyncio.create_task(worker())\n    await asyncio.sleep(0)\n    task.cancel()\n    try:\n        await task\n    except asyncio.CancelledError:\n        pass\n\nasyncio.run(main())",
+          "accept": [
+            "caught cleanup"
+          ],
+          "explanation": "CancelledError is raised inside `sleep`. The `except` block prints `caught` and re-raises; the `finally` block still runs and prints `cleanup`."
+        },
+        {
+          "id": "A2-p3-q5",
+          "type": "mcq",
+          "prompt": "A task is cancelled. Its code catches `BaseException`, prints `cleanup`, and executes `return`. What does the caller awaiting that task see?",
+          "options": [
+            "The task completes normally, with no CancelledError",
+            "CancelledError is raised in the caller",
+            "The task restarts",
+            "The event loop deadlocks"
+          ],
+          "answer": 0,
+          "explanation": "Returning from the exception handler swallows cancellation. The task is treated as successful, so the caller cannot tell it was cancelled. Cleanup belongs in `finally`, and caught CancelledError must be re-raised."
+        },
+        {
+          "id": "A2-p3-q6",
+          "type": "mcq",
+          "prompt": "Where should cleanup code go so it runs when a task is cancelled?",
+          "options": [
+            "After the `await`, on the next line",
+            "In a `finally` block around the awaited work",
+            "In an `except Exception` block only",
+            "It does not need to run"
+          ],
+          "answer": 1,
+          "explanation": "`finally` runs whether the task exits normally, raises, or is cancelled at the `await`. Code after the awaiting line is never reached on cancellation."
+        }
+      ],
+      "challenges": [
+        {
+          "id": "A2-p3-c1",
+          "kind": "fix",
+          "title": "Don't swallow the cancellation",
+          "prompt": "The task prints `cleanup` on cancel, but the test says the task did not end up cancelled. Find and fix the bug.",
+          "template": "import asyncio\n\nasync def worker() -> None:\n    try:\n        await asyncio.sleep(10)\n    except BaseException:\n        print(\"cleanup\")\n        return  # FIX: swallows CancelledError\n",
+          "solution": "import asyncio\n\nasync def worker() -> None:\n    try:\n        await asyncio.sleep(10)\n    finally:\n        print(\"cleanup\")\n",
+          "tests": "import contextlib\nimport io\n\nasync def _check():\n    task = asyncio.create_task(worker())\n    await asyncio.sleep(0)\n    task.cancel()\n    try:\n        await task\n    except asyncio.CancelledError:\n        return True\n    return False\n\n_buf = io.StringIO()\nwith contextlib.redirect_stdout(_buf):\n    _cancelled = asyncio.run(_check())\nassert _cancelled is True, \"task swallowed cancellation\"\nassert \"cleanup\" in _buf.getvalue(), \"cleanup was not printed\"\nprint(\"TESTS PASSED\")\n",
+          "hints": [
+            "Print cleanup in `finally`, or catch `asyncio.CancelledError` and `raise` it.",
+            "`return` inside the exception handler makes the task look successful."
+          ],
+          "timeout": 5
+        }
+      ]
+    },
+    {
+      "id": "A2-p4",
+      "order": 4,
+      "title": "TaskGroup vs gather",
+      "subtitle": "When one task fails, who stops the others?",
+      "minutes": 12,
+      "brief": "**Words you need**\n- `asyncio.gather(*coros)` \u2014 waits for several awaitables at once and returns their results in order. If one fails, gather raises that error to you but does **not** cancel the others.\n- `asyncio.TaskGroup()` \u2014 a structured group of tasks. If one child raises, the group cancels its siblings and waits for them.\n- `ExceptionGroup` \u2014 an exception object that carries several exceptions; a TaskGroup raises one when children fail.\n\n`asyncio.gather(a(), b())` is convenient for fan-out: run both, collect the results. But if `a()` raises, `gather` raises that error to the caller and `b()` keeps running in the background. You own the cleanup.\n\n`TaskGroup` is **structured concurrency**: the group owns its children. You create tasks inside an `async with` block. If one child raises, the group cancels the other children, waits for them to finish, and then raises an `ExceptionGroup`.\n\n**Predict:** `b` raises after one tick. Does `a` finish its 10-second sleep, or is it cancelled?\n\n```python\nasync def job(name, fail=False):\n    try:\n        print(f\"{name}: start\")\n        await asyncio.sleep(0)\n        if fail:\n            raise ValueError(\"boom\")\n        await asyncio.sleep(10)\n    finally:\n        print(f\"{name}: cleanup\")\n\nasync def main():\n    try:\n        async with asyncio.TaskGroup() as tg:\n            tg.create_task(job(\"a\"))\n            tg.create_task(job(\"b\", fail=True))\n    except ExceptionGroup:\n        print(\"group failed\")\n\nasyncio.run(main())\n```\n\n`b` raises, so the group cancels `a`; both run their `finally` blocks; the group then raises an `ExceptionGroup` to `main`. The group cannot exit while a child is still running, so no orphan task is left behind.\n\nOutput for the example:\n\n```text\na: start\nb: start\nb: cleanup\na: cleanup\ngroup failed\nmain: end\n```\n\n`b` fails before `a` can finish its 10-second sleep; the group cancels `a`, both cleanups run, and `main` catches the `ExceptionGroup`.\n\nUse `TaskGroup` when the tasks are one unit that should fail together. Use `gather` when the tasks are independent and you will manage cancellation yourself.\n\n**Common mistake.** Assuming `gather` cancels its other tasks when one fails. It does not. Another: creating tasks outside the `async with` block; the group only owns tasks created while the block is entered.\n\nRecap:\n- `gather` propagates the first error but leaves siblings running.\n- `TaskGroup` cancels siblings on failure, waits for them, and raises `ExceptionGroup`.\n- Choose structured concurrency when the tasks are one unit of work.",
+      "quiz": [
+        {
+          "id": "A2-p4-q1",
+          "type": "mcq",
+          "prompt": "One child of an `asyncio.TaskGroup` raises an exception. What happens to the other children?",
+          "options": [
+            "They run to completion",
+            "They are cancelled",
+            "Nothing happens to them",
+            "The group silently ignores the failure"
+          ],
+          "answer": 1,
+          "explanation": "TaskGroup is structured concurrency: a failing child triggers cancellation of its siblings, then the group raises an ExceptionGroup."
+        },
+        {
+          "id": "A2-p4-q2",
+          "type": "mcq",
+          "prompt": "A child task in an `asyncio.TaskGroup` raises `ValueError`. After the siblings finish cancelling, what does the TaskGroup raise to the caller?",
+          "options": [
+            "ValueError",
+            "ExceptionGroup containing the ValueError",
+            "CancelledError",
+            "None"
+          ],
+          "answer": 1,
+          "explanation": "A TaskGroup wraps child failures in an ExceptionGroup after cancelling and awaiting all siblings."
+        },
+        {
+          "id": "A2-p4-q3",
+          "type": "mcq",
+          "prompt": "In `await asyncio.gather(a(), b())`, `a()` raises immediately. What happens to `b()` if you do nothing else?",
+          "options": [
+            "It is cancelled automatically",
+            "It keeps running in the background",
+            "It is paused until awaited again",
+            "gather prevents `b` from starting"
+          ],
+          "answer": 1,
+          "explanation": "`gather` propagates the first error to its caller but does not cancel the other awaitables. If you need all-or-nothing cancellation, use a TaskGroup or cancel the others yourself."
+        },
+        {
+          "id": "A2-p4-q4",
+          "type": "mcq",
+          "prompt": "What does \u201cstructured concurrency\u201d mean for `TaskGroup`?",
+          "options": [
+            "Tasks are always faster than gather",
+            "The group owns its child tasks, waits for them before exiting, and cancels siblings on failure",
+            "Tasks run on separate threads",
+            "Errors are always ignored"
+          ],
+          "answer": 1,
+          "explanation": "Structured concurrency keeps task lifetimes tied to a block: no child outlives the group, and failure of one child cancels the rest."
+        },
+        {
+          "id": "A2-p4-q5",
+          "type": "mcq",
+          "prompt": "Two independent API calls can each fail without affecting the other; you want both results and will handle each error separately. Which tool fits best?",
+          "options": [
+            "`asyncio.TaskGroup`",
+            "`asyncio.gather(..., return_exceptions=True)`",
+            "`task.cancel()`",
+            "`asyncio.shield`"
+          ],
+          "answer": 1,
+          "explanation": "Independent work fits `gather` with `return_exceptions=True` so one failure does not stop the other. TaskGroup is for work that should fail together."
+        },
+        {
+          "id": "A2-p4-q6",
+          "type": "short",
+          "prompt": "What exception type wraps one or more child failures raised by an `asyncio.TaskGroup`?",
+          "accept": [
+            "exceptiongroup",
+            "exception group",
+            "exceptiongroup()",
+            "asyncio.exceptiongroup"
+          ],
+          "explanation": "A TaskGroup raises an `ExceptionGroup` containing the child exceptions."
+        }
+      ],
+      "challenges": [
+        {
+          "id": "A2-p4-c1",
+          "kind": "write",
+          "title": "TaskGroup cancels the sibling",
+          "prompt": "Run `worker('a', False)` and `worker('b', True)` in an `asyncio.TaskGroup`. `b` raises `ValueError('boom')` after one `await`; the group should cancel `a` and wait for cleanup. Catch the `ExceptionGroup` and return the log. Both starts and both cleanups must appear, and the call must finish in under 1 second (so `a` was cancelled, not left sleeping for 10 seconds).",
+          "template": "import asyncio\n\nasync def run_group() -> list[str]:\n    log: list[str] = []\n\n    async def worker(name: str, fail: bool) -> None:\n        try:\n            log.append(f\"{name}:start\")\n            await asyncio.sleep(0)\n            if fail:\n                raise ValueError(\"boom\")\n            await asyncio.sleep(10)\n        finally:\n            log.append(f\"{name}:cleanup\")\n\n    # TODO: run worker('a', False) and worker('b', True) in an asyncio.TaskGroup.\n    # Catch the ExceptionGroup the group raises, then return log.\n    return log\n",
+          "solution": "import asyncio\n\nasync def run_group() -> list[str]:\n    log: list[str] = []\n\n    async def worker(name: str, fail: bool) -> None:\n        try:\n            log.append(f\"{name}:start\")\n            await asyncio.sleep(0)\n            if fail:\n                raise ValueError(\"boom\")\n            await asyncio.sleep(10)\n        finally:\n            log.append(f\"{name}:cleanup\")\n\n    try:\n        async with asyncio.TaskGroup() as tg:\n            tg.create_task(worker(\"a\", False))\n            tg.create_task(worker(\"b\", True))\n    except ExceptionGroup:\n        pass\n    return log\n",
+          "tests": "import asyncio\nimport time as _time\n\n_t0 = _time.perf_counter()\n_log = asyncio.run(run_group())\n_dt = _time.perf_counter() - _t0\nassert \"a:start\" in _log and \"b:start\" in _log, f\"both workers should start: {_log}\"\nassert \"a:cleanup\" in _log, f\"a must be cancelled and cleaned up when b fails: {_log}\"\nassert \"b:cleanup\" in _log, f\"b should run cleanup too: {_log}\"\nassert _dt < 1.0, f\"a should be cancelled, not sleep 10s: took {_dt:.2f}s\"\nprint(\"TESTS PASSED\")\n",
+          "hints": [
+            "Use `async with asyncio.TaskGroup() as tg:` and `tg.create_task(...)`.",
+            "Wrap the `async with` in `try ... except ExceptionGroup: pass`."
+          ],
+          "timeout": 5
+        }
+      ]
+    },
+    {
+      "id": "A2-p5",
+      "order": 5,
+      "title": "shield and the disconnect handler",
+      "subtitle": "Protect one critical step, then wire cancellation into a service",
+      "minutes": 12,
+      "connects": [
+        "A1 \u2014 event loop and await",
+        "B1 \u2014 WebSocket disconnect"
+      ],
+      "brief": "**Words you need**\n- `asyncio.shield(coro)` \u2014 protects an inner task from cancellation of the outer task. The outer `await` still raises `CancelledError`; the inner task keeps running.\n- `finally` \u2014 the block that always runs when leaving a `try`; use it to cancel and clean up owned tasks on disconnect.\n\n`await asyncio.shield(inner)` stops cancellation of the outer task from cancelling `inner`. If the outer task is cancelled, the outer await raises `CancelledError` at once, but `inner` continues. `shield` does **not** make work fire-and-forget: keep a reference to `inner` and await it later if you need its result. It is useful for a small critical step, such as finishing a commit, that should not be cut off halfway.\n\nNow put the pieces together in a real handler. A dictation client disconnects while a transcription job is still running:\n\n```python\nasync def handle_session(client):\n    job = asyncio.create_task(transcribe(client))\n    try:\n        await client.wait_for_disconnect()   # your WebSocket helper\n    finally:\n        job.cancel()\n        try:\n            await job\n        except asyncio.CancelledError:\n            pass\n```\n\n`finally` runs when the handler returns normally or fails. `job.cancel()` requests cancellation; `await job` waits for cleanup to finish; the `except` stops `CancelledError` from escaping the handler. Cleanup releases the audio buffer, database lease, or GPU slot.\n\nTrace of a disconnect: `wait_for_disconnect` returns when the socket closes \u2192 the `finally` block runs \u2192 `job.cancel()` marks the job \u2192 `await job` yields \u2192 the loop resumes `job` at its `await`, where `CancelledError` is raised and cleanup runs \u2192 `job` ends cancelled \u2192 `await job` raises `CancelledError` in the handler \u2192 the handler catches it and returns.\n\nWhy each line matters:\n\n- Without `job.cancel()`, the transcription keeps running and consuming capacity for a user who is gone.\n- Without `await job`, the handler returns while cleanup is still running.\n- If cleanup swallows `CancelledError`, the shutdown path cannot tell the job was cancelled, and it can hang or report success.\n\nIf a session has several parts \u2014 an audio reader, a model caller, a transcript sender \u2014 a `TaskGroup` makes one failing part cancel the others instead of leaving orphans.\n\n**Common mistake.** Thinking `shield` makes work safe to forget. You still own the inner task\u2019s reference and result. Another: cancelling without awaiting.\n\nRecap:\n- `shield` protects the inner task from outer cancellation; the outer await still raises `CancelledError`.\n- A disconnect handler cancels its job and awaits the cancellation so cleanup finishes.\n- Keep references; re-raise `CancelledError` after logging; use `TaskGroup` when parts must fail together.",
+      "quiz": [
+        {
+          "id": "A2-p5-q1",
+          "type": "mcq",
+          "prompt": "What does `asyncio.shield(inner)` guarantee when the outer task is cancelled?",
+          "options": [
+            "The inner task is cancelled too",
+            "The inner task keeps running; the outer task still gets CancelledError",
+            "The outer task ignores cancellation",
+            "Inner exceptions are suppressed"
+          ],
+          "answer": 1,
+          "explanation": "`shield` decouples the inner task from the outer task's cancellation. The outer await raises CancelledError, but the inner task continues; keep a reference and await it later if you need the result."
+        },
+        {
+          "id": "A2-p5-q2",
+          "type": "mcq",
+          "prompt": "You wrap a database commit in `asyncio.shield(commit_task)` so a disconnect does not cancel it, and the handler itself is then cancelled. What must you still do?",
+          "options": [
+            "Nothing; `shield` makes the commit safe to forget",
+            "Keep the reference and await the commit task later if the result matters",
+            "Call `commit_task.cancel()` again",
+            "`shield` turns the commit into a synchronous call"
+          ],
+          "answer": 1,
+          "explanation": "`shield` stops the inner task from being cancelled with the outer one, but it does not manage or await the inner task for you. Keep the reference and await it later, or track it explicitly."
+        },
+        {
+          "id": "A2-p5-q3",
+          "type": "mcq",
+          "prompt": "A client disconnects while its transcription task `job` is running. What should the handler's `finally` block do?",
+          "options": [
+            "Return immediately; the task will stop on its own",
+            "Call `job.cancel()` only",
+            "Call `job.cancel()`, then `await job` and catch `asyncio.CancelledError`",
+            "Call `await job` without cancelling it"
+          ],
+          "answer": 2,
+          "explanation": "Cancel requests cancellation; awaiting the task waits for cleanup; catching CancelledError keeps it from escaping the handler."
+        },
+        {
+          "id": "A2-p5-q4",
+          "type": "mcq",
+          "prompt": "A cleanup function catches `asyncio.CancelledError`, logs, and returns normally instead of re-raising. What is the risk?",
+          "options": [
+            "The task runs twice",
+            "The task looks completed normally, so callers and shutdown cannot tell it was cancelled",
+            "The event loop restarts",
+            "Nothing; re-raising is optional"
+          ],
+          "answer": 1,
+          "explanation": "Swallowing CancelledError hides cancellation and can make shutdown hang or falsely look successful. Clean up in finally and re-raise."
+        },
+        {
+          "id": "A2-p5-q5",
+          "type": "mcq",
+          "prompt": "A dictation session uses a TaskGroup for an audio reader, a model caller, and a transcript sender. The model caller raises an error. What happens?",
+          "options": [
+            "The audio reader and sender keep running forever",
+            "The group cancels the siblings and waits for their cleanup",
+            "Only the model caller stops; the group returns success",
+            "The error is ignored"
+          ],
+          "answer": 1,
+          "explanation": "Structured concurrency ties the parts together: one child's failure cancels the siblings and the group waits for all of them before raising an ExceptionGroup."
+        },
+        {
+          "id": "A2-p5-q6",
+          "type": "short",
+          "prompt": "Which asyncio function protects an inner task from cancellation when the outer task is cancelled?",
+          "accept": [
+            "shield",
+            "shield()",
+            "asyncio.shield",
+            "asyncio.shield()"
+          ],
+          "explanation": "`asyncio.shield(inner)` keeps the inner task alive when the outer task is cancelled, while the outer await still raises CancelledError."
+        }
+      ]
+    }
+  ],
+  "synthesis": {
+    "title": "A2 Synthesis \u2014 connect the parts",
+    "subtitle": "Create, cancel, clean up, group, shield \u2014 mixed together",
+    "minutes": 25,
+    "passMark": 0.8,
+    "brief": "Parts 1\u20135 taught each mechanism on its own. This synthesis mixes them: some questions jump back to A1's event loop, some combine cancellation with cleanup, TaskGroup, or shield. The code problems at the bottom combine at least two parts.\n\nTake the quiz closed-book. Aim for 18/18; the pass mark is 80% (15/18). Wrong answers go to spaced review. Then do the three code problems in order: cancel both tasks, run a failing TaskGroup, and protect an inner task with shield.",
+    "quiz": [
+      {
+        "id": "A2-S-q1",
+        "type": "predict",
+        "prompt": "What does this print? (words separated by spaces)",
+        "code": "import asyncio\n\nasync def a():\n    print(\"a1\")\n    await asyncio.sleep(0)\n    print(\"a2\")\n\nasync def b():\n    print(\"b1\")\n    await asyncio.sleep(0)\n    print(\"b2\")\n\nasync def main():\n    t1 = asyncio.create_task(a())\n    t2 = asyncio.create_task(b())\n    await asyncio.gather(t1, t2)\n\nasyncio.run(main())",
+        "accept": [
+          "a1 b1 a2 b2"
+        ],
+        "explanation": "Ready callbacks run FIFO. `a` prints `a1` and yields; `b` prints `b1` and yields; then the wakeups run in order: `a2`, then `b2`. This connects A1's event loop to A2 tasks."
+      },
+      {
+        "id": "A2-S-q2",
+        "type": "mcq",
+        "prompt": "When does `task.cancel()` actually stop the task?",
+        "options": [
+          "Immediately, even in the middle of a line of Python",
+          "At the task's next `await` (or before it starts if it has not started)",
+          "Only when the task is garbage-collected",
+          "After the event loop finishes all timers"
+        ],
+        "answer": 1,
+        "explanation": "`cancel()` only marks the task and schedules a wakeup. `CancelledError` is delivered when the loop next runs the task, at the point where it was paused."
+      },
+      {
+        "id": "A2-S-q3",
+        "type": "mcq",
+        "prompt": "In Python 3.8+, `asyncio.CancelledError` inherits from which class?",
+        "options": [
+          "Exception",
+          "BaseException",
+          "RuntimeError",
+          "KeyboardInterrupt"
+        ],
+        "answer": 1,
+        "explanation": "It derives from BaseException so broad `except Exception` blocks do not swallow cancellation."
+      },
+      {
+        "id": "A2-S-q4",
+        "type": "mcq",
+        "prompt": "One child of an `asyncio.TaskGroup` raises an exception. What happens to the other children?",
+        "options": [
+          "They run to completion",
+          "They are cancelled",
+          "Nothing happens to them",
+          "The group silently ignores the failure"
+        ],
+        "answer": 1,
+        "explanation": "TaskGroup cancels siblings when one child fails, waits for them to finish, then raises an ExceptionGroup."
+      },
+      {
+        "id": "A2-S-q5",
+        "type": "mcq",
+        "prompt": "What does `asyncio.shield(inner)` guarantee when the outer task is cancelled?",
+        "options": [
+          "The inner task is cancelled too",
+          "The inner task keeps running; the outer task still gets CancelledError",
+          "The outer task ignores cancellation",
+          "Inner exceptions are suppressed"
+        ],
+        "answer": 1,
+        "explanation": "`shield` decouples the inner task from the outer task's cancellation. The outer await raises CancelledError, but the inner task continues."
+      },
+      {
+        "id": "A2-S-q6",
+        "type": "short",
+        "prompt": "What kind of object does `asyncio.create_task()` return?",
+        "accept": [
+          "task",
+          "task object",
+          "asyncio.task",
+          "a task"
+        ],
+        "explanation": "`create_task` returns a `Task`, wrapping the coroutine. You can await it or cancel it."
+      },
+      {
+        "id": "A2-S-q7",
+        "type": "predict",
+        "prompt": "What does this print? (words separated by spaces)",
+        "code": "import asyncio\n\nasync def worker():\n    try:\n        print(\"start\")\n    finally:\n        print(\"cleanup\")\n\nasync def main():\n    task = asyncio.create_task(worker())\n    task.cancel()\n    try:\n        await task\n    except asyncio.CancelledError:\n        print(\"cancelled\")\n\nasyncio.run(main())",
+        "accept": [
+          "cancelled"
+        ],
+        "explanation": "The task is cancelled before it starts, so its body and `finally` never run. `await task` raises CancelledError in `main`, which prints `cancelled`."
+      },
+      {
+        "id": "A2-S-q8",
+        "type": "mcq",
+        "prompt": "You catch `asyncio.CancelledError` in a helper to log cleanup. What must you do next?",
+        "options": [
+          "Return normally",
+          "Re-raise it",
+          "Call `task.cancel()` again",
+          "Nothing"
+        ],
+        "answer": 1,
+        "explanation": "Do cleanup, then re-raise CancelledError so the caller still sees the task as cancelled."
+      },
+      {
+        "id": "A2-S-q9",
+        "type": "mcq",
+        "prompt": "In `await asyncio.gather(a(), b())`, `a()` raises immediately. What happens to `b()` if you do nothing else?",
+        "options": [
+          "It is cancelled automatically",
+          "It keeps running in the background",
+          "It is paused until awaited again",
+          "gather prevents `b` from starting"
+        ],
+        "answer": 1,
+        "explanation": "`gather` propagates the first error but does not cancel siblings. Use TaskGroup or cancel them yourself for all-or-nothing."
+      },
+      {
+        "id": "A2-S-q10",
+        "type": "mcq",
+        "prompt": "A client disconnects while its job task is running. What should the handler's `finally` block do?",
+        "options": [
+          "Return immediately; the job will stop on its own",
+          "Call `job.cancel()` only",
+          "Call `job.cancel()`, then `await job` and catch `asyncio.CancelledError`",
+          "Call `await job` without cancelling it"
+        ],
+        "answer": 2,
+        "explanation": "Cancel requests cancellation; awaiting the task waits for cleanup; catching CancelledError keeps it inside the handler."
+      },
+      {
+        "id": "A2-S-q11",
+        "type": "predict",
+        "prompt": "What does this print? (words separated by spaces)",
+        "code": "import asyncio\n\nasync def w():\n    try:\n        await asyncio.sleep(10)\n    finally:\n        print(\"cleanup\")\n\nasync def main():\n    t = asyncio.create_task(w())\n    await asyncio.sleep(0)\n    t.cancel()\n    try:\n        await t\n    except asyncio.CancelledError:\n        pass\n    print(\"done\")\n\nasyncio.run(main())",
+        "accept": [
+          "cleanup done"
+        ],
+        "explanation": "The task starts, is cancelled while sleeping, runs its `finally` (printing `cleanup`), and propagates CancelledError; main catches it before printing `done`."
+      },
+      {
+        "id": "A2-S-q12",
+        "type": "predict",
+        "prompt": "What does this print? (words separated by spaces)",
+        "code": "import asyncio\n\nasync def worker():\n    try:\n        await asyncio.sleep(10)\n    except asyncio.CancelledError:\n        print(\"caught\")\n        raise\n    finally:\n        print(\"cleanup\")\n\nasync def main():\n    task = asyncio.create_task(worker())\n    await asyncio.sleep(0)\n    task.cancel()\n    try:\n        await task\n    except asyncio.CancelledError:\n        pass\n\nasyncio.run(main())",
+        "accept": [
+          "caught cleanup"
+        ],
+        "explanation": "CancelledError is raised inside `sleep`. The `except` block prints `caught` and re-raises; the `finally` block still prints `cleanup`."
+      },
+      {
+        "id": "A2-S-q13",
+        "type": "mcq",
+        "prompt": "A child task in an `asyncio.TaskGroup` raises `ValueError`. After siblings finish cancelling, what does the TaskGroup raise to the caller?",
+        "options": [
+          "ValueError",
+          "ExceptionGroup containing the ValueError",
+          "CancelledError",
+          "None"
+        ],
+        "answer": 1,
+        "explanation": "A TaskGroup wraps child failures in an ExceptionGroup after cancelling and awaiting all siblings."
+      },
+      {
+        "id": "A2-S-q14",
+        "type": "mcq",
+        "prompt": "You wrap a commit in `asyncio.shield(commit_task)` and the handler is cancelled. What must you still do?",
+        "options": [
+          "Nothing; `shield` makes the commit safe to forget",
+          "Keep the reference and await the commit task later if the result matters",
+          "Call `commit_task.cancel()` again",
+          "`shield` turns the commit into a synchronous call"
+        ],
+        "answer": 1,
+        "explanation": "`shield` stops the inner task from being cancelled with the outer one, but you still own the reference and should await it later."
+      },
+      {
+        "id": "A2-S-q15",
+        "type": "mcq",
+        "prompt": "Right after `task = asyncio.create_task(worker())` returns inside a coroutine, which is true?",
+        "options": [
+          "`worker` has already run its first line",
+          "`worker` is scheduled; its body has not run yet",
+          "`worker` has finished",
+          "The event loop is closed"
+        ],
+        "answer": 1,
+        "explanation": "`create_task` schedules the coroutine as a Task and returns. The current coroutine keeps running until its next await; only then can the loop run `worker`."
+      },
+      {
+        "id": "A2-S-q16",
+        "type": "mcq",
+        "prompt": "A task catches `asyncio.CancelledError`, logs, and returns without re-raising. What does the awaiting caller see?",
+        "options": [
+          "The task as completed normally, with no CancelledError",
+          "CancelledError raised in the caller",
+          "The task restarted",
+          "An ExceptionGroup"
+        ],
+        "answer": 0,
+        "explanation": "Returning from the handler swallows cancellation; the task looks successful. Re-raise after logging, or clean up in `finally`."
+      },
+      {
+        "id": "A2-S-q17",
+        "type": "mcq",
+        "prompt": "What does structured concurrency mean for `TaskGroup`?",
+        "options": [
+          "Tasks are always faster than gather",
+          "The group owns its child tasks, waits for them before exiting, and cancels siblings on failure",
+          "Tasks run on separate threads",
+          "Errors are always ignored"
+        ],
+        "answer": 1,
+        "explanation": "Structured concurrency ties task lifetimes to a block: no child outlives the group, and one child's failure cancels the rest."
+      },
+      {
+        "id": "A2-S-q18",
+        "type": "short",
+        "prompt": "Which exception class is delivered inside a task when `task.cancel()` is processed?",
+        "accept": [
+          "cancellederror",
+          "asyncio.cancellederror",
+          "asyncio.cancellederror()"
+        ],
+        "explanation": "`asyncio.CancelledError` is delivered at the task's next await; cleanup runs, and the task ends cancelled if it propagates."
+      }
+    ],
+    "challenges": [
+      {
+        "id": "A2-S-c1",
+        "kind": "write",
+        "title": "Start both, cancel both",
+        "prompt": "Start two `worker` tasks, `a` and `b`, and let both reach their `await` using one `await asyncio.sleep(0)`. Then cancel `a`, await it and swallow `CancelledError`; cancel `b`, await it and swallow `CancelledError`; return the log. Neither worker should reach `done`, both cleanups must appear, and the call must finish in under 1 second.",
+        "template": "import asyncio\n\nasync def cancel_one() -> list[str]:\n    log: list[str] = []\n\n    async def worker(name: str) -> None:\n        try:\n            log.append(f\"{name}:start\")\n            await asyncio.sleep(10)\n            log.append(f\"{name}:done\")\n        finally:\n            log.append(f\"{name}:cleanup\")\n\n    # TODO: create tasks for a and b, let both start, cancel and await each,\n    # swallowing CancelledError, then return log.\n    return log\n",
+        "solution": "import asyncio\n\nasync def cancel_one() -> list[str]:\n    log: list[str] = []\n\n    async def worker(name: str) -> None:\n        try:\n            log.append(f\"{name}:start\")\n            await asyncio.sleep(10)\n            log.append(f\"{name}:done\")\n        finally:\n            log.append(f\"{name}:cleanup\")\n\n    a = asyncio.create_task(worker(\"a\"))\n    b = asyncio.create_task(worker(\"b\"))\n    await asyncio.sleep(0)\n    a.cancel()\n    try:\n        await a\n    except asyncio.CancelledError:\n        pass\n    b.cancel()\n    try:\n        await b\n    except asyncio.CancelledError:\n        pass\n    return log\n",
+        "tests": "import asyncio\nimport time as _time\n\n_t0 = _time.perf_counter()\n_log = asyncio.run(cancel_one())\n_dt = _time.perf_counter() - _t0\nassert \"a:start\" in _log and \"b:start\" in _log, f\"both should start: {_log}\"\nassert \"a:cleanup\" in _log and \"b:cleanup\" in _log, f\"both should clean up: {_log}\"\nassert \"a:done\" not in _log and \"b:done\" not in _log, f\"neither should finish: {_log}\"\nassert _dt < 1.0, f\"both should be cancelled quickly, took {_dt:.2f}s\"\nprint(\"TESTS PASSED\")\n",
+        "hints": [
+          "Create both tasks, then `await asyncio.sleep(0)` once so both start.",
+          "For each task: `cancel()`, then `try: await task except asyncio.CancelledError: pass`."
+        ],
+        "timeout": 5
+      },
+      {
+        "id": "A2-S-c2",
+        "kind": "write",
+        "title": "A failing group cleans up all siblings",
+        "prompt": "Run three workers in one `asyncio.TaskGroup`: `a` sleeps 10s, `b` raises `ValueError('boom')` after one `await`, and `c` sleeps 10s. Each appends `start` on entry and `cleanup` in `finally`. Catch the `ExceptionGroup`; return `(log, count)` where `count` is the number of exceptions in the group. All three should start and clean up, `count` must be 1, and the call must finish in under 1 second.",
+        "template": "import asyncio\n\nasync def run_group_with_count() -> tuple[list[str], int]:\n    log: list[str] = []\n\n    async def worker(name: str, fail: bool) -> None:\n        try:\n            log.append(f\"{name}:start\")\n            await asyncio.sleep(0)\n            if fail:\n                raise ValueError(\"boom\")\n            await asyncio.sleep(10)\n        finally:\n            log.append(f\"{name}:cleanup\")\n\n    # TODO: run worker('a', False), worker('b', True), worker('c', False)\n    # in an asyncio.TaskGroup; catch ExceptionGroup and count its exceptions.\n    return log, 0\n",
+        "solution": "import asyncio\n\nasync def run_group_with_count() -> tuple[list[str], int]:\n    log: list[str] = []\n\n    async def worker(name: str, fail: bool) -> None:\n        try:\n            log.append(f\"{name}:start\")\n            await asyncio.sleep(0)\n            if fail:\n                raise ValueError(\"boom\")\n            await asyncio.sleep(10)\n        finally:\n            log.append(f\"{name}:cleanup\")\n\n    count = 0\n    try:\n        async with asyncio.TaskGroup() as tg:\n            tg.create_task(worker(\"a\", False))\n            tg.create_task(worker(\"b\", True))\n            tg.create_task(worker(\"c\", False))\n    except ExceptionGroup as eg:\n        count = len(eg.exceptions)\n    return log, count\n",
+        "tests": "import asyncio\nimport time as _time\n\n_t0 = _time.perf_counter()\n_log, _count = asyncio.run(run_group_with_count())\n_dt = _time.perf_counter() - _t0\nassert \"a:start\" in _log and \"b:start\" in _log and \"c:start\" in _log, f\"all should start: {_log}\"\nassert \"a:cleanup\" in _log and \"b:cleanup\" in _log and \"c:cleanup\" in _log, f\"all should clean up: {_log}\"\nassert _count == 1, f\"expected 1 exception in the group, got {_count}\"\nassert _dt < 1.0, f\"siblings should be cancelled, not sleep 10s: took {_dt:.2f}s\"\nprint(\"TESTS PASSED\")\n",
+        "hints": [
+          "`except ExceptionGroup as eg:` then `len(eg.exceptions)`.",
+          "Create all three tasks inside the same `async with asyncio.TaskGroup() as tg:` block."
+        ],
+        "timeout": 5
+      },
+      {
+        "id": "A2-S-c3",
+        "kind": "write",
+        "title": "Shield an inner task from outer cancellation",
+        "prompt": "Create an `inner` task that sleeps 0.01s and then sets `done['inner'] = True`. Start an `outer` task that awaits `asyncio.shield(inner_task)`. Let `outer` start, cancel it, and catch its `CancelledError`. Then await `inner_task` and return `(outer_cancelled, done['inner'])`. Expected result: `(True, True)` \u2014 the outer task was cancelled, but the inner task finished.",
+        "template": "import asyncio\n\nasync def run_shield() -> tuple[bool, bool]:\n    done = {\"inner\": False}\n\n    async def inner() -> None:\n        await asyncio.sleep(0.01)\n        done[\"inner\"] = True\n\n    inner_task = asyncio.create_task(inner())\n    # TODO: create outer task awaiting asyncio.shield(inner_task); let it start;\n    # cancel it; catch CancelledError; await inner_task; return the pair.\n    return False, done[\"inner\"]\n",
+        "solution": "import asyncio\n\nasync def run_shield() -> tuple[bool, bool]:\n    done = {\"inner\": False}\n\n    async def inner() -> None:\n        await asyncio.sleep(0.01)\n        done[\"inner\"] = True\n\n    inner_task = asyncio.create_task(inner())\n\n    async def outer() -> None:\n        await asyncio.shield(inner_task)\n\n    outer_task = asyncio.create_task(outer())\n    await asyncio.sleep(0)\n    outer_task.cancel()\n    outer_cancelled = False\n    try:\n        await outer_task\n    except asyncio.CancelledError:\n        outer_cancelled = True\n    await inner_task\n    return outer_cancelled, done[\"inner\"]\n",
+        "tests": "import asyncio\n\n_res = asyncio.run(run_shield())\nassert _res == (True, True), f\"expected (True, True), got {_res}\"\nprint(\"TESTS PASSED\")\n",
+        "hints": [
+          "`outer` is a small async function: `async def outer(): await asyncio.shield(inner_task)`.",
+          "After cancelling `outer_task`, `await inner_task` and return `(True, done['inner'])`."
+        ],
+        "timeout": 5
+      }
+    ]
+  }
+}

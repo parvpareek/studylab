@@ -1,0 +1,64 @@
+{
+  "about": "Working developer (2 years, mostly JavaScript) brushing up Python for interviews in 3 weeks. Fast; bored by basics.",
+  "knows": [
+    "print",
+    "string",
+    "variable",
+    "type",
+    "if",
+    "loop",
+    "function",
+    "list",
+    "dict",
+    "class",
+    "exception",
+    "file",
+    "json"
+  ],
+  "rusty": [
+    "comprehension",
+    "recursion",
+    "sort",
+    "hash",
+    "complexity",
+    "big-o",
+    "stack",
+    "queue",
+    "heap",
+    "tree",
+    "graph",
+    "pointer",
+    "sliding",
+    "binary",
+    "generator",
+    "decorator"
+  ],
+  "rates": {
+    "known": 0.03,
+    "rusty": 0.35,
+    "new": 0.2,
+    "untaught": 0.45
+  },
+  "misconceptions": [
+    {
+      "match": "default",
+      "wrong": "[1]",
+      "rate": 0.65,
+      "explain_gap": "Default arguments are created fresh each call, like in JavaScript."
+    },
+    {
+      "match": "copy",
+      "wrong": "[1, 2, 3]",
+      "rate": 0.6,
+      "explain_gap": "Slicing or assigning a list gives me a deep copy."
+    }
+  ],
+  "speeds_up_after": 1,
+  "days_between": 1,
+  "feel": {
+    "easy_at": 0.8,
+    "hard_below": 0.55
+  },
+  "explain": "{ideas}: the trick is picking the right structure first; the edge cases are where I'd slip.",
+  "unmatched": "rusty"
+}

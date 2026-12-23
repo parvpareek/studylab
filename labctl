@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# The tutor's CLI. ./labctl --help
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")" && pwd)"
+source "$ROOT/app/find_python.sh"
+exec "$PY" "$ROOT/app/labctl.py" "$@"

@@ -1,0 +1,514 @@
+#!/usr/bin/env python3
+"""End-to-end test of the tutor lifecycle. Stdlib only; needs Python 3.10+.
+
+Plays both sides against a throwaway STUDYLAB_HOME: the tutor (labctl) and the learner (the app's HTTP
+API). Never touches ~/.studylab.
+
+    python3 tests/run_all.py
+"""
+from __future__ import annotations
+
+import copy
+import json
+import os
+import shutil
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent
+TEMPLATES = REPO / "teacher" / "templates"
+HOME = Path(tempfile.mkdtemp(prefix="studylab-test-"))
+ENV = dict(os.environ, STUDYLAB_HOME=str(HOME), STUDYLAB_PYTHON=sys.executable)
+for k in ("STUDYLAB_COURSE", "STUDYLAB_DATA"):
+    ENV.pop(k, None)
+RESULTS: list = []
+
+
+def check(cond, msg):
+    RESULTS.append((bool(cond), msg))
+    print(("PASS " if cond else "FAIL ") + msg)
+
+
+def labctl(*args, ok=True) -> subprocess.CompletedProcess:
+    r = subprocess.run([sys.executable, str(REPO / "app" / "labctl.py"), *args], env=ENV, cwd=REPO,
+                       capture_output=True, text=True, timeout=300)
+    if ok and r.returncode != 0:
+        print(r.stdout, r.stderr)
+    return r
+
+
+def next_step() -> dict:
+    return json.loads(labctl("next", "--json").stdout)
+
+
+def course() -> Path:
+    return HOME / "courses" / "py"
+
+
+def write(path: Path, data):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, indent=2), encoding="utf-8")
+
+
+def api(method: str, path: str, body=None):
+    req = urllib.request.Request(BASE + path, method=method,
+                                 data=json.dumps(body).encode() if body is not None else None,
+                                 headers={"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            raw = r.read().decode()
+            return r.status, (json.loads(raw) if r.headers.get_content_type() == "application/json" else raw)
+    except urllib.error.HTTPError as e:
+        return e.code, json.loads(e.read().decode() or "{}")
+
+
+def raw_post(path: str, body: dict, **headers) -> int:
+    req = urllib.request.Request(BASE + path, method="POST", data=json.dumps(body).encode(),
+                                 headers={"Content-Type": "application/json", **{k.replace("_", "-"): v for k, v in headers.items()}})
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            return r.status
+    except urllib.error.HTTPError as e:
+        return e.code
+
+
+def server_guards():
+    """The server runs code, so only its own page may talk to it; and one tab can't overwrite another's progress."""
+    run = {"code": "print(1)"}
+    check(raw_post("/api/run", run, Origin="https://evil.example") == 403, "server refuses a request from another website")
+    check(raw_post("/api/run", run, Host="evil.example") == 403, "server refuses a foreign Host (DNS rebinding)")
+    check(raw_post("/api/run", run, Origin="null") == 403, "server refuses an opaque origin (sandboxed page, file://)")
+    check(raw_post("/api/run", run, Content_Type="text/plain") == 415, "server refuses non-JSON posts (no-preflight forms)")
+    check(raw_post("/api/run", run, Origin=BASE) == 200, "the app's own page can run code")
+    check(api("POST", "/api/outbox", {"kind": "feedback", "signal": "harder"})[0] == 400, "the old harder/easier message is gone")
+    with urllib.request.urlopen(BASE + "/api/state", timeout=10) as r:
+        rev, state = r.headers["ETag"], json.loads(r.read())
+    state.setdefault("modules", {})
+    check(raw_post("/api/state", dict(state, tab="one"), If_Match=rev) == 200, "saving from the current revision works")
+    check(raw_post("/api/state", dict(state, tab="two"), If_Match=rev) == 409, "a tab with an old copy can't overwrite newer progress")
+    check(api("GET", "/api/state")[1].get("tab") == "one", "the newer progress is kept")
+    check(raw_post("/api/state", state) == 200, "saving without a revision still works")
+
+
+def event(ev: dict):
+    status, body = api("POST", "/api/event", ev)
+    assert status == 200, (status, body)
+
+
+def free_port() -> int:
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+def has_secret(node) -> bool:
+    if isinstance(node, dict):
+        return any(k in ("tests", "solution") for k in node) or any(has_secret(v) for v in node.values())
+    if isinstance(node, list):
+        return any(has_secret(v) for v in node)
+    return False
+
+
+# A small tutor-written parts lesson tagged with curriculum concepts.
+LESSON = {
+    "id": "PY1", "track": "PY", "order": 1, "title": "Names and references", "subtitle": "test lesson",
+    "concepts": ["py.basics.references"],
+    "intro": {"title": "Why your list changed", "brief": "A list changed behind your back.", "goals": ["Predict aliasing"]},
+    "parts": [
+        {"id": "PY1-p1", "title": "Two names, one list", "brief": "`b = a` adds a name.", "concepts": ["py.basics.references"],
+         "quiz": [{"id": f"PY1-p1-q{i}", "type": "mcq", "prompt": f"Q{i}", "options": ["a", "b"], "answer": 0,
+                   "explanation": "because"} for i in range(1, 4)],
+         "challenges": [{"id": "PY1-p1-c1", "kind": "fix", "title": "Copy it", "prompt": "Return a copy.",
+                         "template": "def dup(xs):\n    return xs\n", "solution": "def dup(xs):\n    return list(xs)\n",
+                         "tests": "a = [1]\nb = dup(a)\nassert b == [1] and b is not a, 'must be a new list'\nprint('TESTS PASSED')\n"}]},
+        {"id": "PY1-p2", "title": "Default arguments", "brief": "Defaults are evaluated once.", "concepts": ["py.functions.defaults"],
+         "quiz": [{"id": "PY1-p2-q1", "type": "short", "prompt": "When are defaults evaluated?", "accept": ["once", "at def time"],
+                   "explanation": "When def runs."}]},
+    ],
+    "synthesis": {"quiz": [{"id": "PY1-S-q1", "type": "mcq", "prompt": "S1", "options": ["x", "y"], "answer": 1, "explanation": "y"}],
+                  "explain_prompt": "Explain aliasing."},
+    "source": {"generated_by": "test", "created_at": "2026-01-07T00:00:00Z", "reason": "next in plan"},
+}
+
+
+def lifecycle():
+    global BASE
+    check(next_step()["step"] == "init", "no course → next = init")
+    r = labctl("init", "py", "--title", "Python", "--subject", "Python")
+    check(r.returncode == 0 and (course() / "course.json").exists(), "init creates the course and makes it active")
+    check(labctl("init", "py", ok=False).returncode == 1, "init refuses an existing course")
+    check(labctl("init", "Bad Name!", ok=False).returncode == 2, "init rejects a bad course name")
+    check(next_step()["step"] == "onboard", "fresh course → onboard")
+
+    profile = json.loads((TEMPLATES / "profile.json").read_text())
+    write(course() / "learner" / "profile.json", profile)
+    check(next_step()["step"] == "onboard", "draft profile → still onboard")
+    profile["status"] = "complete"
+    write(course() / "learner" / "profile.json", profile)
+    check(all((course() / f).exists() for f in ("plan/target.md", "learner/notes.md", "learner/mistakes.md")),
+          "init writes target, notes and mistakes templates")
+    st = next_step()
+    check(st["step"] == "onboard" and any("target.md is draft" in p for p in st["problems"]),
+          "complete profile but draft target → still onboard")
+    target = (course() / "plan" / "target.md").read_text()
+    (course() / "plan" / "target.md").write_text("\n".join(l for l in target.splitlines() if "<!-- draft:" not in l)
+                                                 .replace("<one line in the learner's words>", "Read team Python code"))
+    check(next_step()["step"] == "diagnose", "complete profile + agreed target → diagnose")
+    b = labctl("brief").stdout
+    check("## Target" in b and "Read team Python code" in b and "## Worth a look" in b and "next step: diagnose" in b,
+          "brief shows the target, flags and the next step")
+
+    r = labctl("push", str(TEMPLATES / "diagnostic-lesson.json"))
+    check(r.returncode == 0, "diagnostic template pushes (validates with real code-free predict questions)")
+    st = next_step()
+    check(st["step"] == "wait" and "placement" in st["reason"], "placement pushed, not taken → wait")
+
+    port = free_port()
+    BASE = f"http://127.0.0.1:{port}"
+    srv = subprocess.Popen([sys.executable, str(REPO / "app" / "server.py")], env=dict(ENV, STUDYLAB_PORT=str(port)),
+                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    try:
+        for _ in range(50):
+            try:
+                urllib.request.urlopen(BASE + "/api/state", timeout=1)
+                break
+            except Exception:
+                time.sleep(0.1)
+        server_guards()
+        learner_and_tutor()
+    finally:
+        srv.terminate()
+        out = srv.communicate(timeout=10)[0]
+        check("Traceback" not in out, "server logged no tracebacks")
+
+
+def learner_and_tutor():
+    status, content = api("GET", "/api/content")
+    check(status == 200 and content["course"]["title"] == "Python", "/api/content carries the course title")
+    diag = next(m for m in content["modules"] if m["id"] == "PY0-placement")
+    check(diag.get("role") == "diagnostic" and not has_secret(content), "diagnostic served with role; no tests/solutions leak")
+    check(api("POST", "/api/event", {"type": "tutor_note", "action": "plan", "text": "x"})[0] == 400,
+          "browser can't post tutor events")
+
+    # learner takes the placement check
+    for q in diag["quiz"]:
+        event({"type": "answer", "lesson_id": diag["id"], "question_id": q["id"], "correct": q["id"] in ("PY0-q1", "PY0-q4"),
+               "given": "x", "mode": "module"})
+    event({"type": "quiz_finished", "lesson_id": diag["id"], "score": 2, "total": len(diag["quiz"]), "mode": "module"})
+    check(next_step()["step"] == "plan", "placement taken → plan")
+
+    cur = json.loads((TEMPLATES / "curriculum.json").read_text())
+    write(course() / "plan" / "curriculum.json", cur)
+    check(next_step()["step"] == "plan", "draft curriculum → still plan")
+    bad = copy.deepcopy(cur)
+    bad["concepts"][1]["prereqs"] = ["py.functions.closures"]       # listed later → order error
+    bad["concepts"][2]["track"] = "NOPE"
+    write(course() / "plan" / "curriculum.json", bad)
+    out = labctl("check", ok=False).stdout
+    check("must be listed earlier" in out and "is not in tracks" in out, "check catches prereq order and unknown track")
+    cur.update(status="approved", approved_at="2026-01-06T19:00:00Z")
+    write(course() / "plan" / "curriculum.json", cur)
+    check(labctl("check").returncode == 0, "approved templates pass check")
+    labctl("journal", "plan", "approved 10 concepts")
+    st = next_step()
+    check(st["step"] == "author" and st["concepts"][0]["id"] == "py.basics.references"
+          and st["concepts"][0]["teach_at"].startswith("understand how it works"), "approved plan → author; first concept skips tested_out, teaches at its area's chosen depth")
+    check("PY" in [t["id"] for t in api("GET", "/api/content")[1]["tracks"]], "curriculum tracks show up as app tracks")
+
+    # tutor writes a lesson
+    draft = HOME / "PY1.json"
+    bad_tags = copy.deepcopy(LESSON)
+    bad_tags["parts"][0]["concepts"] = ["py.nope"]
+    write(draft, bad_tags)
+    check("concept ids not in plan/curriculum.json: ['py.nope']" in labctl("validate", str(draft)).stdout,
+          "validate warns on concept ids missing from the curriculum")
+    write(draft, LESSON)
+    check(labctl("push", str(draft)).returncode == 0, "tagged parts lesson pushes")
+    tagged = [c for c in json.loads((course() / "plan" / "curriculum.json").read_text())["concepts"]
+              if "PY1" in (c.get("modules") or [])]
+    check(tagged and all(c["status"] in ("active", "mastered", "tested_out", "skipped") for c in tagged),
+          "push links tagged concepts to the lesson and marks todo ones active (no hand-editing)")
+    cid = tagged[0]["id"]
+    check(labctl("concept", cid, "--status", "mastered").returncode == 0 and
+          next(c for c in json.loads((course() / "plan" / "curriculum.json").read_text())["concepts"] if c["id"] == cid)["status"] == "mastered",
+          "labctl concept sets a status")
+    labctl("concept", cid, "--status", "active")
+    check(labctl("concept", "py.nope", "--status", "mastered", ok=False).returncode == 2, "labctl concept rejects unknown ids")
+    check(next_step()["step"] == "wait", "lesson queued → wait")
+
+    # learner asks a question
+    s, body = api("POST", "/api/outbox", {"kind": "question", "note": "Why is b changed too?", "lesson_id": "PY1",
+                                          "part_id": "PY1-p1", "question_id": "PY1-p1-q2"})
+    check(s == 200 and api("POST", "/api/outbox", {"kind": "question", "note": " "})[0] == 400,
+          "Ask tutor accepted with context; empty question refused")
+    st = next_step()
+    check(st["step"] == "answer" and st["messages"][0]["question_id"] == "PY1-p1-q2", "question waiting → answer (with context)")
+    labctl("outbox", "--done", st["messages"][0]["file"])
+    check(next_step()["step"] == "wait" and (course() / "outbox" / "done" / st["messages"][0]["file"]).exists(),
+          "outbox --done archives it → back to wait")
+
+    # learner does part 1: all right first try, challenge in 1 run
+    for i in range(1, 4):
+        event({"type": "answer", "lesson_id": "PY1", "part_id": "PY1-p1", "question_id": f"PY1-p1-q{i}", "correct": True,
+               "given": "A. a", "mode": "module"})
+    s, run = api("POST", "/api/run", {"challenge_id": "PY1-p1-c1", "code": "def dup(xs):\n    return xs[:]\n"})
+    check(s == 200 and run["passed"], "learner's challenge run passes through the server")
+    event({"type": "part_finished", "lesson_id": "PY1", "part_id": "PY1-p1"})
+    st = next_step()
+    check(st["step"] == "adapt" and st["recent_units"][-1]["part_id"] == "PY1-p1" and st["recent_units"][-1]["first_try"] == 1.0,
+          "part finished → adapt, with the recent units as facts")
+    mastery = json.loads(labctl("mastery", "--json").stdout)
+    ref = mastery["concepts"]["py.basics.references"]
+    check(ref["first_ok"] == ref["first_try"] >= 3 and ref["challenges"]["PY1-p1-c1"]["passed_on"] == 1
+          and "status" not in ref, "mastery gives facts (all right first try, passed on run 1), no verdict label")
+    labctl("journal", "adapt", "references solid; pace unchanged")
+    check(next_step()["step"] == "wait", "journaled adapt → wait")
+
+    # explain-back → grade
+    event({"type": "explain", "lesson_id": "PY1", "text": "Two names can point to one list."})
+    check(next_step()["step"] == "grade", "explain-back saved → grade")
+    r = labctl("grade", "PY1", "2", "--note", "core idea right")
+    check(r.returncode == 0 and "py.basics.references" in r.stdout, "grade defaults to the lesson's concept tags")
+    check(labctl("grade", "PY1", "5", ok=False).returncode == 2, "grade rejects scores outside 0-3")
+    check(next_step()["step"] != "grade", "graded → grade step clears")
+    event({"type": "explain", "lesson_id": "PY1", "text": "Fine, mostly a refresher."})
+    r = labctl("grade", "PY1", "none", "--note", "a feeling, not an explanation")
+    ev = [json.loads(l) for l in (course() / "events.ndjson").read_text().splitlines()][-1]
+    check(r.returncode == 0 and ev["score"] is None and ev["concepts"] == [] and next_step()["step"] != "grade",
+          "grade none: records no evidence, touches no concept, clears the step")
+
+    # request next → adapt; report sections
+    api("POST", "/api/outbox", {"kind": "request_next", "note": "more on defaults"})
+    check(next_step()["step"] == "adapt", "Request next → adapt")
+    labctl("outbox", "--done-all")
+    labctl("journal", "adapt", "handled request")
+    report = labctl("report").stdout
+    check(all(h in report for h in ("# StudyLab report · Python", "## Concepts (facts)", "## Worth a look",
+                                    "## Questions the learner asked", "## Explain-back grades")),
+          "report has course title, concept facts, flags, questions, grades")
+    check("[tutor]" in report and "diagnostic" in report, "report lists lesson origin and role")
+    status = json.loads(labctl("status", "--json").stdout)
+    check(status["curriculum"]["by_status"].get("tested_out") == 1 and status["profile"]["pace"] == "slow",
+          "status --json summarizes profile and curriculum")
+    check("[plan] approved 10 concepts" in (course() / "plan" / "journal.md").read_text(), "journal.md records decisions")
+
+    # feel ratings and the mistakes step
+    check(api("POST", "/api/event", {"type": "feel", "lesson_id": "PY1", "rating": "meh"})[0] == 400,
+          "server rejects an unknown feel rating")
+    event({"type": "feel", "lesson_id": "PY1", "part_id": "PY1-p1", "rating": "just_right"})
+    check("Felt **just_right** (PY1-p1)" in labctl("report").stdout, "report shows feel ratings")
+    check("no wrong answers" in labctl("mistakes").stdout, "mistakes: nothing since the last adapt")
+    event({"type": "answer", "lesson_id": "PY1", "part_id": "PY1-p1", "question_id": "PY1-p1-q1", "correct": False,
+           "given": "B. b", "mode": "review"})
+    out = labctl("mistakes").stdout
+    check("PY1-p1-q1 (1x wrong, review)" in out and "answered: B. b" in out and "## py." in out,
+          "mistakes groups a wrong answer by concept with what they answered")
+
+    # chat understanding checks
+    check(labctl("assess", "py.nope", "--note", "x", ok=False).returncode == 2, "assess rejects a concept not in the curriculum")
+    check(labctl("assess", "py.basics.references", ok=False).returncode == 2, "assess needs a note")
+    r = labctl("assess", "py.basics.references", "--by", "examiner", "--note", "used it well; couldn't say why the copy matters")
+    check(r.returncode == 0 and "by examiner" in r.stdout, "assess records a chat check as a note")
+    out = labctl("mastery").stdout
+    check("last chat check: used it well" in out and "worth a look" in out, "mastery shows the last chat check and flags")
+    check("## Understanding checks (chat)" in labctl("report").stdout, "report lists understanding checks")
+
+
+def mastery_rules():
+    sys.path.insert(0, str(REPO / "app"))
+    os.environ["STUDYLAB_HOME"] = str(HOME)
+    import labplan  # noqa: E402
+
+    mods = [{"id": "M", "track": "T", "concepts": ["k"],
+             "quiz": [{"id": f"q{i}", "type": "mcq", "prompt": "p", "options": ["a", "b"], "answer": 0} for i in range(6)]}]
+    now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    ans = lambda q, ok, mode="module", ts=now: {"type": "answer", "lesson_id": "M", "question_id": q, "correct": ok, "mode": mode, "ts": ts}
+    first = [ans(f"q{i}", i == 0) for i in range(4)]                       # 1/4 first try
+    k = labplan.concept_mastery(mods, first)["k"]
+    check(k["first_ok"] == 1 and k["first_try"] == 4 and "status" not in k, "concept facts: 1/4 first try, no label")
+    recovered = first + [ans(q, True, "review") for q in ["q1", "q2", "q3"] * 2]
+    k = labplan.concept_mastery(mods, recovered)["k"]
+    check(k["recent"] == [True] * 6 and k["review_ok"] == 6, "latest answers reflect recovery (recent window)")
+    old = "2020-01-01T00:00:00Z"
+    lapses_old = [ans(f"q{i}", True) for i in range(3)] + [ans("q0", False, "review", old), ans("q1", False, "review", old)]
+    check(labplan.concept_mastery(mods, lapses_old)["k"]["lapses"] == 0, "review misses older than 14 days don't count")
+    lapses_new = [ans(f"q{i}", True) for i in range(3)] + [ans("q0", False, "review"), ans("q1", False, "review")]
+    check(any("k: 2 review misses" in f for f in labplan.attention_flags(mods, lapses_new, {}, None)),
+          "2 recent review misses → flagged")
+    feel = [{"type": "feel", "lesson_id": "M", "rating": "too_easy", "ts": now}]
+    units = labplan.recent_units([ans(f"q{i}", i < 4) for i in range(5)] + feel
+                                 + [{"type": "lesson_finished", "lesson_id": "M", "ts": now}])
+    check(units == [{"lesson_id": "M", "part_id": None, "first_try": 0.8, "max_runs": 0, "felt": "too_easy"}],
+          "recent units: first-try accuracy, runs and feel per finished unit")
+
+    mods2 = mods + [{"id": "N", "track": "T", "concepts": ["j"],
+                     "quiz": [{"id": "n1", "type": "mcq", "prompt": "p", "options": ["a", "b"], "answer": 0}]}]
+    srs = {"srs": {"q0": {"due": "2020-01-01"}, "q1": {"due": "2020-01-01"}, "n1": {"due": "2020-01-01"}}}
+    nq = lambda ok: {"type": "answer", "lesson_id": "N", "question_id": "n1", "correct": ok, "mode": "review", "ts": now}
+    check(labplan.review_candidates(mods2, [], srs) == [("k", 2), ("j", 1)], "review candidates: concepts with reviews due")
+    check(labplan.review_candidates(mods2, [nq(True)], srs) == [("k", 2)],
+          "review candidates skip concepts already exercised in the last few days")
+    cmods = [{"id": "C", "track": "T", "concepts": ["h"], "challenges": [{"id": "c1", "title": "t", "prompt": "p", "template": "x", "tests": "y"}]}]
+    hm = labplan.concept_mastery(cmods, [{"type": "hint_opened", "lesson_id": "C", "challenge_id": "c1", "ts": now},
+                                         {"type": "code_run", "lesson_id": "C", "challenge_id": "c1", "passed": True, "ts": now}])
+    check(hm["h"]["challenges"]["c1"] == {"runs": 1, "passed_on": 1, "last": now, "hints": True},
+          "mastery facts record that the hints were opened")
+    since = labplan._since_last_session([ans("q0", False), ans("q0", True), ans("q1", True)], mods, {})
+    check(since["answers_module"] == [1, 2], "brief counts only the first attempt at each question (retakes aren't new)")
+    check("rusty" in labplan.LEVELS, "background level 'rusty' exists")
+    qf = lambda score: {"type": "quiz_finished", "lesson_id": "M", "score": score, "total": 6, "mode": "module", "ts": now}
+    check(any("M: quiz failed 2 times (3/6, 4/6)" in f for f in labplan.attention_flags(mods, [qf(3), qf(4)], {}, None)),
+          "flag: a quiz failed twice and not complete (switch, come back, then prerequisites)")
+    check(not any("quiz failed" in f for f in labplan.attention_flags(
+        mods, [qf(3), qf(4), {"type": "lesson_finished", "lesson_id": "M", "ts": now}], {}, None)),
+          "no failed-twice flag once the unit is complete")
+
+    flags = labplan.attention_flags(mods, first + [{"type": "feel", "rating": "too_hard", "ts": now}] * 2, {}, None)
+    check(any("k: 3 of the last 4 answers wrong" in f for f in flags) and "the last two parts both felt too hard" in flags,
+          "attention flags: wrong answers on a concept, two parts felt too hard")
+    old_only = labplan.attention_flags(mods, [ans("q0", True, ts="2020-01-01T00:00:00Z")], {}, None)
+    check(any(f.startswith("no activity for") for f in old_only), "attention flags: no activity for days")
+    check(labplan.concept_depth({"track": "T"}, None, {"tracks": [{"id": "T", "depth": "get things done"}]}) == "get things done"
+          and labplan.concept_depth({"track": "T", "depth_note": "deeper here"}, None, {"tracks": []}) == "deeper here",
+          "depth comes from the area unless the concept has its own note")
+
+
+def opening():
+    """`labctl open`: one server per course, side by side, each on a port it keeps."""
+    pids = []
+    try:
+        labctl("init", "writing", "--title", "Better writing")
+        def url(*a):
+            r = labctl("open", *a)
+            assert r.returncode == 0, r.stdout + r.stderr
+            return next(w for w in r.stdout.split() if w.startswith("http"))
+        def info(name):
+            i = json.loads((HOME / "courses" / name / "server.json").read_text())
+            pids.append(i["pid"])
+            return i
+        w = url(); wi = info("writing")
+        p = url("py"); pi = info("py")
+        title = lambda u: json.loads(urllib.request.urlopen(u + "/api/content", timeout=5).read())["course"]["name"]
+        check(w != p and (title(w), title(p)) == ("writing", "py"), "open: two courses run side by side, each showing its own")
+        check(url("writing") == w and info("writing")["pid"] == wi["pid"], "open again: reuses the running app")
+        check("* writing" in labctl("courses").stdout, "open <name> also makes it the active course")
+        check(url("py", "--restart") == p and info("py")["pid"] != pi["pid"], "open --restart: new process, same address")
+        check(labctl("open", "nope", ok=False).returncode == 1, "open rejects an unknown course")
+        out = labctl("courses").stdout
+        check("(Better writing; not started)" in out and "last studied 20" in out, "courses shows titles and when each was last studied")
+    finally:
+        for pid in set(pids):
+            try:
+                os.kill(pid, 15)
+            except OSError:
+                pass
+
+
+def finishing():
+    """`complete` means every concept held up, not just that everything was taught."""
+    import labcore as core  # noqa: E402
+    import labplan  # noqa: E402
+    core.configure(course())
+    cur = labplan.load_curriculum()
+    state = core.load_state()
+    saved = labplan._lesson_rows, labplan.pending_outbox
+    labplan._lesson_rows = lambda mods, st: [{"id": "PY1", "role": "", "status": "finished", "pct": 100}]
+    labplan.pending_outbox = lambda: []
+    try:
+        core.append_event({"type": "tutor_note", "action": "adapt", "text": "x"})
+        for status, want in (("active", "author"), ("mastered", "complete")):
+            for k in cur["concepts"]:
+                k["status"] = status
+            write(core.CURRICULUM, cur)
+            st = labplan.next_step()
+            check(st["step"] == want, f"all concepts {status}, nothing queued → {want}")
+    finally:
+        labplan._lesson_rows, labplan.pending_outbox = saved
+
+
+def runner_input():
+    sys.path.insert(0, str(REPO / "app"))
+    import labcore as core  # noqa: E402
+    (HOME / "runner-test" / "tmp").mkdir(parents=True, exist_ok=True)
+    core.configure(HOME / "runner-test")
+    t0 = time.time()
+    res = core.run_python("x = input('Name? ')\nprint('hi', x)", timeout=5)
+    check(time.time() - t0 < 4 and "EOFError" in res["stderr"],
+          "a program calling input() with nothing to read fails fast with EOFError (never hangs)")
+    ch = {"stdin": "Sam\n"}
+    ch["tests"] = f"assert greeting == 'Hi Sam'\nprint({core.PASS_MARKER!r})"
+    res = core.run_challenge("name = input('Name? ')\ngreeting = 'Hi ' + name", ch)
+    check(res["passed"], "a challenge's stdin is fed to input()")
+    errs, _ = [], []
+    core._check_challenge({"id": "c", "title": "t", "prompt": "p", "template": "x", "tests": core.PASS_MARKER, "stdin": 3},
+                          0, errs, [])
+    check(any("stdin must be a string" in e for e in errs), "validation: stdin must be a string")
+    m = {"id": "W1", "track": "T", "title": "t", "brief": "b",
+         "quiz": [{"id": f"W1-q{i}", "type": "mcq", "prompt": "p", "options": ["a", "b"], "answer": 0, "explanation": "e"}
+                  for i in range(4)]}
+    _, warns = core.validate_module(m, run_code=False)
+    check(any("every MCQ answer is option A" in w for w in warns), "validate warns when every MCQ answer is in the same position")
+    core.configure(None)
+    check(core.run_python("print(1)", timeout=5)["stdout"].strip() == "1", "code runs without a course (validate before init)")
+
+
+def templates():
+    r = labctl("validate", "--strict", str(REPO / "teacher" / "templates" / "first-lesson.json"))
+    check(r.returncode == 0, "teacher/templates/first-lesson.json validates and its challenges run")
+    import labplan  # noqa: E402
+    for name in ("curriculum.json", "curriculum-beginner-python.json"):
+        errs, _ = labplan.check_curriculum(json.loads((REPO / "teacher" / "templates" / name).read_text()))
+        check(not errs, f"teacher/templates/{name} passes check_curriculum {errs or ''}")
+
+
+def packs():
+    r = labctl("init", "packs-test", "--pack", str(REPO / "packs" / "example"))
+    check(r.returncode == 0 and "installed 1 lesson" in r.stdout, "init --pack installs the example pack")
+    outside = HOME / "outside-pack"
+    shutil.copytree(REPO / "packs" / "example", outside)
+    r = labctl("--course", "packs-test", "pack", "install", str(outside), "--force", ok=False)
+    check(r.returncode == 1 and "--trust" in r.stdout, "pack from outside the repo needs --trust")
+    broken = HOME / "broken-pack"
+    shutil.copytree(REPO / "packs" / "example", broken)
+    data = json.loads((broken / "lessons" / "ex1.json").read_text())
+    data["id"] = "EX2"
+    for part in data["parts"]:
+        part["id"] = part["id"].replace("EX1", "EX2")
+    data["parts"][0]["quiz"][0]["answer"] = 9                               # invalid
+    write(broken / "lessons" / "ex2.json", data)
+    (broken / "lessons" / "ex1.json").unlink()
+    write(broken / "lessons" / "a-good.json", json.loads((REPO / "docs" / "example-lesson.json").read_text()))
+    write(broken / "tracks.json", [{"id": "ZZ", "name": "Should roll back"}])
+    data_dir = HOME / "courses" / "packs-test"
+    before = (data_dir / "tracks.json").read_text()
+    r = labctl("--course", "packs-test", "pack", "install", str(broken), "--trust", ok=False)
+    check(r.returncode == 1 and not (data_dir / "lessons" / "A2-drill-timeouts.json").exists()
+          and (data_dir / "tracks.json").read_text() == before, "a bad lesson rejects the whole pack and rolls back tracks")
+    check(labctl("--course", "packs-test", "validate", "--all", "--strict").returncode == 0, "installed pack lessons validate --strict")
+    check("* py" in labctl("courses").stdout or "* packs-test" in labctl("courses").stdout, "courses marks the active one")
+
+
+def main() -> int:
+    try:
+        lifecycle()
+        mastery_rules()
+        opening()
+        finishing()
+        runner_input()
+        templates()
+        packs()
+    finally:
+        shutil.rmtree(HOME, ignore_errors=True)
+    bad = [m for ok, m in RESULTS if not ok]
+    print(f"\n{len(RESULTS) - len(bad)}/{len(RESULTS)} checks passed")
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

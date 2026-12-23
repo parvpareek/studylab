@@ -1,0 +1,7 @@
+{
+  "schema_version": 1,
+  "name": "example",
+  "title": "Example pack",
+  "description": "One parts module (intro, 2 parts, synthesis) showing the lesson format.",
+  "subject": "Distributed systems"
+}

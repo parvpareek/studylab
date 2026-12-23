@@ -1,0 +1,128 @@
+{
+  "id": "A1",
+  "track": "A",
+  "order": 1,
+  "title": "Event loop and coroutines",
+  "subtitle": "How one loop runs many coroutines \u2014 and why time.sleep freezes everything",
+  "minutes": 35,
+  "brief": "## The big idea\n\nA normal Python program runs one line at a time. When it waits for something slow \u2014 a network reply, a file, a timer \u2014 it sits still and does nothing.\n\n`asyncio` lets one program do useful work while it waits. It does this with **one thread** and a **to-do list** called the **event loop**.\n\nThink of a cook in a small kitchen:\n\n- one cook (one thread)\n- a list of jobs (coroutines)\n- the cook starts one dish, puts water on to boil, and while the water heats, starts chopping vegetables for the next dish.\n\nThe cook is never doing two things at the exact same moment. The cook is just **switching** when a job is waiting.\n\n## The three words\n\n- **Coroutine:** a function that can pause and resume. You write it with `async def`.\n- **Event loop:** the scheduler. It keeps a list of jobs that are ready to run, runs one until it pauses, then picks the next ready job.\n- **`await`:** the pause button. It tells the event loop: \"I cannot continue until this finishes. Run someone else in the meantime.\"\n\n```python\nimport asyncio\n\nasync def make_tea():\n    print(\"1. put kettle on\")\n    await asyncio.sleep(1)      # pause here, let other work run\n    print(\"2. pour tea\")\n\nasync def make_toast():\n    print(\"A. put bread in\")\n    await asyncio.sleep(1)      # pause here too\n    print(\"B. toast is ready\")\n\nasync def main():\n    await asyncio.gather(make_tea(), make_toast())\n\nasyncio.run(main())\n```\n\nWhat happens, step by step:\n\n1. `make_tea` prints `1. put kettle on`, then hits `await asyncio.sleep(1)` and pauses.\n2. The event loop runs `make_toast`. It prints `A. put bread in`, then pauses at its own `await`.\n3. One second passes. Both timers are ready. The loop resumes them in order: `2. pour tea`, then `B. toast is ready`.\n\nThe whole thing takes about **1 second**, not 2. The two jobs overlapped their waiting time.\n\n## The trap: `time.sleep`\n\n`time.sleep(1)` is a normal, synchronous function. It does not know about the event loop. It takes the only cook and makes them stand still for one second.\n\n```python\nimport asyncio, time\n\nasync def handle_request():\n    print(\"start\")\n    time.sleep(1)       # BAD: blocks the whole event loop\n    print(\"end\")\n```\n\nWhile `time.sleep(1)` is running, **no other coroutine can run**. Every other user request waits. In a web server, a few of these calls can freeze the whole service.\n\nTwo fixes:\n\n1. If you are just waiting, use `await asyncio.sleep(1)`. That pauses only this coroutine.\n2. If a library function really does blocking work (for example, a synchronous database or HTTP client), move it to a worker thread:\n\n```python\nawait asyncio.to_thread(time.sleep, 1)\n```\n\n`to_thread` runs the blocking function on another thread, so the event loop stays free.\n\n## Calling a coroutine does not run it\n\nThis is a common surprise:\n\n```python\nasync def hello():\n    print(\"hello\")\n\ncoro = hello()      # nothing printed yet\nawait coro          # now it runs\n```\n\nCalling an `async def` function gives you a **coroutine object**. The body has not started. The body starts when you `await` it, pass it to `asyncio.gather(...)`, or wrap it in a task.\n\nTo start the whole program, use `asyncio.run(main())`. It creates the event loop, runs `main` until it finishes, and closes the loop.\n\n## A zero-second pause still helps\n\n`await asyncio.sleep(0)` does not wait any real time. It just gives the event loop a turn to run other ready jobs. You will see this in the quiz; read the order carefully.\n\n## What async does not do\n\n- It does **not** make CPU-heavy code faster. A big loop of maths still blocks the one thread. Use `multiprocessing` for CPU work.\n- It does **not** use multiple cores by itself. It overlaps waiting, not computing.\n- It is **not** a replacement for threads everywhere. It is a good fit when the work is mostly waiting on the network or disk.\n\n## Remember\n\n- `await` = \"pause me; run someone else; come back when I am ready.\"\n- `time.sleep`, slow CPU work, old synchronous libraries = \"freeze everyone.\"\n- One event loop, one thread, many waiting coroutines.\n",
+  "quiz": [
+    {
+      "id": "A1-q1",
+      "type": "mcq",
+      "prompt": "A coroutine calls `time.sleep(2)`. What happens to other tasks on the same event loop?",
+      "options": [
+        "They keep running on another thread",
+        "They are blocked for 2 seconds",
+        "They raise RuntimeError",
+        "The loop switches to them after 1 ms"
+      ],
+      "answer": 1,
+      "explanation": "`time.sleep` is a synchronous call. It never yields control, so the single event-loop thread is stuck and no other task can run."
+    },
+    {
+      "id": "A1-q2",
+      "type": "short",
+      "prompt": "Which keyword suspends a coroutine and hands control back to the event loop?",
+      "accept": [
+        "await"
+      ],
+      "explanation": "`await` is the suspension point. When the awaited operation is not ready, the coroutine pauses and the loop runs other tasks."
+    },
+    {
+      "id": "A1-q3",
+      "type": "predict",
+      "prompt": "What does this print? (words separated by spaces)",
+      "code": "import asyncio\n\nasync def a():\n    print(\"a1\")\n    await asyncio.sleep(0)\n    print(\"a2\")\n\nasync def b():\n    print(\"b1\")\n    await asyncio.sleep(0)\n    print(\"b2\")\n\nasync def main():\n    await asyncio.gather(a(), b())\n\nasyncio.run(main())",
+      "accept": [
+        "a1 b1 a2 b2"
+      ],
+      "explanation": "`gather` schedules both tasks. `a` prints `a1` and yields; `b` prints `b1` and yields; then their wake-ups run in order: `a2`, `b2`."
+    },
+    {
+      "id": "A1-q4",
+      "type": "mcq",
+      "prompt": "What does `coro = my_async_fn()` do?",
+      "options": [
+        "Runs the function immediately",
+        "Returns a coroutine object without running the body",
+        "Runs the body in a background thread",
+        "Raises TypeError"
+      ],
+      "answer": 1,
+      "explanation": "An `async def` call returns a coroutine object. The body starts only when you `await` it, wrap it in a task, or pass it to something like `asyncio.gather`."
+    },
+    {
+      "id": "A1-q5",
+      "type": "mcq",
+      "prompt": "Why does async I/O improve throughput for many network calls?",
+      "options": [
+        "It runs on multiple CPU cores",
+        "While one coroutine waits, the loop runs others",
+        "It compresses network packets",
+        "It uses the GIL more efficiently"
+      ],
+      "answer": 1,
+      "explanation": "Async I/O is concurrent, not parallel: waiting is overlapped with other runnable work on one thread. CPU-bound work does not speed up."
+    },
+    {
+      "id": "A1-q6",
+      "type": "short",
+      "prompt": "Which function runs a top-level coroutine and manages the event loop for it?",
+      "accept": [
+        "asyncio.run",
+        "asyncio.run()",
+        "run"
+      ],
+      "explanation": "`asyncio.run(coro)` creates a new event loop, runs the coroutine to completion, and closes the loop."
+    },
+    {
+      "id": "A1-q7",
+      "type": "mcq",
+      "prompt": "You must call a blocking library function inside an async handler. What is the right default?",
+      "options": [
+        "Call it directly; the loop will handle it",
+        "`await asyncio.to_thread(blocking_fn, ...)`",
+        "Wrap it in `while True`",
+        "Replace it with `time.sleep`"
+      ],
+      "answer": 1,
+      "explanation": "Moving blocking work to a worker thread keeps the event loop free. Direct calls freeze every coroutine on the loop."
+    }
+  ],
+  "challenges": [
+    {
+      "id": "A1-c1",
+      "kind": "fix",
+      "title": "Unblock the handler",
+      "prompt": "Three requests arrive at once. Each handler sleeps for 1 second and prints a `start` / `end` line. Right now the whole loop freezes for about 3 seconds.\n\nFix `handle_request` so the three sleeps overlap and `main` finishes in about 1 second. Keep the prints and the 1-second delay.",
+      "template": "import asyncio\nimport time\n\nasync def handle_request(i: int) -> None:\n    print(\"start\", i)\n    time.sleep(1)  # FIX: this blocks the event loop\n    print(\"end\", i)\n\nasync def main() -> None:\n    await asyncio.gather(*(handle_request(i) for i in range(3)))\n",
+      "tests": "import contextlib\nimport io\nimport time as _time\n\n_buf = io.StringIO()\n_t0 = _time.perf_counter()\nwith contextlib.redirect_stdout(_buf):\n    asyncio.run(main())\n_elapsed = _time.perf_counter() - _t0\n_out = _buf.getvalue()\nassert _out.count(\"start\") == 3 and _out.count(\"end\") == 3, f\"expected 3 start/end lines, got: {_out!r}\"\nassert 0.8 <= _elapsed < 1.8, f\"handlers should overlap: {_elapsed:.2f}s (expected ~1s)\"\nprint(\"TESTS PASSED\")\n",
+      "hints": [
+        "Find the synchronous call that never yields.",
+        "`await asyncio.sleep(1)` suspends; `await asyncio.to_thread(time.sleep, 1)` moves the blocking call to a worker thread."
+      ],
+      "solution": "import asyncio\nimport time\n\nasync def handle_request(i: int) -> None:\n    print(\"start\", i)\n    await asyncio.sleep(1)\n    print(\"end\", i)\n\nasync def main() -> None:\n    await asyncio.gather(*(handle_request(i) for i in range(3)))\n",
+      "timeout": 6
+    },
+    {
+      "id": "A1-c2",
+      "kind": "fill",
+      "title": "Run two coroutines concurrently",
+      "prompt": "Fill in the blank so both workers run concurrently and `main` finishes in about 0.5 seconds, not 1 second.",
+      "template": "import asyncio\n\nasync def worker(name: str, delay: float) -> None:\n    await asyncio.sleep(delay)\n    print(\"done\", name)\n\nasync def main() -> None:\n    await asyncio.____(worker(\"a\", 0.5), worker(\"b\", 0.5))\n",
+      "tests": "import contextlib\nimport io\nimport time as _time\n\n_buf = io.StringIO()\n_t0 = _time.perf_counter()\nwith contextlib.redirect_stdout(_buf):\n    asyncio.run(main())\n_elapsed = _time.perf_counter() - _t0\n_out = _buf.getvalue()\nassert \"done a\" in _out and \"done b\" in _out, _out\nassert 0.35 <= _elapsed < 0.9, f\"expected ~0.5s concurrent, got {_elapsed:.2f}s\"\nprint(\"TESTS PASSED\")\n",
+      "hints": [
+        "The method on `asyncio` takes coroutines and returns an awaitable that completes when all finish."
+      ],
+      "solution": "import asyncio\n\nasync def worker(name: str, delay: float) -> None:\n    await asyncio.sleep(delay)\n    print(\"done\", name)\n\nasync def main() -> None:\n    await asyncio.gather(worker(\"a\", 0.5), worker(\"b\", 0.5))\n",
+      "timeout": 5
+    }
+  ],
+  "explain_prompt": "In your own words: why does await let other work run, and why does time.sleep stop everyone?",
+  "source": {
+    "generated_by": "hermes",
+    "created_at": "2026-12-15T15:09:28Z",
+    "reason": "Rewrote the brief in simpler, more detailed language after learner feedback. Same quiz and challenge ids, so progress is preserved."
+  }
+}
