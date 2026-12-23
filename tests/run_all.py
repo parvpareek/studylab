@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import copy
 import json
+import re
 import os
 import shutil
 import socket
@@ -441,6 +442,8 @@ def runner_input():
     res = core.run_python("x = input('Name? ')\nprint('hi', x)", timeout=5)
     check(time.time() - t0 < 4 and "EOFError" in res["stderr"],
           "a program calling input() with nothing to read fails fast with EOFError (never hangs)")
+    res = core.run_python('print("Hello)', timeout=5)
+    check(res["stderr"].lstrip().startswith('File "main.py", line 1'), "an error names main.py, not a temporary folder")
     ch = {"stdin": "Sam\n"}
     ch["tests"] = f"assert greeting == 'Hi Sam'\nprint({core.PASS_MARKER!r})"
     res = core.run_challenge("name = input('Name? ')\ngreeting = 'Hi ' + name", ch)
@@ -461,6 +464,10 @@ def runner_input():
 def templates():
     r = labctl("validate", "--strict", str(REPO / "teacher" / "templates" / "first-lesson.json"))
     check(r.returncode == 0, "teacher/templates/first-lesson.json validates and its challenges run")
+    first = json.loads((REPO / "teacher" / "templates" / "first-lesson.json").read_text())
+    texts = [re.sub(r"```.*?```", "", p["brief"], flags=re.S) for p in first["parts"]]
+    longest = max(len(s.split()) for t in texts for s in re.split(r"(?<=[.!?:])\s+|\n+", t))
+    check(max(len(t.split()) for t in texts) <= 230 and longest <= 20, f"the first lesson stays short and simple (longest sentence {longest} words)")
     example = json.loads((REPO / "teacher" / "templates" / "example-lesson.json").read_text())
     r = labctl("validate", "--strict", str(REPO / "teacher" / "templates" / "example-lesson.json"))
     import labcore as core  # noqa: E402

@@ -37,6 +37,8 @@ and never checks whether last week stuck. StudyLab gives the agent what a tutor 
 
 - **A memory.** Your goal, plan, mistakes and results live in plain files, so any agent can carry on next month.
 - **A way to teach.** Playbooks for interviewing you, planning, writing lessons and judging when to speed up or slow down.
+- **Real files, not just a box.** After each programming lesson, the tutor helps you write and run the same thing in your
+  own files, the way software is really made.
 - **Real practice.** Quizzes you answer without notes, code that has to pass hidden tests, and reviews spaced over weeks.
 - **Honest evidence.** The code records facts; the agent judges them and writes down why. Something counts as learned only
   when it holds up in a later session.
@@ -53,8 +55,10 @@ and never checks whether last week stuck. StudyLab gives the agent what a tutor 
    areas and offers depth options for each, in that area's own words; you pick, and can change them any time.
 2. **Placement check**: a short, ungraded quiz, so the plan skips what you know.
 3. **Plan**: a map of concepts with prerequisites, grouped into tracks, with a time estimate. You approve it.
-4. **Lessons**: one topic, in up to ten small parts. Each part answers one question and has a short quiz on just that; the
-   last parts mix the earlier ones, and a synthesis tries it all somewhere new. If something isn't clear, the tutor adds a part. Wrong answers come back on a 1 → 3 → 7 → 14 → 30 day schedule, at most 8 at a time.
+4. **Lessons**: one topic, usually in ten small parts, all listed up front. Each part answers one question and has a short quiz on just
+   that; the last parts mix the earlier ones, and a synthesis tries it all somewhere new. The tutor adds a part when
+   something isn't clear, and removes steps you already know. Wrong answers come back on a 1 → 3 → 7 → 14 → 30 day
+   schedule, at most 8 at a time.
 5. **Adapt**: the app keeps the facts (first-try answers, reviews, code runs, how each part felt); the tutor
    reads them, judges like a human tutor would, and writes down why. It speeds up when it's easy, re-explains from
    a different angle when something doesn't land, and asks you when the signals are unclear. First-timers start slow.

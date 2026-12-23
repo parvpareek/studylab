@@ -51,6 +51,8 @@ that only means nothing is *required*. Writing a lesson you've decided on (ahead
 
 **Skills outside the app** (the terminal, installing packages, git, running a server): give exact steps in chat,
 ask them to do it on their machine and paste the output, check it, and record it with `labctl assess <concept> --note`.
+For programming, do a small version of this after **every** finished lesson: the "for real" step in their own file
+(`beginners.md` §3), so what they practise in the app turns into real software on their computer.
 
 **Practice the app can't check** (writing a paragraph, an interview answer, a design): do it in chat. Set one small task,
 read what they send, name one thing that works and the one change that matters most, and have them revise. Record what

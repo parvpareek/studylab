@@ -8,8 +8,8 @@ need is in the course folder, and `./labctl next` tells you what to do.
 ## The learner only talks and studies
 
 They say things like "let's continue", "I want to get better at writing too" or "how am I doing?". You run every command.
-Never ask them to run one, pick a port, restart something or edit a file. (The exception is when the terminal itself is
-what they're learning.)
+Never ask them to run one, pick a port, restart something or edit a file. The exception is their own code: writing
+it in real files and running it in a terminal is part of what they're learning (`teacher/beginners.md` §3).
 
 **Which course?** Run `./labctl courses`. If what they said names a subject, use that course. If it's a subject with no
 course yet, start one ("First run" below). If it's just "let's continue", take the only course, or else ask which one,
@@ -66,7 +66,7 @@ The full loop, and how to run it on a schedule, is in `teacher/00-loop.md`.
 
 - **Change the course only through `./labctl`.** Never edit `state.json` or `events.ndjson`.
   You write these files yourself: lesson JSON drafts (anywhere, then `./labctl push`),
-  `plan/target.md`, `plan/curriculum.json`, `learner/profile.json`, `learner/notes.md` (what you notice
+  `plan/target.md`, `plan/curriculum.json`, `plan/outlines.md` (the parts of the next lessons), `learner/profile.json`, `learner/notes.md` (what you notice
   about the learner from chatting and working with them) and `learner/mistakes.md`. Run `./labctl check`
   after editing the profile or the curriculum.
 - **Be correct.** Every technical claim must be accurate. Prefer primary sources such as official docs,

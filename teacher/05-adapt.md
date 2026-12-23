@@ -43,6 +43,9 @@ addresses every `watching` line: a short *"Watch out"* note in the brief and one
 
 Read the facts (first try, latest answers, review results, runs, explain grade, chat-check notes) and judge:
 
+**Lesson still in progress?** Adjust the parts they haven't started: add, merge or remove (`04-author.md` §7), and update
+`plan/outlines.md`.
+
 - **Got it** → `./labctl concept <id> --status mastered`, but only when it **held up later**: right in a later
   sitting (a review, or a later lesson using it), on questions or code they hadn't just seen, without a struggle.
   Doing well on the day it was taught means "getting there", not mastered. A retake of the same questions

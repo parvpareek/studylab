@@ -997,10 +997,13 @@ function renderQuizCard(){
     const val = qz.submitted ? escAttr(qz.given || "") : "";
     const dis = qz.submitted ? "disabled" : "";
     if(q.type === "predict"){
-      answerArea = `<textarea id="answer-input" class="answer-area" spellcheck="false" ${dis}
-        placeholder="Type the output…" onkeydown="if(event.key==='Enter' && !event.shiftKey){event.preventDefault(); submitAnswer();}">${val}</textarea>`;
+      // when the answer has several lines, Enter starts a new one (Ctrl/Cmd+Enter or the button submits)
+      const lines = (q.accept || []).some(a => String(a).trim().includes("\n"));
+      const send = lines ? "(event.metaKey || event.ctrlKey)" : "!event.shiftKey";
+      answerArea = `<textarea id="answer-input" class="answer-area" spellcheck="false" autocapitalize="off" autocorrect="off" ${dis}
+        placeholder="Type the output…" onkeydown="if(event.key==='Enter' && ${send}){event.preventDefault(); submitAnswer();}">${val}</textarea>`;
     } else {
-      answerArea = `<input id="answer-input" class="answer-input" type="text" autocomplete="off" ${dis}
+      answerArea = `<input id="answer-input" class="answer-input" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" ${dis}
         placeholder="Type your answer…" value="${val}" onkeydown="if(event.key==='Enter'){event.preventDefault(); submitAnswer();}">`;
     }
   }
@@ -1153,7 +1156,7 @@ function renderCode(u){
           <span>${status}</span><span class="muted">${r.elapsed_ms != null ? r.elapsed_ms + " ms" : ""}${r.exit_code != null && r.exit_code !== 0 ? " · exit " + r.exit_code : ""}</span>
         </div>
         ${r.stdout ? `<pre class="out">${esc(r.stdout)}</pre>` : ""}
-        ${r.stderr ? `<pre class="out err">${esc(r.stderr)}</pre>` : ""}`;
+        ${r.stderr ? `<pre class="out err">${esc(friendlyError(r.stderr))}</pre>` : ""}`;
     }
   }
   return `
@@ -1161,7 +1164,7 @@ function renderCode(u){
     <div class="card code-card">
       <div class="ch-head"><h2>${esc(ch.title)}</h2><span class="kind ${esc(ch.kind || "write")}">${esc(ch.kind || "write")}</span></div>
       <div class="ch-prompt">${md(ch.prompt || "")}</div>
-      <textarea id="code-editor" spellcheck="false" oninput="onCodeInput(this.value)" onkeydown="codeKey(event)">${esc(code)}</textarea>
+      <textarea id="code-editor" spellcheck="false" autocapitalize="off" autocorrect="off" oninput="onCodeInput(this.value)" onkeydown="codeKey(event)">${esc(code)}</textarea>
       <div class="code-actions">
         <button class="btn primary" onclick="runCode()" ${out && out.running ? "disabled" : ""}>${out && out.running ? "Running…" : "Run tests"}</button>
         <button class="btn ghost" onclick="resetCode()">Reset</button>
@@ -1181,6 +1184,10 @@ function renderCode(u){
     <div class="learn-foot">${u.kind === "flat"
       ? `<button class="btn ghost" onclick="finishLesson()">Finish lesson →</button>`
       : `<button class="btn ghost" onclick="backToModule()">Back to module</button>`}</div>`;
+}
+function friendlyError(err){   // a failed check: show its message, not the traceback through the hidden tests
+  const m = String(err).match(/(?:^|\n)AssertionError: ([\s\S]+)$/);
+  return m ? m[1].trim() : err;
 }
 function codeDoneActions(u){
   const pr = unitProgress(u, unitState(u));

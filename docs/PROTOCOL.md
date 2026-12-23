@@ -30,6 +30,7 @@ The active course is in `~/.studylab/current`, or `STUDYLAB_COURSE`, or `./labct
 | `plan/target.md` | tutor (`teacher/01-onboard.md`), created by `init` | Goal, areas with the depth the learner chose, not now, done when, re-check. `next` stays on `onboard` while its first line is the `<!-- draft:` marker. |
 | `learner/notes.md` | tutor, created by `init` | What the tutor has noticed about the learner, dated, ~10 lines max. |
 | `plan/curriculum.json` | tutor (`teacher/03-plan.md`) | Tracks (= areas, each with the learner's chosen `depth` in plain words), concepts with prerequisites, optional `depth_note`, and status. Template: `teacher/templates/curriculum.json`. Its `tracks` are app tracks too. |
+| `plan/outlines.md` | tutor (`teacher/03-plan.md`, `04-author.md` §1) | The list of parts for the current lesson and the next two. Plain notes; the app doesn't read it. |
 | `plan/journal.md` | `labctl journal` | One line per tutor decision. |
 | `events.ndjson` | app, server, labctl | Append-only activity log. Never edit. |
 | `state.json` | app | Learner progress, SRS, fumbles. **Read-only for the tutor.** |

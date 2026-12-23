@@ -2,7 +2,8 @@
 
 Everything about writing a lesson is in this file. The JSON format is in `docs/PROTOCOL.md`;
 **`teacher/templates/example-lesson.json` is the standard to match**:
-ten small parts on dictionaries for a beginner. Read two or three of its parts before you write.
+ten small parts on dictionaries. For someone's first lessons, match `teacher/templates/first-lesson.json` instead: slower and
+simpler (`beginners.md` §4). Read two or three parts before you write.
 
 **Goal:** one lesson that is not too hard and not too easy for this learner, at the depth they chose.
 **Output:** the lesson pushed, a journal line, and a one-line heads-up to the learner.
@@ -37,6 +38,9 @@ concept, or two that can't be taught apart. Priorities, in order (your judgment,
 
 ### Outline the whole lesson first
 
+**Start from ten parts.** Break the topic into ten very small steps, then use fewer only if there's a real reason (the topic
+is truly small, or they've shown they already know a step). If you can't find ten, your steps are probably too big.
+
 Before writing any part, list all of them. Each part answers **one question**, and its answer raises the next one:
 ```
 1  How do I find a price without searching?     key, value, d[key]        [new]
@@ -52,9 +56,13 @@ Check the outline before going on:
 - Read only the questions, top to bottom. Does each one follow from the last, like a conversation?
 - Does a part need the word "and" to describe it? Split it.
 - Does a part use something no earlier part (or lesson) taught? Move it or add a part.
+- Is each step small enough that they'll probably get its quiz right the first time, and do it without thinking after a
+  little practice? If not, split it. Small wins, one after another, are what build confidence and make them want the next part.
 - Are the last 1–3 parts a **mix** that adds nothing new and only combines?
 
-Then look one step further: which lesson comes after this one, and what will it need from here? Put it in the journal line.
+**Keep the outlines in `plan/outlines.md`:** this lesson's, plus a first draft for the next two, so you always plan ahead.
+Write and push the whole lesson at once, so the learner can see every step on the path. The outline is a plan, not a promise:
+**after each sitting, change the parts they haven't started** (§7).
 
 ### The lesson brief (what you hand the author)
 
@@ -89,28 +97,28 @@ A part takes 5–10 minutes. A lesson can span several sittings: they stop after
 ## 3. Size it: pace and depth
 
 **Pace** (`profile.pace`) sets the step size and the scaffolding. Keep the pass marks where they are;
-go faster by covering more per step, not by asking easier questions.
+go faster by dropping steps they know and explaining less, not by asking easier questions.
 
 | | slow (new to the subject) | normal | fast |
 |---|---|---|---|
-| parts | 8–10 | 6–10 | 4–7 |
-| per part | 1 idea, 180–280 words | 1 idea, 180–320 words | 1–2 ideas, up to 350 words |
+| parts | 10 | 10 | 10, minus steps they've shown they know |
+| per part | 1 idea, 100–250 words (first lessons: 100–200, see `beginners.md` §4) | 1 idea, 180–320 words | 1 idea, less explaining, harder practice |
 | worked examples | 2+, each with its output explained | 1–2 | 1 |
-| questions per part | 4, on this part's idea only | 4 | 4, more edge cases |
-| challenge per part | tiny (1–5 lines); `fill`, then `fix`, then `write` | tiny `write` / `fix` | `write` |
+| questions per part | 3–4, on this part's idea only | 4 | 4, more edge cases |
+| challenge per part | tiny (1–5 lines), none in a part without code; `fill`, then `fix`, then `write` | tiny `write` / `fix` | `write` |
 | mix parts | 2 | 2–3 | 1–2 |
 | synthesis | 5 questions, 1 challenge | 5–6, 1 | 6–8, 1–2 open `write` |
 
-A smaller topic needs fewer parts: the outline decides, not the table. Don't pad.
+Fewer parts is fine for a truly small topic. Never repeat yourself just to reach ten.
 
 Scaffolding fades: when they pass without hints (`mastery` shows hints used), give less next time. By the second
 lesson in an area, at least one challenge starts from a blank file, with hints that nudge rather than give the answer.
 At `fast` and still finding it easy: offer a short test to skip ahead, rather than more of the same.
 
-**Size limit.** At most **5 questions and 1 challenge per part**, **10 parts plus the synthesis**, and 350 words in a part.
+**Size limit.** At most **5 questions and 1 challenge per part**, **10 parts plus the synthesis** (parts added later, §7, don't count), and 350 words in a part.
 Set `"passMark": 0.75` on parts with 4 questions, so one miss still passes. A topic that needs more than 10 parts is two
 lessons. If a part is too long, split it; don't squeeze it into bullet points. Going over is a *must fix*. A flat review has at
-most 8 questions (a mixed check, §6, up to 12). The ready-made first lesson is an exception.
+most 8 questions (a mixed check, §6, up to 12).
 
 **Depth** (`teach_at`, the learner's choice for the area) sets how far down you explain. Never go below it;
 anything deeper is marked optional ("Going deeper: …").
@@ -155,6 +163,8 @@ adds a piece to it.
 Vary it so ten parts don't read like a form, but keep the order: **curious first, then the answer, then the name for it.**
 
 **How it reads:**
+- **Simple English, always.** Many learners read in their second language. Short sentences, everyday words, no idioms. If a
+  line needs rereading, it's too dense: split it, or leave something out.
 - **Explain; don't list.** "`get` gives a default" is a note for someone who already knows it. Say what it's for, show it,
   say what happened, say when you'd choose it. Bullets are for real lists, never for teaching an idea.
 - **One idea per paragraph**, 1–4 short sentences. Everyday words. Introduce a term only when you need it, and explain it there.
@@ -194,6 +204,9 @@ Also:
   The prompt text of `input("Name? ")` is printed too, so expect it in the output (or check the last line only).
 - **Calling real services** (an LLM API, a web API): tests can't use the network, so write a small fake client in
   the real SDK's shape and say how it maps to the real thing; the real call is a step on their machine (below).
+- **Connect it to real code.** The app's box is practice; real programs are files on their computer. End each lesson with a
+  short "for real" step in their own file (`beginners.md` §3), and say where this shows up in real software. Rusty and
+  experienced learners do this from the first lesson, in their own project folder.
 - **Skills outside the app** (terminal, pip, git): if `next` offers one, do it in chat (`00-loop.md`) next time
   the learner is here, then `labctl concept <id> --status mastered`. Not as a lesson.
 
@@ -203,7 +216,16 @@ Every few lessons, a flat lesson with `"role": "review"`: 8–12 **new** questio
 mixed order (they must recognize *which* idea applies), mostly solid material plus a few shaky or due ones, one
 small challenge combining two or three concepts, and one tiny "write it from scratch" task on an old basic.
 
-## 7. When something isn't clear: add a part
+## 7. Add or remove parts as they go
+
+After each sitting, look at how the finished parts went, then fix the ones they haven't started:
+- **Not clear yet:** add a part (below).
+- **Easy, and they say so too:** remove or merge the next steps they clearly know already. Keep the mix parts: they prove it.
+- **Going well:** change nothing. Good quiz results on small steps are the plan working, not a sign that it's too easy.
+
+Never remove or rename a part they've started.
+
+### When something isn't clear: add a part
 
 If they say a part was confusing, the wrong answers show one shared wrong idea, or a part failed twice, **add a small part
 right after it**: the same idea from another angle (a new scene, a slower trace, the mistake itself), with fresh questions.
@@ -225,7 +247,7 @@ prerequisites underneath (`labctl mistakes`) and teach those from a new angle. I
       (`. app/find_python.sh; "$PY" -c …`; error messages differ between versions). No invented APIs.
 - [ ] Briefs use only headings, paragraphs, lists, code, **bold** and *italic* (no tables, links or images).
 - [ ] MCQ wrong options are things a learner might believe; one clearly right answer; no trick wording.
-      `accept` lists cover reasonable variants.
+      `accept` lists cover reasonable variants. Typed answers ignore big/small letters, so test those with an MCQ.
 - [ ] Challenge prompts give the goal, inputs/outputs and an example; templates **fail** the tests; failure
       messages are plain words. Tests are pure computation: no network, no deleting files, timeouts ≤ 10s.
 - [ ] The synthesis mixes the parts; it isn't the part questions again, and its challenges are **new problems**,

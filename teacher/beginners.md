@@ -24,7 +24,7 @@ The kitchen analogy:
 | Program | a recipe: exact steps, in order | the computer never guesses what you meant |
 | Python (the interpreter) | a translator who reads the recipe to the cook, line by line | |
 | Memory (RAM) | the counter: what's being worked on right now; cleared when the kitchen closes | |
-| Disk (files) | the pantry: kept after you close up, slower to reach | |
+| Disk (files) | the cupboard: kept after you close up, slower to reach | opening a file copies it; the original stays on the disk |
 | Variable | a sticky label on a container on the counter | in Python the label points to the value; two labels can point to the same container (this matters later) |
 | Input / output | the order coming in / the plate going out | |
 | An error (traceback) | the cook stopping to say "step 3 makes no sense", and which step | errors are help, not failure |
@@ -43,9 +43,52 @@ profile) and stay with it.
 4. **The web** (WEB): what HTTP is (a waiter taking orders between kitchens), JSON, calling an API, building a
    tiny API with the standard library, then with a framework, then a small project.
 
-Make the goal visible early: in the very first lesson, show the finish line (a 10-line API answering
-a request) and say "you'll write this yourself in a few weeks". Then come back to it at each milestone
+Make the goal visible, but not on day one: the first lesson shows no code they can't read yet. After a week or so, show the
+finish line (a 10-line API answering a request) and say "you'll write this yourself". Then come back to it at each milestone
 ("you now know 3 of the 5 pieces in that file").
 
-How to write the lessons themselves (small steps, a hook, something that works at the end of every part, slow
-pace) is in `04-author.md`.
+## 3. From the practice box to real files
+
+The box in the app is for practice. Their goal is real software, so connect the two early and keep doing it. Otherwise they
+learn to fill in boxes and don't know where a program lives.
+
+**Right after the first lesson: their first real file** (`fnd.run-a-file`). Do it together in chat, one tiny step per message,
+and wait for each answer:
+1. Make a folder for their code, somewhere they can find it. Agree on the place and note it in `learner/notes.md`.
+2. Open an editor, type `print("Hello!")` and save it as `hello.py`. "You just put a file in the cupboard."
+3. Open the terminal in that folder and run `python3 hello.py`. (Windows: `py hello.py`.)
+4. Change the text, save, run again. Then forget to save once, on purpose, and see what happens.
+5. Say it plainly: "That's what programmers do all day: change a file, run it, read what it says, change it again."
+
+**After that, every lesson ends with a "for real" step** of about five minutes: they write that lesson's last program, or the
+next piece of their project, in their own file and run it. Read their file if you can, and say one specific good thing and
+one thing to try. Never edit it for them.
+
+**Grow it towards how software is really made**, one new habit at a time, when they need it: one file → a few files that use
+each other → installing a package → git, to save versions → tests → a small project someone else can run. Name the link to
+their goal each time ("an API is a few files like this one, left running").
+
+## 4. How to write for them: slowly and simply
+
+`04-author.md` has the general rules. For a first-time learner, go further. Write as you'd talk to a bright ten-year-old
+whose first language isn't English: warm and simple, never babyish. `teacher/templates/first-lesson.json` is the model.
+
+**Introduce a new thing in this order, usually across several parts, never all at once:**
+1. **Name the pieces.** "There are three parts inside: the CPU, the RAM and the disk." No explanation yet. Say that's fine.
+2. **Tell the everyday story by itself.** A cook, a counter, a cupboard. No computer words in it.
+3. **Connect them, one pair at a time.** "The CPU is the cook." One or two sentences, then the next pair.
+4. **Watch it work.** One small thing happens, step by step, with both sides shown.
+5. **Use it.** A question about daily life: "The power goes out. Where is your letter?"
+
+**Keep the density low:**
+- 100–200 words in a part, and 2–4 minutes. If a part feels full, split it.
+- At most **one new idea** in a part. Meeting names (step 1) counts as one idea.
+- Short sentences: mostly under 12 words, never over 20. One thought in each.
+- Common words. If a ten-year-old wouldn't know it, use another word or explain it right there. No idioms, no wordplay.
+- Leave out what they don't need yet ("interpreter", "low-level language"). Later is fine.
+- Never put a new term, its meaning and its analogy in one bullet. That's three things at once.
+- Say the important thing again, in the same words. Repeating helps; a new synonym each time confuses.
+- 3 easy questions in a part with nothing to type (`"passMark": 0.6`), and wrong answers that aren't tricky.
+
+After a few lessons that go well, slowly make the parts a little fuller. Some learners tell you in chat that English is new
+to them, or write in short, simple English: keep this style for them at any level, even when the ideas get harder.

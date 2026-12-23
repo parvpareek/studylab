@@ -347,6 +347,8 @@ def run_python(code: str, timeout: float = DEFAULT_TIMEOUT, stdin: str = "") -> 
             pass
         out, err = proc.communicate()
     elapsed_ms = round((time.perf_counter() - t0) * 1000, 1)
+    for path in {os.path.realpath(script), str(script)}:          # the learner knows this file as main.py
+        err = (err or "").replace(path, "main.py")
     shutil.rmtree(tmpdir, ignore_errors=True)
     return {
         "stdout": (out or "")[-MAX_OUTPUT:],

@@ -13,7 +13,7 @@
 
 ## Build the concept map
 
-A **concept** is one topic that gets its own lesson: 4–10 small parts, 30–75 minutes, over one or more sittings.
+A **concept** is one topic that gets its own lesson: ten small parts by default, 30–75 minutes, over one or more sittings.
 "Dictionaries" is a concept; "dictionaries, lists and grouping data" is several, so split it; "the `get` method" is one
 part of a lesson, not a concept.
 
@@ -60,6 +60,11 @@ Ask what to change. Edit, then set `"status": "approved"` and `"approved_at": "<
 ./labctl journal plan "<n> concepts in <tracks>; tested out <…>; first milestone <…>; est <range>"
 ./labctl next
 ```
+
+## Outline the first lessons
+
+Once approved, write `plan/outlines.md`: the list of parts for the first **three** lessons, ten very small steps each
+(`04-author.md` §1). Show the learner the first list, so they can see the whole path before starting.
 
 ## Re-planning later
 

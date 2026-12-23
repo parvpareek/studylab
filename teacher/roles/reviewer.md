@@ -22,6 +22,8 @@ Look for:
    - **Explained?** Is each idea explained (what for, what happened, when to use it), or only listed like notes?
    - **One idea?** Could you say what it teaches in one sentence without "and"?
    - **Easy?** Short paragraphs, headings that tell the story, small snippets with their output. Did you reread anything?
+   - **Simple?** Would someone with basic English follow every sentence? Quote hard words, idioms, and any line that brings in
+     two new things at once. For a first-time learner, also check `teacher/beginners.md` §4.
    - **Narrow quiz?** Does every question test this part's idea and nothing else?
 9. **Order:** list the parts' questions in sequence. Say where one doesn't follow from the last, or where two parts could swap
    without anyone noticing.
