@@ -5,6 +5,8 @@ would: read each brief, answer each question yourself before looking at the answ
 
 The tutor gives you: the lesson file, its size limit, what earlier lessons taught (a list of concepts), and the learner in two lines.
 
+Parts marked `planned` aren't written yet: check only that their titles make a sensible path.
+
 Look for:
 1. **Untaught:** a question or challenge needing something neither this lesson nor an earlier one taught.
 2. **Ambiguous:** more than one defensible answer, a trick wording, or an `accept` list missing an obvious variant.

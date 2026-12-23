@@ -527,7 +527,7 @@ function unitOf(m, partId){
   return { kind: "part", m, partId: p.id, id: p.id, index: parts.indexOf(p) + 1, title: p.title || p.id,
     subtitle: p.subtitle || "", brief: p.brief || "", quiz: p.quiz || [], challenges: p.challenges || [],
     passMark: numOr(p.passMark, 0.8), needBrief: true,
-    connects: Array.isArray(p.connects) ? p.connects : [] };
+    connects: Array.isArray(p.connects) ? p.connects : [], planned: p.planned === true };
 }
 function curUnit(){
   const m = moduleById(S.moduleId);
@@ -564,11 +564,13 @@ function partsProgress(m){
   let prev = introRead || !hasIntro;
   const parts = orderedParts(m).map(p => {
     const u = unitOf(m, p.id), pr = unitProgress(u, unitState(u));
-    pr.unlocked = prev; prev = pr.complete; pr.u = u;
+    if(u.planned) pr.complete = false;          // listed, but the tutor hasn't written it yet
+    pr.unlocked = prev && !u.planned; prev = pr.complete; pr.u = u;
     return pr;
   });
   const allDone = parts.every(x => x.complete);
   const su = unitOf(m, SYNTH), synth = unitProgress(su, unitState(su));
+  if(!m.synthesis) synth.complete = !!synth.completedAt;   // not written yet: nothing to have passed
   synth.unlocked = allDone; synth.u = su;
   const partsDone = parts.filter(x => x.complete).length;
   const pct = Math.round((partsDone + (synth.complete ? 1 : 0)) / (parts.length + 1) * 100);
@@ -617,7 +619,7 @@ function checkCompletion(u){
   if(u.kind === "part"){
     logEvent("part_finished", { lesson_id: m.id, part_id: u.id });
     const pp = partsProgress(m), next = pp.parts.find(x => !x.complete);
-    flash(next ? `Part ${u.index} complete · Part ${next.u.index} unlocked` : "All parts complete · Synthesis unlocked");
+    flash(next ? `Part ${u.index} complete · ${next.u.planned ? `your tutor is preparing Part ${next.u.index}` : `Part ${next.u.index} unlocked`}` : "All parts complete · Synthesis unlocked");
   } else {
     logEvent("synthesis_finished", { lesson_id: m.id });
     ensureModule(m.id).finishedAt = now;   // any flat-era value is preserved in .legacy
@@ -775,7 +777,7 @@ function openPart(mid, partId, tab){
   const u = unitOf(m, partId);
   if(!u) return;
   if(!unitUnlocked(m, partId)){
-    flash(partId === SYNTH ? "Synthesis unlocks when every part is complete" : "Locked: complete the previous step first");
+    flash(u.planned ? "Your tutor is still preparing this part" : partId === SYNTH ? "Synthesis unlocks when every part is complete" : "Locked: complete the previous step first");
     return;
   }
   noteLessonStart(mid);
@@ -1045,6 +1047,8 @@ function unitNextActions(u){
   if(pr.complete){   // completed units stay open for retakes
     if(u.kind === "synthesis") return `<button class="btn primary" onclick="setTab('finish')">Module summary →</button>${retake}${back}`;
     const next = pp.parts.find(x => x.u.index === u.index + 1);
+    if(next && next.u.planned) return `<span class="sub">You've done every part that's ready. Your tutor writes the next ones from how these went.</span>
+      <button class="btn primary" onclick="openRequest('${m.id}')">I'm ready for more</button>${retake}${back}`;
     if(next) return `<button class="btn primary" onclick="openPart('${m.id}','${next.u.id}')">Next part →</button>${retake}${back}`;
     if(pp.synth.unlocked) return `<button class="btn primary" onclick="openPart('${m.id}','${SYNTH}')">Go to Synthesis →</button>${retake}${back}`;
     return retake + back;
@@ -1345,8 +1349,8 @@ function partCardHtml(m, x, pp){
   const lockText = u.index === 1 ? "Read the intro to unlock" : `Complete Part ${u.index - 1} to unlock`;
   const meta = x.complete ? `✓ Completed ${fmtDate(x.completedAt)} · quiz ${x.best}/${x.qn}${x.chCount ? ` · code ${x.passedCh}/${x.chCount}` : ""}`
     : x.unlocked ? `Quiz best ${x.best}/${x.qn} · pass ${x.need}${x.chCount ? ` · code ${x.passedCh}/${x.chCount}` : ""}${x.briefRead ? "" : " · brief unread"}`
-    : `🔒 ${lockText}`;
-  const btn = st === "locked" ? `<button class="btn small" disabled>Locked</button>`
+    : u.planned ? "Your tutor is preparing this part" : `🔒 ${lockText}`;
+  const btn = st === "locked" ? `<button class="btn small" disabled>${u.planned ? "Coming" : "Locked"}</button>`
     : st === "complete" ? `<button class="btn small" onclick="openPart('${m.id}','${u.id}')">Open again</button>`
     : `<button class="btn primary small" onclick="openPart('${m.id}','${u.id}')">${x.best || x.briefRead ? "Continue" : "Start"}</button>`;
   const connects = (u.connects || []).length
@@ -1365,6 +1369,7 @@ function synthCardHtml(m, pp){
     ? `🔒 Passed earlier (${fmtDate(s.completedAt)}); this module gained parts since. Complete them to reopen (${pp.partsDone}/${pp.partsTotal} done)`
     : s.complete ? `✓ Completed ${fmtDate(s.completedAt)} · quiz ${s.best}/${s.qn}${s.chCount ? ` · code ${s.passedCh}/${s.chCount}` : ""}`
     : s.unlocked ? `${s.qn} questions · ${s.chCount} code challenge${s.chCount === 1 ? "" : "s"} · pass ${s.need}/${s.qn}${s.best ? ` · best ${s.best}` : ""}`
+    : !m.synthesis ? "Your tutor writes this last"
     : `🔒 Complete all ${pp.partsTotal} parts to unlock (${pp.partsDone}/${pp.partsTotal} done)`;
   const btn = st === "locked" ? `<button class="btn small" disabled>Locked</button>`
     : `<button class="btn ${st === "open" ? "primary " : ""}small" onclick="openPart('${m.id}','${SYNTH}')">${st === "complete" ? "Open again" : "Start"}</button>`;
@@ -1415,7 +1420,7 @@ function renderUnitPage(m, partId){
   if(!u) return `${crumbsHtml(m, "Missing part")}<div class="card empty"><h2>This part no longer exists</h2>
     <p>Your tutor restructured this module. Your old progress is kept.</p><button class="btn primary" onclick="backToModule()">Module overview</button></div>`;
   if(!unitUnlocked(m, partId)) return `${crumbsHtml(m, esc(u.kind === "part" ? `Part ${u.index}` : "Synthesis"))}
-    <div class="card empty"><h2>🔒 Locked</h2><p>${u.kind === "part" ? (u.index === 1 ? "Read the intro first." : `Complete Part ${u.index - 1} first.`) : "Complete every part to unlock the synthesis."}</p>
+    <div class="card empty"><h2>${u.planned ? "Not ready yet" : "🔒 Locked"}</h2><p>${u.planned ? "Your tutor is preparing this part." : u.kind === "part" ? (u.index === 1 ? "Read the intro first." : `Complete Part ${u.index - 1} first.`) : "Complete every part to unlock the synthesis."}</p>
     <button class="btn primary" onclick="backToModule()">Module overview</button></div>`;
   const pr = unitProgress(u, unitState(u)), total = orderedParts(m).length;
   const here = u.kind === "part" ? `Part ${u.index} — ${esc(u.title)}` : "Synthesis";

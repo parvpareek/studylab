@@ -133,6 +133,7 @@ In a parts module the top level keeps `id`, `track`, `title`, `subtitle`, `order
 | | `order` | number | Sort key; defaults to array position. Decimals are fine: `3.5` adds a part between 3 and 4. |
 | | `subtitle` | string | |
 | | `passMark` | number | Fraction in (0, 1]. Default 0.8. Pass = `ceil(total × passMark)`. |
+| | `planned` | boolean | `true` = listed but not written yet: give only `id` and `title` (and `subtitle`, `order`, `concepts`). It shows as "Your tutor is preparing this part", stays locked, and keeps the synthesis locked. `synthesis` may be left out while any part is planned. |
 | | `connects` | string[] | Free-text labels shown as "Connects to" chips, e.g. `"C1 — lost ack after a successful write"`. |
 | `synthesis` (required) | `quiz`, `challenges` | arrays | Needs ≥1 question or challenge. 5–20 questions and 1–4 challenges accepted (warnings outside); the teaching limit is smaller, see `teacher/04-author.md` §3. |
 | | `title` | string | Default `<module title> — Synthesis`. |
@@ -195,6 +196,7 @@ originals, and it starts `parts: {}` and `synthesis: {}` at zero. The overview s
 ./labctl check                                                    # validate profile.json + curriculum.json
 ./labctl validate <file>... [--strict] [--no-run] | --all         # exit 1 if any file is invalid
 ./labctl push <file> [--replace]                                  # validate (solution required) + atomic copy to lessons/<id>.json
+./labctl parts <lesson_id> <file>                                 # fill in planned parts, add or remove parts, add the synthesis
 ./labctl inbox                                                    # every lesson: status, progress, origin
 ./labctl pack list | pack install <dir> [--force] [--trust]       # lesson packs
 ./labctl report [--since all|<ISO>|24h|7d]                        # markdown activity report

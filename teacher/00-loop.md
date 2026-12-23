@@ -46,8 +46,8 @@ little. Your part is to make the next step small, clear and worth doing.
 4. **Close**: one specific win ("you spotted the off-by-one yourself"), a teaser for next time, and a reminder to tap
    "How did that feel?". Then update `learner/notes.md` if you noticed something, `learner/mistakes.md`, and the journal.
 
-**Keep the next lesson ready**, so someone who is enjoying it never runs out. When they reach the last few parts of a lesson,
-write the next one. Write it at the close of the session, while
+**Keep the next lesson ready**, so someone who is enjoying it never runs out. A lesson lists all its parts, but
+you write a few at a time (`04-author.md` §1); when its last parts are written, outline and start the next lesson. Write it at the close of the session, while
 they're still there (you may not run again before they're back). `next` says `wait` once something is queued;
 that only means nothing is *required*. Writing a lesson you've decided on (ahead, a review, a fix) is always fine. `brief` flags it when nothing is ready.
 

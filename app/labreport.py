@@ -108,6 +108,8 @@ def _unit_of_event(e: dict, m: dict, questions: dict, challenges: dict):
 
 
 def _unit_status(pr: dict) -> str:
+    if pr.get("planned"):
+        return "planned, not written yet"
     if pr["complete"] and pr.get("unlocked") is False:   # passed, then the tutor added parts before it
         return f"passed earlier{' ' + str(pr['completed_at'])[:10] if pr.get('completed_at') else ''}, locked until new parts are done"
     if pr["complete"]:
@@ -116,6 +118,8 @@ def _unit_status(pr: dict) -> str:
 
 
 def _unit_line(label: str, pr: dict, brief: bool) -> str:
+    if pr.get("planned"):
+        return f"- {label}: planned, not written yet"
     last = f", last {pr['quiz_last']}" if pr.get("quiz_last") is not None else ""
     return (f"- {label}: **{_unit_status(pr)}**"
             f"{(' · brief ' + ('read' if pr['brief_read'] else 'unread')) if brief else ''}"

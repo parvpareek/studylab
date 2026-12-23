@@ -233,6 +233,32 @@ def is_parts_module(m) -> bool:
     return isinstance(m, dict) and isinstance(m.get("parts"), list)
 
 
+def is_planned(part) -> bool:
+    """A part the learner can see in the list but the tutor hasn't written yet."""
+    return isinstance(part, dict) and part.get("planned") is True
+
+
+def merge_parts(m: dict, change: dict) -> dict:
+    """A copy of lesson m with parts filled in or added (by id), planned parts removed, and optionally the synthesis."""
+    out = {k: copy.deepcopy(v) for k, v in m.items() if not k.startswith("_")}
+    parts = ordered_parts(out)
+    if not any("order" in p for p in parts):       # make positions explicit, so a new part can go in between (3.5)
+        for i, p in enumerate(parts, 1):
+            p["order"] = i
+    at = {p.get("id"): i for i, p in enumerate(parts)}
+    for new in change.get("parts") or []:
+        if new.get("id") in at:
+            old = parts[at[new["id"]]]
+            parts[at[new["id"]]] = {**({"order": old["order"]} if "order" in old else {}), **new}
+        else:
+            parts.append(new)
+    out["parts"] = [p for p in parts if p.get("id") not in (change.get("remove") or [])]
+    if "synthesis" in change:
+        out["synthesis"] = change["synthesis"]
+    out["source"] = {**(out.get("source") or {}), "created_at": now_iso()}
+    return out
+
+
 def _num(v, default):
     return v if isinstance(v, (int, float)) and not isinstance(v, bool) else default
 
@@ -402,7 +428,7 @@ KNOWN_MODULE_KEYS = {
 }
 LESSON_ROLES = ("lesson", "diagnostic", "review", "capstone")
 PART_KEYS = {"id", "order", "title", "subtitle", "minutes", "brief", "quiz", "challenges", "passMark", "connects",
-             "concepts"}
+             "concepts", "planned"}
 INTRO_KEYS = {"title", "subtitle", "minutes", "brief", "goals"}
 SYNTHESIS_KEYS = {"title", "subtitle", "minutes", "brief", "quiz", "challenges", "passMark", "explain_prompt"}
 PART_QUIZ_RANGE = (3, 8)
@@ -509,6 +535,16 @@ def _check_part(p, i: int, errs: list, warns: list):
     pid = p.get("id")
     if not (isinstance(pid, str) and ID_RE.match(pid)):
         errs.append(f"{label}: id must match {ID_RE.pattern}, got {pid!r}")
+    if "planned" in p and not isinstance(p["planned"], bool):
+        errs.append(f"{label}: planned must be true or false")
+    if is_planned(p):                       # listed for the learner, written later
+        if not _is_str(p.get("title")):
+            errs.append(f"{label}: missing 'title'")
+        written = [k for k in ("brief", "quiz", "challenges") if p.get(k)]
+        if written:
+            errs.append(f"{label}: a planned part has no {', '.join(written)}; remove \"planned\" once it's written")
+        _check_fields(p, prefix, errs, numbers=("order",), strings=("subtitle",))
+        return
     for key in ("title", "brief"):
         if not _is_str(p.get(key)):
             errs.append(f"{label}: missing '{key}'")
@@ -578,8 +614,11 @@ def _check_parts_layout(m: dict, errs: list, warns: list):
     for key in ("brief", "quiz", "challenges"):
         if key in m:
             errs.append(f"top-level '{key}' is not allowed when 'parts' is present; put it in a part or in synthesis")
+    if parts and all(is_planned(p) for p in parts):
+        errs.append("at least one part must be written")
     if "synthesis" not in m:
-        errs.append("a module with 'parts' must include 'synthesis'")
+        if not any(is_planned(p) for p in parts):
+            errs.append("a module with 'parts' must include 'synthesis' (it can wait only while some parts are planned)")
     else:
         _check_synthesis(m["synthesis"], errs, warns)
     for i, p in enumerate(parts):
@@ -763,7 +802,10 @@ def module_counts(m: dict) -> str:
     """Human summary used by labctl: '2 parts + synthesis, 9 questions, 3 challenges'."""
     nq = sum(1 for _ in iter_questions(m))
     nc = sum(1 for _ in iter_challenges(m))
-    head = f"{len(m.get('parts') or [])} parts + synthesis, " if is_parts_module(m) else ""
+    head = ""
+    if is_parts_module(m):
+        n, later = len(m["parts"]), sum(1 for p in m["parts"] if is_planned(p))
+        head = f"{n - later} of {n} parts written, " if later else f"{n} parts + synthesis, "
     return f"{head}{nq} questions, {nc} challenges"
 
 
@@ -927,12 +969,18 @@ def module_progress(m: dict, state: dict) -> dict:
     parts, prev_complete = [], intro_read or not has_intro
     for i, part in enumerate(ordered_parts(m)):
         pr = unit_progress(part, pstate.get(part.get("id")) or {}, _num(part.get("passMark"), PARTS_PASS), True)
-        pr.update(id=part.get("id"), title=part.get("title"), index=i + 1, unlocked=prev_complete)
+        planned = is_planned(part)
+        pr.update(id=part.get("id"), title=part.get("title"), index=i + 1, planned=planned,
+                  unlocked=prev_complete and not planned)
+        if planned:
+            pr["complete"] = False
         prev_complete = pr["complete"]
         parts.append(pr)
     all_parts = all(x["complete"] for x in parts)
     synth = m.get("synthesis") if isinstance(m.get("synthesis"), dict) else {}
     sp = unit_progress(synth, p.get("synthesis") if migrated else {}, _num(synth.get("passMark"), PARTS_PASS), False)
+    if not synth:                                   # not written yet (parts still planned): nothing to have passed
+        sp["complete"] = bool(sp["completed_at"])
     sp["unlocked"] = all_parts
     done = sum(1 for x in parts if x["complete"]) + (1 if sp["complete"] else 0)
     pct = round(done / (len(parts) + 1) * 100)

@@ -673,6 +673,23 @@ def target_status() -> str:
     return "draft" if TARGET_DRAFT_MARK in text or not text.strip() else "ready"
 
 
+READY_PARTS = 2     # with this many written parts left to do, it's time to write more
+
+
+def _running_low(mods: list, state: dict) -> dict | None:
+    """The first unfinished lesson with planned parts whose learner is about to run out of written ones."""
+    for m in mods:
+        if not core.is_parts_module(m):
+            continue
+        parts = core.module_progress(m, state)["parts"]
+        planned = [p for p in parts if p["planned"]]
+        ready = [p for p in parts if not p["planned"] and not p["complete"]]
+        if planned and len(ready) <= READY_PARTS:
+            return {"lesson_id": m["id"], "ready": len(ready), "synthesis_written": "synthesis" in m,
+                    "planned": [{"id": p["id"], "title": p["title"]} for p in planned]}
+    return None
+
+
 def next_step() -> dict:
     """The single next thing the tutor should do. Order matters: earlier rules win."""
     if core.DATA is None or not core.DATA.exists():
@@ -710,6 +727,12 @@ def next_step() -> dict:
         return _step("adapt", "New results or messages since the last adaptation.",
                      messages=[{"file": f, **m} for f, m in others], recent_units=recent_units(events),
                      flags=attention_flags(mods, events, state, cur))
+    low = _running_low(mods, state)
+    if low:
+        return _step("author", f"{low['ready']} written part(s) left in {low['lesson_id']}. Write the next few planned parts, "
+                               "using how the finished ones went (teacher/04-author.md §7).",
+                     **low, recent_units=recent_units(events), flags=attention_flags(mods, events, state, cur),
+                     fold_in_reviews=review_candidates(mods, events, state))
     upcoming = next_concepts(cur)
     teaching = [r for r in rows if r["role"] != "diagnostic" and r["status"] != "finished"]
     unstarted = [r for r in teaching if r["status"] == "new"]

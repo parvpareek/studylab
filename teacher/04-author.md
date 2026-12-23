@@ -61,8 +61,13 @@ Check the outline before going on:
 - Are the last 1–3 parts a **mix** that adds nothing new and only combines?
 
 **Keep the outlines in `plan/outlines.md`:** this lesson's, plus a first draft for the next two, so you always plan ahead.
-Write and push the whole lesson at once, so the learner can see every step on the path. The outline is a plan, not a promise:
-**as results come in, change the parts they haven't started** (§7).
+The outline is a plan, not a promise.
+
+**List all ten, write three or four.** Push the lesson with the first 3–4 parts written and every other part as a title only:
+`{"id": "PY3-p5", "title": "Printing the whole menu", "planned": true}`. The learner sees the whole path, and the later parts get
+written from how the first ones went. Write the mix parts and the synthesis last, around what they found hard. `next` tells you
+when they're down to two written parts. If you're rarely running (no schedule, they open you now and then), write further
+ahead: running out of parts just when they want more is the worst moment to stop.
 
 ### The lesson brief (what you hand the author)
 
@@ -245,7 +250,16 @@ Every few lessons, a flat lesson with `"role": "review"`: 8–12 **new** questio
 mixed order (they must recognize *which* idea applies), mostly solid material plus a few shaky or due ones, one
 small challenge combining two or three concepts, and one tiny "write it from scratch" task on an old basic.
 
-## 7. Add or remove parts as they go
+## 7. The next parts, and changing the plan
+
+When `next` says a lesson is running low, look at how the finished parts went, then write the next 2–4 planned parts in one file:
+```
+{"parts": [{"id": "PY3-p5", "title": "...", "brief": "...", "quiz": [...]}, ...]}
+./labctl parts PY3 drafts/PY3-5-7.json       # fills in those parts; everything else stays as it is
+```
+The same file can add a part (a new id, and an `order` in between), take one out (`"remove": ["PY3-p6"]`), or bring the
+`"synthesis"` once the last parts are written. Read the parts they've already done first, so the story, the examples and the
+words carry on. A fresh reviewer checks each batch.
 
 Whenever new results are in, look at how the finished parts went, then fix the ones they haven't started:
 - **Not clear yet:** add a part (below).
@@ -258,8 +272,8 @@ Never remove or rename a part they've started.
 
 If they say a part was confusing, the wrong answers show one shared wrong idea, or a part failed twice, **add a small part
 right after it**: the same idea from another angle (a new scene, a slower trace, the mistake itself), with fresh questions.
-Give it its own id and an `order` in between (`PY3-p3b`, `"order": 3.5`), bump `source.created_at`, and
-`push --replace`: everything they've finished stays finished. Keep the other parts' ids as they are. Fix the original
+Give it its own id and an `order` in between (`PY3-p3b`, `"order": 3.5`) and add it with
+`labctl parts`: everything they've finished stays finished. Keep the other parts' ids as they are. Fix the original
 part too if its explanation was the problem.
 
 ### When a part fails twice
@@ -295,6 +309,7 @@ round is normal. A substantial rework later (a new part, a new set of questions)
 **Push** (the tutor):
 ```
 ./labctl push <file>                   # --replace to revise; progress is kept for unchanged ids
+./labctl parts <lesson id> <file>      # later: fill in, add or remove parts (§7)
 ./labctl journal author "<lesson id>: <concepts>, <depth>, <pace> pace, <n> parts; <why now>"
 ```
 `push` links the lesson to its tagged concepts in the curriculum and marks `todo` ones `active`. Then tell the

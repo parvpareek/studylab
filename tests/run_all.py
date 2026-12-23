@@ -487,6 +487,53 @@ def templates():
     open_now = [p["id"] for p in prog["parts"] if p["unlocked"] and not p["complete"]]
     check([p["id"] for p in prog["parts"]][2:5] == ["DICT-p3", "DICT-p3b", "DICT-p4"] and prog["parts_done"] == 4
           and open_now[0] == "DICT-p3b", "a part added in between is offered first and finished parts stay finished")
+    # list all parts, write a few
+    course_dir = course()
+    def ready_lesson(n):
+        d = json.loads((REPO / "teacher" / "templates" / "example-lesson.json").read_text())
+        full = {p["id"]: p for p in d["parts"]}
+        d["parts"] = [p if i < n else {"id": p["id"], "title": p["title"], "planned": True} for i, p in enumerate(d["parts"])]
+        return d, full, d.pop("synthesis")
+    lesson, full, synth = ready_lesson(4)
+    write(HOME / "planned.json", lesson)
+    r = labctl("push", str(HOME / "planned.json"))
+    check("4 of 10 parts written" in r.stdout, "a lesson pushes with 4 parts written and 6 planned")
+    core.configure(course_dir)
+    import labplan  # noqa: E402
+    def after(k):
+        st = {"modules": {"PY-DICTS": {"introRead": True, "synthesis": {},
+              "parts": {p: {"completedAt": "2026-12-23", "briefRead": True} for p in list(full)[:k]}}}}
+        m = next(x for x in core.load_raw_modules() if x["id"] == "PY-DICTS")
+        return core.module_progress(m, st), labplan._running_low([m], st)
+    check(after(1)[1] is None and after(2)[1]["ready"] == 2 and len(after(2)[1]["planned"]) == 6,
+          "next asks for more parts when two written ones are left")
+    saved = core.load_state, labplan.pending_outbox, labplan._ungraded_explains
+    core.load_state = lambda: {"modules": {"PY-DICTS": {"introRead": True, "synthesis": {},
+                               "parts": {p: {"completedAt": "2026-12-23"} for p in list(full)[:3]}}}}
+    labplan.pending_outbox, labplan._ungraded_explains = (lambda: []), (lambda events: [])
+    try:
+        core.append_event({"type": "tutor_note", "action": "adapt", "text": "x"})
+        st = labplan.next_step()
+    finally:
+        core.load_state, labplan.pending_outbox, labplan._ungraded_explains = saved
+    check(st["step"] == "author" and st.get("lesson_id") == "PY-DICTS" and st["planned"][0]["id"] == "DICT-p5",
+          f"next says which planned parts to write ({st['step']}: {st['reason'][:60]})")
+    prog, _ = after(4)
+    check(not any(p["unlocked"] and not p["complete"] for p in prog["parts"]) and not prog["synthesis"]["unlocked"]
+          and not prog["synthesis"]["complete"] and prog["pct"] == 36 and not prog["complete"], "a planned part can't be opened and keeps the synthesis locked")
+    write(HOME / "more.json", {"parts": [full["DICT-p5"], full["DICT-p6"], dict(full["DICT-p3"], id="DICT-p3b", order=3.5,
+          quiz=[dict(q, id=q["id"].replace("p3", "p3b")) for q in full["DICT-p3"]["quiz"]], challenges=[])], "remove": ["DICT-p7"]})
+    r = labctl("parts", "PY-DICTS", str(HOME / "more.json"))
+    ids = [p["id"] for p in core.ordered_parts(core.read_json(core.LESSONS / "PY-DICTS.json"))]
+    check(ids[2:7] == ["DICT-p3", "DICT-p3b", "DICT-p4", "DICT-p5", "DICT-p6"] and "DICT-p7" not in ids
+          and "7 of 10 parts written" in r.stdout, "labctl parts fills in, inserts and removes parts")
+    write(HOME / "rest.json", {"parts": [full[f"DICT-p{i}"] for i in (8, 9, 10)]})
+    check(labctl("parts", "PY-DICTS", str(HOME / "rest.json"), ok=False).returncode == 1,
+          "the last planned parts need the synthesis with them")
+    write(HOME / "rest.json", {"parts": [full[f"DICT-p{i}"] for i in (8, 9, 10)], "synthesis": synth})
+    check("10 parts + synthesis" in labctl("parts", "PY-DICTS", str(HOME / "rest.json")).stdout, "the lesson completes with its synthesis")
+    check(not list(core.LESSONS.glob(".*tmp")), "labctl parts leaves no temporary files")
+    core.configure(None)
     strict = dict(example["parts"][0], passMark=0.8)
     warns = []
     core._check_part(strict, 0, [], warns)

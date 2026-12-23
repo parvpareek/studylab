@@ -334,7 +334,10 @@ class Learner:
             ms = self.state["modules"].get(m["id"]) or {}
             if ms.get("finishedAt"):
                 continue
-            for _, ukey, unit in core.units_of(m):
+            for ukey, unit in [(p.get("id"), p) for p in core.ordered_parts(m)] + (
+                    [(core.SYNTHESIS, m["synthesis"])] if m.get("synthesis") else []) if core.is_parts_module(m) else [(None, m)]:
+                if core.is_planned(unit):       # not written yet: the learner has to stop here
+                    break
                 st = (ms if ukey is None else (ms.get("synthesis") or {}) if ukey == core.SYNTHESIS
                       else (ms.get("parts") or {}).get(ukey) or {})
                 if not st.get("completedAt"):

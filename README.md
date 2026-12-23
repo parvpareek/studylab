@@ -56,7 +56,8 @@ and never checks whether last week stuck. StudyLab gives the agent what a tutor 
 2. **Placement check**: a short, ungraded quiz, so the plan skips what you know.
 3. **Plan**: a map of concepts with prerequisites, grouped into tracks. You approve it. There is no schedule: do as
    much or as little as you like.
-4. **Lessons**: one topic, usually in ten small parts, all listed up front. Each part answers one question and has a short quiz on just
+4. **Lessons**: one topic, usually in ten small parts, all listed up front. The tutor writes a few at
+   a time, using how the earlier ones went. Each part answers one question and has a short quiz on just
    that; the last parts mix the earlier ones, and a synthesis tries it all somewhere new. The tutor adds a part when
    something isn't clear, and removes steps you already know. Wrong answers come back on a 1 → 3 → 7 → 14 → 30 day
    schedule, at most 8 at a time.

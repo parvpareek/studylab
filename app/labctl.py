@@ -338,6 +338,38 @@ def cmd_push(args) -> int:
     return 0
 
 
+def cmd_parts(args) -> int:
+    """Fill in planned parts, add or remove parts, or add the synthesis, without resending the rest of the lesson."""
+    _need_course()
+    dest = core.LESSONS / f"{args.lesson_id}.json"
+    if not dest.exists():
+        print(f"✗ no lesson {args.lesson_id} in this course")
+        return 1
+    try:
+        lesson, change = core.read_json(dest), core.read_json(Path(args.file))
+    except (OSError, ValueError) as e:
+        print(f"✗ can't read JSON: {e}")
+        return 1
+    if isinstance(change, list):
+        change = {"parts": change}
+    ok = isinstance(change, dict) and isinstance(change.get("parts", []), list) \
+        and all(isinstance(p, dict) and p.get("id") for p in change.get("parts", [])) and isinstance(change.get("remove", []), list)
+    if not ok or not core.is_parts_module(lesson) or set(change) - {"parts", "remove", "synthesis"} or not change:
+        print('✗ expected {"parts": [...], "remove": ["<part id>"], "synthesis": {...}} (each optional) for a lesson with parts')
+        return 1
+    parts_state = ((core.load_state().get("modules") or {}).get(args.lesson_id) or {}).get("parts") or {}
+    started = [i for i in change.get("remove", []) if parts_state.get(i)]
+    if started:
+        print(f"✗ the learner already started {', '.join(started)}; those parts can't be removed")
+        return 1
+    draft = core.LESSONS / f".{args.lesson_id}.parts.{os.getpid()}.tmp"
+    core.write_json_atomic(draft, core.merge_parts(lesson, change))
+    try:
+        return cmd_push(argparse.Namespace(file=str(draft), replace=True))
+    finally:
+        draft.unlink(missing_ok=True)
+
+
 def cmd_inbox(args) -> int:
     _need_course()
     state = core.load_state()
@@ -671,6 +703,10 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("file")
     s.add_argument("--replace", action="store_true", help="overwrite a lesson with the same id (progress is kept)")
     s.set_defaults(fn=cmd_push)
+    s = sub.add_parser("parts", help="fill in planned parts of a lesson, or add/remove parts")
+    s.add_argument("lesson_id")
+    s.add_argument("file", help='{"parts": [...], "remove": ["<part id>"], "synthesis": {...}}, each optional')
+    s.set_defaults(fn=cmd_parts)
     sub.add_parser("inbox", help="every lesson and its progress").set_defaults(fn=cmd_inbox)
 
     pk = sub.add_parser("pack", help="list or install lesson packs")
