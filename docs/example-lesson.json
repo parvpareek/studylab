@@ -1,0 +1,60 @@
+{
+  "id": "A2-drill-timeouts",
+  "track": "A",
+  "track_meta": {
+    "name": "Async runtime",
+    "color": "#ffb454",
+    "blurb": "Event loop, cancellation, backpressure"
+  },
+  "order": 2.5,
+  "title": "Drill: deadlines with asyncio.wait_for",
+  "subtitle": "Bound every await that talks to the outside world",
+  "minutes": 15,
+  "brief": "## Why\n\nYou missed the A2 cancellation questions, so this drill isolates one tool: `asyncio.wait_for(aw, timeout)`.\n\n## The rule\n\n`await asyncio.wait_for(coro, timeout=0.5)` returns the result if it finishes in time. Otherwise it **cancels** the inner task, waits for the cancellation to finish, and raises `TimeoutError`.\n\n```python\nimport asyncio\n\nasync def slow():\n    await asyncio.sleep(2)\n    return \"late\"\n\nasync def main():\n    try:\n        return await asyncio.wait_for(slow(), timeout=0.1)\n    except TimeoutError:\n        return \"timed out\"\n\nprint(asyncio.run(main()))  # timed out\n```\n\n- Since Python 3.11, `asyncio.TimeoutError` is the built-in `TimeoutError`.\n- Python 3.11 also added `async with asyncio.timeout(0.1):` for a block-scoped deadline.\n",
+  "quiz": [
+    {
+      "id": "A2D-q1",
+      "type": "mcq",
+      "prompt": "`asyncio.wait_for(coro, timeout=1)` hits the deadline. What happens to the inner work?",
+      "options": [
+        "It keeps running in the background",
+        "It is cancelled, and wait_for raises TimeoutError",
+        "It is paused until awaited again",
+        "wait_for returns None"
+      ],
+      "answer": 1,
+      "explanation": "wait_for cancels the awaitable on timeout and then raises `TimeoutError`, so no orphaned work is left running."
+    },
+    {
+      "id": "A2D-q2",
+      "type": "short",
+      "prompt": "Since Python 3.11, which built-in exception is `asyncio.TimeoutError` an alias of?",
+      "accept": [
+        "TimeoutError"
+      ],
+      "explanation": "In 3.11 `asyncio.TimeoutError` became an alias of the built-in `TimeoutError`, so `except TimeoutError` catches both."
+    }
+  ],
+  "challenges": [
+    {
+      "id": "A2D-c1",
+      "kind": "write",
+      "title": "Fetch with a deadline",
+      "prompt": "Implement `fetch_with_deadline(fetch, timeout)`: await the coroutine `fetch()`. Return its result if it finishes within `timeout` seconds, otherwise return `None`. Don't leave the slow fetch running.",
+      "template": "import asyncio\n\nasync def fetch_with_deadline(fetch, timeout: float):\n    # TODO: bound the await with a deadline\n    return await fetch()\n",
+      "solution": "import asyncio\n\nasync def fetch_with_deadline(fetch, timeout: float):\n    try:\n        return await asyncio.wait_for(fetch(), timeout)\n    except TimeoutError:\n        return None\n",
+      "tests": "import time as _time\n\n_state = {\"cancelled\": False}\n\nasync def _fast():\n    await asyncio.sleep(0.01)\n    return 42\n\nasync def _slow():\n    try:\n        await asyncio.sleep(3)\n        return 1\n    except asyncio.CancelledError:\n        _state[\"cancelled\"] = True\n        raise\n\nassert asyncio.run(fetch_with_deadline(_fast, 1)) == 42, \"fast fetch should return its value\"\n_t0 = _time.perf_counter()\n_r = asyncio.run(fetch_with_deadline(_slow, 0.1))\n_dt = _time.perf_counter() - _t0\nassert _r is None, f\"slow fetch should give None, got {_r!r}\"\nassert _dt < 1.0, f\"deadline not enforced: took {_dt:.2f}s\"\nassert _state[\"cancelled\"], \"the slow fetch must be cancelled\"\nprint(\"TESTS PASSED\")\n",
+      "hints": [
+        "`asyncio.wait_for(aw, timeout)` raises `TimeoutError` on expiry.",
+        "Catch `TimeoutError` and return None."
+      ],
+      "timeout": 5
+    }
+  ],
+  "explain_prompt": "Why is an await with no deadline a production risk? Give one concrete failure and how wait_for (or asyncio.timeout) contains it.",
+  "source": {
+    "generated_by": "hermes",
+    "created_at": "2026-12-15T15:00:00Z",
+    "reason": "Missed A2-q2 and A2-q5 (cancellation); short drill on deadlines before A3."
+  }
+}

@@ -1,0 +1,132 @@
+{
+  "schema_version": 1,
+  "status": "draft",
+  "approved_at": "",
+  "goal": "Build and maintain small Python CLI tools; read team code confidently",
+  "estimate": "about 8-10 weeks at 30 min x 5 days",
+  "tracks": [
+    {
+      "id": "PY",
+      "name": "Core language",
+      "color": "#38bdf8",
+      "blurb": "Values, functions, data structures, iteration",
+      "depth": "understand how it works: predict what code does, including the surprising cases"
+    },
+    {
+      "id": "TOOL",
+      "name": "Tooling",
+      "color": "#a78bfa",
+      "blurb": "Environments, packaging, tests",
+      "depth": "get things done"
+    },
+    {
+      "id": "PROJ",
+      "name": "Projects",
+      "color": "#4ade80",
+      "blurb": "Small tools that use what you learned",
+      "depth": "build small tools on your own"
+    }
+  ],
+  "concepts": [
+    {
+      "id": "py.basics.types",
+      "title": "Values, types and names",
+      "track": "PY",
+      "prereqs": [],
+      "status": "tested_out",
+      "modules": [],
+      "why": "placement: 3/3 right"
+    },
+    {
+      "id": "py.basics.references",
+      "title": "Names point to objects: mutation vs rebinding",
+      "track": "PY",
+      "prereqs": [
+        "py.basics.types"
+      ],
+      "status": "todo",
+      "modules": []
+    },
+    {
+      "id": "py.functions.defaults",
+      "title": "Default arguments and the mutable-default trap",
+      "track": "PY",
+      "prereqs": [
+        "py.basics.references"
+      ],
+      "status": "todo",
+      "modules": []
+    },
+    {
+      "id": "py.functions.closures",
+      "title": "Closures and late binding",
+      "track": "PY",
+      "prereqs": [
+        "py.functions.defaults"
+      ],
+      "status": "todo",
+      "modules": []
+    },
+    {
+      "id": "py.iteration.comprehensions",
+      "title": "Comprehensions",
+      "track": "PY",
+      "prereqs": [
+        "py.basics.types"
+      ],
+      "status": "todo",
+      "modules": []
+    },
+    {
+      "id": "py.iteration.generators",
+      "title": "Generators and lazy iteration",
+      "track": "PY",
+      "prereqs": [
+        "py.iteration.comprehensions",
+        "py.functions.closures"
+      ],
+      "status": "todo",
+      "modules": []
+    },
+    {
+      "id": "py.data-model",
+      "title": "The data model: dunder methods",
+      "track": "PY",
+      "prereqs": [
+        "py.basics.references"
+      ],
+      "status": "todo",
+      "modules": []
+    },
+    {
+      "id": "py.tooling",
+      "title": "venv, pip and running scripts",
+      "track": "TOOL",
+      "prereqs": [],
+      "status": "todo",
+      "modules": []
+    },
+    {
+      "id": "py.tooling.pytest",
+      "title": "Testing with pytest",
+      "track": "TOOL",
+      "prereqs": [
+        "py.tooling"
+      ],
+      "status": "todo",
+      "modules": []
+    },
+    {
+      "id": "proj.cli-cleanup",
+      "title": "Project: Downloads cleanup CLI",
+      "track": "PROJ",
+      "prereqs": [
+        "py.iteration.generators",
+        "py.tooling.pytest"
+      ],
+      "status": "todo",
+      "modules": []
+    }
+  ],
+  "updated_at": "2026-01-06T18:00:00Z"
+}

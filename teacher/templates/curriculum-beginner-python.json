@@ -1,0 +1,352 @@
+{
+  "schema_version": 1,
+  "status": "draft",
+  "approved_at": "",
+  "goal": "Be fluent in Python and able to build and test small web APIs, starting from basic computer use",
+  "estimate": "about 8-12 weeks at 30 min x 5 days (the tutor re-estimates as it goes)",
+  "tracks": [
+    {
+      "id": "FND",
+      "name": "Foundations",
+      "color": "#fbbf24",
+      "blurb": "How a computer runs your code",
+      "depth": "a working picture: what happens when code runs"
+    },
+    {
+      "id": "PY",
+      "name": "Core Python",
+      "color": "#38bdf8",
+      "blurb": "Values, decisions, loops, functions, data",
+      "depth": "get things done: write and fix small programs yourself"
+    },
+    {
+      "id": "DEV",
+      "name": "Working like a developer",
+      "color": "#a78bfa",
+      "blurb": "Terminal, environments, packages, tests, git",
+      "depth": "get things done"
+    },
+    {
+      "id": "WEB",
+      "name": "Web and APIs",
+      "color": "#4ade80",
+      "blurb": "HTTP, JSON, calling and building APIs",
+      "depth": "build and explain a small API"
+    }
+  ],
+  "concepts": [
+    {
+      "id": "fnd.how-code-runs",
+      "title": "How a computer runs code: CPU, memory, a program",
+      "track": "FND",
+      "prereqs": [],
+      "status": "todo",
+      "modules": [
+        "FND1"
+      ],
+      "depth_note": "just know what it is and when it matters"
+    },
+    {
+      "id": "fnd.print",
+      "title": "Your first instruction: print",
+      "track": "FND",
+      "prereqs": [
+        "fnd.how-code-runs"
+      ],
+      "status": "todo",
+      "modules": [
+        "FND1"
+      ]
+    },
+    {
+      "id": "fnd.errors",
+      "title": "Reading an error message",
+      "track": "FND",
+      "prereqs": [
+        "fnd.print"
+      ],
+      "status": "todo",
+      "modules": [
+        "FND1"
+      ]
+    },
+    {
+      "id": "fnd.run-a-file",
+      "title": "Running a .py file from the terminal",
+      "track": "FND",
+      "prereqs": [
+        "fnd.print"
+      ],
+      "status": "todo",
+      "modules": []
+    },
+    {
+      "id": "py.strings",
+      "title": "Text: strings, quotes, joining, f-strings",
+      "track": "PY",
+      "prereqs": [
+        "fnd.print"
+      ],
+      "status": "todo",
+      "modules": []
+    },
+    {
+      "id": "py.variables",
+      "title": "Variables: names that point to values",
+      "track": "PY",
+      "prereqs": [
+        "py.strings"
+      ],
+      "status": "todo",
+      "modules": []
+    },
+    {
+      "id": "py.input",
+      "title": "Asking the user: input() always gives text",
+      "track": "PY",
+      "prereqs": [
+        "py.variables"
+      ],
+      "status": "todo",
+      "modules": []
+    },
+    {
+      "id": "py.numbers-types",
+      "title": "Numbers and types; converting between them",
+      "track": "PY",
+      "prereqs": [
+        "py.input"
+      ],
+      "status": "todo",
+      "modules": []
+    },
+    {
+      "id": "py.if",
+      "title": "Decisions: if, elif, else, comparisons",
+      "track": "PY",
+      "prereqs": [
+        "py.numbers-types"
+      ],
+      "status": "todo",
+      "modules": []
+    },
+    {
+      "id": "py.loops",
+      "title": "Repeating: while and for",
+      "track": "PY",
+      "prereqs": [
+        "py.if"
+      ],
+      "status": "todo",
+      "modules": []
+    },
+    {
+      "id": "py.lists",
+      "title": "Lists: ordered collections",
+      "track": "PY",
+      "prereqs": [
+        "py.loops"
+      ],
+      "status": "todo",
+      "modules": []
+    },
+    {
+      "id": "py.functions",
+      "title": "Functions: naming a piece of work",
+      "track": "PY",
+      "prereqs": [
+        "py.lists"
+      ],
+      "status": "todo",
+      "modules": []
+    },
+    {
+      "id": "py.scope",
+      "title": "Scope: where a name is visible",
+      "track": "PY",
+      "prereqs": [
+        "py.functions"
+      ],
+      "status": "todo",
+      "modules": []
+    },
+    {
+      "id": "py.dicts",
+      "title": "Dicts: looking things up by key",
+      "track": "PY",
+      "prereqs": [
+        "py.functions"
+      ],
+      "status": "todo",
+      "modules": []
+    },
+    {
+      "id": "py.references",
+      "title": "Two names, one value: mutation vs rebinding",
+      "track": "PY",
+      "prereqs": [
+        "py.dicts"
+      ],
+      "status": "todo",
+      "modules": []
+    },
+    {
+      "id": "py.exceptions",
+      "title": "Handling errors: try/except",
+      "track": "PY",
+      "prereqs": [
+        "py.functions"
+      ],
+      "status": "todo",
+      "modules": []
+    },
+    {
+      "id": "py.files",
+      "title": "Reading and writing files",
+      "track": "PY",
+      "prereqs": [
+        "py.exceptions"
+      ],
+      "status": "todo",
+      "modules": []
+    },
+    {
+      "id": "py.modules",
+      "title": "Modules and imports; the standard library",
+      "track": "PY",
+      "prereqs": [
+        "py.functions"
+      ],
+      "status": "todo",
+      "modules": []
+    },
+    {
+      "id": "py.classes",
+      "title": "Classes: bundling data with behavior",
+      "track": "PY",
+      "prereqs": [
+        "py.dicts"
+      ],
+      "status": "todo",
+      "modules": []
+    },
+    {
+      "id": "py.internals",
+      "title": "What runs your code: bytecode, the interpreter, garbage collection",
+      "track": "PY",
+      "prereqs": [
+        "py.classes"
+      ],
+      "status": "todo",
+      "modules": [],
+      "depth_note": "just know what it is and when it matters"
+    },
+    {
+      "id": "dev.terminal",
+      "title": "The terminal: folders, files, running commands",
+      "track": "DEV",
+      "prereqs": [
+        "fnd.run-a-file"
+      ],
+      "status": "todo",
+      "modules": []
+    },
+    {
+      "id": "dev.venv-pip",
+      "title": "Virtual environments and pip",
+      "track": "DEV",
+      "prereqs": [
+        "dev.terminal",
+        "py.modules"
+      ],
+      "status": "todo",
+      "modules": []
+    },
+    {
+      "id": "dev.testing",
+      "title": "Testing your code with assert and pytest",
+      "track": "DEV",
+      "prereqs": [
+        "py.functions",
+        "dev.venv-pip"
+      ],
+      "status": "todo",
+      "modules": []
+    },
+    {
+      "id": "dev.git",
+      "title": "Saving your work with git",
+      "track": "DEV",
+      "prereqs": [
+        "dev.terminal"
+      ],
+      "status": "todo",
+      "modules": []
+    },
+    {
+      "id": "web.http",
+      "title": "How the web talks: requests, responses, status codes",
+      "track": "WEB",
+      "prereqs": [
+        "py.dicts"
+      ],
+      "status": "todo",
+      "modules": []
+    },
+    {
+      "id": "web.json",
+      "title": "JSON: data that travels between programs",
+      "track": "WEB",
+      "prereqs": [
+        "web.http",
+        "py.files"
+      ],
+      "status": "todo",
+      "modules": []
+    },
+    {
+      "id": "web.call-api",
+      "title": "Calling an API from Python",
+      "track": "WEB",
+      "prereqs": [
+        "web.json",
+        "dev.venv-pip"
+      ],
+      "status": "todo",
+      "modules": []
+    },
+    {
+      "id": "web.tiny-server",
+      "title": "A tiny API with the standard library",
+      "track": "WEB",
+      "prereqs": [
+        "web.call-api",
+        "py.classes"
+      ],
+      "status": "todo",
+      "modules": []
+    },
+    {
+      "id": "web.framework",
+      "title": "Building an API with a framework (e.g. FastAPI)",
+      "track": "WEB",
+      "prereqs": [
+        "web.tiny-server",
+        "dev.testing"
+      ],
+      "status": "todo",
+      "modules": []
+    },
+    {
+      "id": "web.project",
+      "title": "Project: your own small API, tested and on git",
+      "track": "WEB",
+      "prereqs": [
+        "web.framework",
+        "dev.git"
+      ],
+      "status": "todo",
+      "modules": []
+    }
+  ]
+}

@@ -1,0 +1,105 @@
+{
+  "id": "F1",
+  "track": "F",
+  "order": 1,
+  "title": "Evals: what counts as working",
+  "subtitle": "Golden sets, deterministic checks, judges, regression gates",
+  "minutes": 35,
+  "brief": "## A demo is one sample\n\nAn **eval** is a repeatable test of a model or AI feature on a fixed dataset, scored by something that does not change between runs. If your evidence is \"I tried it and it looked good\", you don't have an eval; you have an anecdote.\n\nEvery eval answers three questions:\n\n1. What is the task? (input \u2192 expected output or acceptance criterion)\n2. What is the dataset? (representative, versioned, with slice labels)\n3. What is the score? (deterministic check, rubric, or human judgment)\n\n## Deterministic checks first\n\nPrefer checks that cannot be argued with when they exist: JSON parses, required fields are present, the enum is valid, exact match after normalization, SQL executes, unit tests pass, a citation exists in the source.\n\n```python\ndef normalize(s: str) -> str:\n    return \" \".join(s.lower().split())\n\naccuracy = sum(\n    normalize(pred) == normalize(gold)\n    for pred, gold in rows\n) / len(rows)\n```\n\nWhen the output is free text, split the problem: check the parts that can be checked deterministically (format, citations, constraints), and use a rubric for the rest.\n\n## Golden sets and slices\n\nAn eval set is a product asset. Keep 50\u2013200 representative examples, versioned in the repo. Label slices: short vs long input, common vs rare intent, clean vs noisy audio, each language/dialect, edge cases, adversarial inputs. A single average hides the failures that matter.\n\n## LLM-as-judge, carefully\n\nA model judge is useful for scalable subjective scoring, but it is a measurement instrument you must validate:\n\n- Write a rubric with concrete criteria and examples.\n- Compare judge scores against 30\u201350 human-labeled examples; report agreement.\n- Blind the order and randomize position for A/B comparisons; watch for verbosity and style bias.\n- Don't use a judge to grade what a deterministic check can grade.\n\n## Regression gates\n\nAn eval is only useful in the loop: baseline score \u2192 change \u2192 same set \u2192 compare. Version the prompt, model, and dataset. A change \"looks better\" only if it beats the baseline on the slices you care about without unacceptable regressions.\n",
+  "quiz": [
+    {
+      "id": "F1-q1",
+      "type": "mcq",
+      "prompt": "What makes something an eval rather than a demo?",
+      "options": [
+        "It uses an LLM",
+        "A fixed dataset and repeatable scoring",
+        "It has a UI",
+        "It runs in production"
+      ],
+      "answer": 1,
+      "explanation": "The repeatability is the point: same dataset, same scoring rule, comparable across changes."
+    },
+    {
+      "id": "F1-q2",
+      "type": "mcq",
+      "prompt": "Which of these outputs is best checked deterministically first?",
+      "options": [
+        "The tone of a support reply",
+        "Whether JSON output has the required keys",
+        "Whether a summary is insightful",
+        "Whether a joke is funny"
+      ],
+      "answer": 1,
+      "explanation": "Schema validation is exact and cheap. Reserve judges for things that genuinely require judgment about meaning or tone."
+    },
+    {
+      "id": "F1-q3",
+      "type": "mcq",
+      "prompt": "Your feature scores 92% average accuracy. Why slice the eval set?",
+      "options": [
+        "To increase the average",
+        "To find subgroups where it fails",
+        "To make the dataset smaller",
+        "To avoid versioning"
+      ],
+      "answer": 1,
+      "explanation": "Averages hide failures. Slices (noisy audio, rare intents, languages) show who the system actually fails."
+    },
+    {
+      "id": "F1-q4",
+      "type": "mcq",
+      "prompt": "What is the main risk of using an LLM judge without validating it?",
+      "options": [
+        "It is too slow",
+        "Its scores may be biased or noisy and not aligned with human labels",
+        "It costs too much",
+        "It cannot read text"
+      ],
+      "answer": 1,
+      "explanation": "A judge is a measurement instrument. Without calibration against human labels, you don't know what its scores mean."
+    },
+    {
+      "id": "F1-q5",
+      "type": "short",
+      "prompt": "What do you compare a new model or prompt against on the same eval set?",
+      "accept": [
+        "baseline",
+        "the baseline",
+        "baseline score",
+        "current model",
+        "previous version"
+      ],
+      "explanation": "A change is only better relative to a baseline: same dataset, same scoring, versioned runs."
+    },
+    {
+      "id": "F1-q6",
+      "type": "mcq",
+      "prompt": "Which order is right?",
+      "options": [
+        "Ship \u2192 write eval \u2192 measure baseline",
+        "Build eval set \u2192 measure baseline \u2192 make change \u2192 re-run the same eval",
+        "Make change \u2192 eval \u2192 baseline",
+        "Build eval set \u2192 ship \u2192 measure baseline"
+      ],
+      "answer": 1,
+      "explanation": "Baseline first makes the comparison meaningful. The same eval set before and after is the gate."
+    }
+  ],
+  "challenges": [
+    {
+      "id": "F1-c1",
+      "kind": "fill",
+      "title": "Write a tiny eval harness",
+      "prompt": "Implement `run_eval`. Each example has `input`, `expected`, and `slice`. Compare normalized strings, and return overall accuracy plus per-slice accuracy as floats in `0..1`.\n\nExample return shape: `{\"overall\": 0.66, \"slices\": {\"clean\": 1.0, \"noisy\": 0.0}}`.",
+      "template": "from collections import defaultdict\n\ndef normalize(text: str) -> str:\n    return \" \".join(text.lower().split())\n\ndef run_eval(predict_fn, examples):\n    # TODO: compute accuracy after normalize(); overall and per-slice\n    raise NotImplementedError\n",
+      "tests": "_examples = [\n    {\"input\": \"x\", \"expected\": \"Hello  World\", \"slice\": \"clean\"},\n    {\"input\": \"y\", \"expected\": \"hello world\", \"slice\": \"clean\"},\n    {\"input\": \"z\", \"expected\": \"Noisy\", \"slice\": \"noisy\"},\n]\n\ndef _predict(inp):\n    return {\"x\": \"hello world\", \"y\": \"hello world\", \"z\": \"wrong\"}[inp]\n\n_res = run_eval(_predict, _examples)\nassert isinstance(_res, dict), _res\nassert abs(_res[\"overall\"] - 2 / 3) < 1e-9, _res\nassert abs(_res[\"slices\"][\"clean\"] - 1.0) < 1e-9, _res\nassert abs(_res[\"slices\"][\"noisy\"] - 0.0) < 1e-9, _res\nprint(\"TESTS PASSED\")\n",
+      "hints": [
+        "Normalize both sides: `normalize(predict_fn(ex['input'])) == normalize(ex['expected'])`.",
+        "Keep per-slice counts, then divide correct/total for each slice."
+      ],
+      "solution": "from collections import defaultdict\n\ndef normalize(text: str) -> str:\n    return \" \".join(text.lower().split())\n\ndef run_eval(predict_fn, examples):\n    hits = defaultdict(int)\n    totals = defaultdict(int)\n    for ex in examples:\n        ok = normalize(predict_fn(ex[\"input\"])) == normalize(ex[\"expected\"])\n        totals[ex[\"slice\"]] += 1\n        hits[ex[\"slice\"]] += ok\n    n = sum(totals.values())\n    return {\n        \"overall\": sum(hits.values()) / n if n else 0.0,\n        \"slices\": {s: hits[s] / totals[s] for s in totals},\n    }\n",
+      "timeout": 5
+    }
+  ]
+}

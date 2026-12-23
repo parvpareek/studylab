@@ -1,0 +1,32 @@
+[
+  {
+    "id": "A",
+    "name": "Async runtime",
+    "color": "#ffb454",
+    "blurb": "Event loop, cancellation, backpressure"
+  },
+  {
+    "id": "B",
+    "name": "WebSockets & streams",
+    "color": "#a78bfa",
+    "blurb": "Handshake, heartbeats, resumable streams"
+  },
+  {
+    "id": "C",
+    "name": "Distributed systems",
+    "color": "#f472b6",
+    "blurb": "Failure chains, idempotency, overload"
+  },
+  {
+    "id": "D",
+    "name": "DSA patterns",
+    "color": "#4ade80",
+    "blurb": "Daily reps, spoken complexity"
+  },
+  {
+    "id": "F",
+    "name": "Evals & AI product",
+    "color": "#6ee7ff",
+    "blurb": "Golden sets, judges, regression gates"
+  }
+]

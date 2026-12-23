@@ -1,0 +1,1819 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StudyLab</title>
+<style>
+  :root{
+    --bg:#070b16; --panel:#0d1429; --panel2:#111a36; --line:#1d2a50; --line2:#2a3968;
+    --text:#e8ecff; --muted:#8f9bc4; --dim:#6d78a0;
+    --accent:#ffb454; --accent-ink:#1a1205; --cyan:#6ee7ff; --good:#4ade80; --bad:#fb7185;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;height:100%}
+  body{
+    background:radial-gradient(1200px 600px at 80% -10%, #12204a 0%, transparent 55%), var(--bg);
+    color:var(--text);
+    font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  #app{display:grid;grid-template-columns:290px minmax(0,1fr);height:100vh}
+  .sidebar{
+    background:linear-gradient(180deg,#0a1020 0%,#080d1a 100%);
+    border-right:1px solid var(--line);
+    padding:18px 14px 14px; overflow-y:auto; display:flex; flex-direction:column; gap:16px;
+  }
+  .brand{display:flex; gap:11px; align-items:center; padding:2px 6px 0}
+  .logo{
+    width:36px;height:36px;border-radius:10px;flex:0 0 auto;
+    background:linear-gradient(135deg,#ffb454,#ff7a59); color:#171008;
+    display:flex;align-items:center;justify-content:center;font-weight:900;font-size:18px;
+    box-shadow:0 0 22px rgba(255,180,84,.2);
+  }
+  .brand-name{font-weight:750; letter-spacing:.2px; font-size:16px}
+  .brand-sub{font-size:11px; color:var(--dim); letter-spacing:.8px; text-transform:uppercase}
+  .stats{display:grid; grid-template-columns:1fr 1fr; gap:8px}
+  .stat{background:#0c1326; border:1px solid var(--line); border-radius:10px; padding:9px 10px}
+  .stat b{display:block; font-size:19px; line-height:1.1}
+  .stat span{font-size:10.5px; color:var(--muted); text-transform:uppercase; letter-spacing:.7px}
+  .nav{display:flex; flex-direction:column; gap:5px}
+  .nav-btn{
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+    background:transparent; color:#c9d3f5; border:1px solid transparent;
+    border-radius:9px; padding:8px 10px; font:inherit; font-size:13.5px; cursor:pointer; text-align:left;
+  }
+  .nav-btn:hover{background:#101935}
+  .nav-btn.active{background:#131e3f; border-color:var(--line2); color:#fff}
+  .pill{background:var(--accent); color:var(--accent-ink); font-weight:800; font-size:11px; border-radius:20px; padding:1px 7px; min-width:20px; text-align:center}
+  .side-tracks{display:flex; flex-direction:column; gap:14px; flex:1}
+  .side-track-head{display:flex; align-items:center; gap:7px; padding:0 6px 5px; font-size:10.5px; letter-spacing:.9px; text-transform:uppercase; color:var(--muted)}
+  .track-dot{width:7px;height:7px;border-radius:50%;flex:0 0 auto}
+  .mod-link{
+    width:100%; display:flex; align-items:center; gap:7px; background:transparent; border:1px solid transparent;
+    color:#c4cff2; border-radius:8px; padding:6px 8px; font:inherit; font-size:12.5px; cursor:pointer; text-align:left;
+  }
+  .mod-link:hover{background:#0f1834; color:#fff}
+  .mod-link.active{background:#131e3f; border-color:var(--line2); color:#fff}
+  .mod-title{flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .mod-pct{font-size:10.5px; color:var(--dim); font-family:var(--mono)}
+  .side-foot{font-size:10.5px; color:var(--dim); padding:0 6px; border-top:1px solid var(--line); padding-top:10px}
+  .main{overflow-y:auto; padding:26px 36px 80px; max-width:1040px; width:100%; margin:0 auto}
+  .crumbs{margin-bottom:10px}
+  .link{background:none; border:none; color:var(--muted); cursor:pointer; padding:0; font:inherit; font-size:13px}
+  .link:hover{color:#fff}
+  .mod-head{margin-bottom:16px}
+  .mod-meta{display:flex; align-items:center; gap:10px; margin-bottom:8px}
+  .track-pill{font-size:10.5px; letter-spacing:.7px; text-transform:uppercase; border:1px solid var(--line2); border-radius:20px; padding:2px 8px; color:var(--cyan)}
+  .mod-head h1{font-size:27px; line-height:1.15; margin:6px 0 6px; letter-spacing:-.4px}
+  .sub{color:var(--muted); margin:0; max-width:70ch}
+  .head-progress{display:flex; align-items:center; gap:10px; margin-top:12px; font-size:11.5px; color:var(--muted); font-family:var(--mono)}
+  .bar{background:#0a1022; border:1px solid var(--line); border-radius:20px; height:8px; overflow:hidden; flex:1}
+  .bar i{display:block; height:100%; background:var(--accent); border-radius:20px}
+  .bar.thin{height:4px}
+  .tabs{display:flex; gap:4px; border-bottom:1px solid var(--line); margin:6px 0 18px}
+  .tab{background:transparent; border:none; border-bottom:2px solid transparent; color:var(--muted); padding:9px 14px; font:inherit; font-size:13.5px; cursor:pointer; margin-bottom:-1px}
+  .tab:hover{color:#fff}
+  .tab.active{color:#fff; border-bottom-color:var(--accent)}
+  .card{background:linear-gradient(180deg,#0e162e 0%,#0c1328 100%); border:1px solid var(--line); border-radius:14px; padding:20px 22px}
+  .prose{max-width:none}
+  .prose h2{font-size:19px; margin:26px 0 8px; letter-spacing:-.2px}
+  .prose h2:first-child{margin-top:0}
+  .prose h3{font-size:15px; margin:20px 0 6px; color:#d8e1ff}
+  .prose p{margin:0 0 12px; color:#c8d2f1}
+  .prose ul, .prose ol{margin:0 0 14px; padding-left:22px; color:#c8d2f1}
+  .prose li{margin:4px 0}
+  .prose code, .q-prompt code, .sub code, .feedback code{background:#182444; border:1px solid #26355f; border-radius:5px; padding:1px 5px; font-family:var(--mono); font-size:.9em; color:#dbe6ff}
+  .prose pre{background:#050912; border:1px solid var(--line); border-radius:10px; padding:14px 16px; overflow-x:auto; margin:0 0 16px}
+  .prose pre code{background:none; border:none; padding:0; font-size:12.5px; line-height:1.6; color:#d6e1ff}
+  .learn-foot{margin-top:16px; display:flex; justify-content:flex-start}
+  .btn{
+    background:#111a36; color:#dfe7ff; border:1px solid var(--line2); border-radius:9px; padding:8px 13px;
+    font:inherit; font-size:13px; font-weight:600; cursor:pointer;
+  }
+  .btn:hover{background:#162247; border-color:#3a4d88}
+  .btn.primary{background:var(--accent); color:var(--accent-ink); border-color:transparent}
+  .btn.primary:hover{background:#ffc470}
+  .btn.ghost{background:transparent}
+  .btn.small{padding:5px 9px; font-size:12px}
+  .btn:disabled{opacity:.55; cursor:default}
+  .eyebrow{font-size:10.5px; letter-spacing:1px; text-transform:uppercase; color:var(--muted)}
+  .quiz-start h2{font-size:21px; margin:6px 0 8px}
+  .quiz-top{display:flex; align-items:center; justify-content:space-between; margin-bottom:8px}
+  .quiz-wrap .bar{margin-bottom:18px}
+  .q-prompt{font-size:16px; line-height:1.5; margin-bottom:12px}
+  .q-prompt p{margin:0 0 8px}
+  .q-code{background:#050912; border:1px solid var(--line); border-radius:10px; padding:13px 15px; overflow-x:auto; margin:0 0 14px}
+  .q-code code{font-family:var(--mono); font-size:12.5px; line-height:1.6; color:#d6e1ff; white-space:pre}
+  .options{display:flex; flex-direction:column; gap:8px}
+  .option{
+    display:flex; gap:10px; align-items:flex-start; text-align:left; width:100%;
+    background:#0a1227; color:#d5defa; border:1px solid var(--line); border-radius:10px; padding:10px 12px;
+    font:inherit; font-size:13.5px; cursor:pointer;
+  }
+  .option:hover{border-color:#344677; background:#0f1933}
+  .option:disabled{cursor:default}
+  .option .letter{font-family:var(--mono); font-size:11px; color:var(--muted); border:1px solid var(--line2); border-radius:5px; padding:1px 5px; margin-top:1px; flex:0 0 auto}
+  .option.selected{border-color:var(--accent); background:#1a1c2b}
+  .option.correct{border-color:#2f8f5b; background:#0c2217}
+  .option.correct .letter{border-color:#2f8f5b; color:var(--good)}
+  .option.wrong{border-color:#8f3045; background:#241018}
+  .option.wrong .letter{border-color:#8f3045; color:var(--bad)}
+  .answer-input, .answer-area{
+    width:100%; background:#050912; color:#e7edff; border:1px solid var(--line2); border-radius:10px;
+    padding:11px 13px; font:inherit; font-size:14px; outline:none;
+  }
+  .answer-area{min-height:86px; resize:vertical; font-family:var(--mono); font-size:13px}
+  .answer-input:focus, .answer-area:focus, #code-editor:focus{border-color:#4a5fa3; box-shadow:0 0 0 3px rgba(110,231,255,.08)}
+  .quiz-actions{display:flex; gap:10px; align-items:center; margin-top:14px}
+  .hint-error{color:var(--bad); font-size:12.5px; margin-top:8px}
+  .feedback{border-radius:10px; padding:12px 14px; margin-top:14px; border:1px solid}
+  .feedback.ok{background:#0a1f15; border-color:#235c3e}
+  .feedback.bad{background:#231018; border-color:#6b2737}
+  .feedback p{margin:5px 0 0; color:#c9d3ef; font-size:13.5px}
+  .fb-title{font-weight:750; font-size:13.5px}
+  .feedback.ok .fb-title{color:var(--good)}
+  .feedback.bad .fb-title{color:var(--bad)}
+  .fb-answer{border-top:1px solid rgba(255,255,255,.08); padding-top:8px !important}
+  .summary{text-align:left}
+  .score-big{font-size:44px; line-height:1; font-weight:800; letter-spacing:-2px; margin:8px 0 4px}
+  .wrong-list{margin-top:12px; border-top:1px solid var(--line); padding-top:12px}
+  .wrong-item{padding:9px 0; border-bottom:1px solid #141f3d; font-size:13.5px}
+  .wrong-item:last-child{border-bottom:none}
+  .wrong-item .wq{color:#e2e8ff; margin-bottom:4px}
+  .wrong-item .wa{color:var(--muted); font-size:12.5px}
+  .stream-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:14px; margin-top:16px}
+  .track-card{background:linear-gradient(180deg,#0e162e 0%,#0c1328 100%); border:1px solid var(--line); border-radius:14px; padding:17px 18px; position:relative; overflow:hidden}
+  .track-card::before{content:""; position:absolute; left:0; top:0; right:0; height:2px; background:var(--tc,var(--accent)); opacity:.85}
+  .track-card-top{display:flex; align-items:baseline; justify-content:space-between; gap:10px}
+  .track-card h3{margin:0; font-size:16px; letter-spacing:-.1px}
+  .track-count{font-size:11px; color:var(--dim); font-family:var(--mono)}
+  .blurb{color:var(--muted); font-size:12.5px; margin:6px 0 14px; min-height:18px}
+  .next-mod{border-top:1px solid var(--line); padding-top:12px; margin-bottom:13px}
+  .next-label{font-size:12px; color:#cfd9f8; margin-bottom:7px}
+  .next-label b{font-family:var(--mono); font-weight:600; color:var(--muted)}
+  .card-actions{display:flex; gap:8px; align-items:center}
+  .home-hero{display:flex; justify-content:space-between; align-items:flex-start; gap:18px; margin-bottom:18px}
+  .home-hero h1{font-size:31px; line-height:1.12; letter-spacing:-.7px; margin:7px 0 8px; max-width:16ch}
+  .streak-card{flex:0 0 auto; background:#0e162e; border:1px solid var(--line); border-radius:12px; padding:10px 14px; text-align:center; min-width:92px}
+  .streak-card b{display:block; font-size:24px; line-height:1.1}
+  .streak-card span{font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:.8px}
+  .review-strip{display:flex; align-items:center; justify-content:space-between; gap:14px; padding:13px 16px; margin-bottom:16px; border-color:#343a5f}
+  .review-strip .rs-text{font-size:13px; color:#d6dfff}
+  .review-strip .rs-sub{font-size:11.5px; color:var(--muted); margin-top:2px}
+  .how{margin-top:22px; border:1px dashed var(--line2); border-radius:12px; padding:14px 16px; color:var(--muted); font-size:12.5px}
+  .how b{color:#dfe7ff}
+  .empty{padding:28px 22px; text-align:center; color:var(--muted)}
+  .empty h2{color:#e8ecff; margin:0 0 6px; font-size:20px}
+  .chips{display:flex; flex-wrap:wrap; gap:7px; margin-bottom:14px}
+  .chip{background:#0a1227; border:1px solid var(--line); color:#c7d2f3; border-radius:20px; padding:5px 10px; font:inherit; font-size:12px; cursor:pointer}
+  .chip:hover{border-color:#344677}
+  .chip.active{background:#172241; border-color:#44599b; color:#fff}
+  .chip.done{border-color:#2b6b4a}
+  .chip.done::after{content:" ✓"; color:var(--good)}
+  .ch-head{display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:8px}
+  .ch-head h2{margin:0; font-size:18px; letter-spacing:-.2px}
+  .kind{font-size:10px; letter-spacing:.8px; text-transform:uppercase; border:1px solid var(--line2); border-radius:20px; padding:2px 8px; color:var(--muted); flex:0 0 auto; margin-top:3px}
+  .kind.fill{color:var(--cyan); border-color:#265874}
+  .kind.fix{color:#ffb454; border-color:#6b5129}
+  .kind.write{color:#4ade80; border-color:#2b6b4a}
+  .code-card{margin-top:4px}
+  .ch-prompt{font-size:13.5px; color:#cbd5f3; margin-bottom:12px}
+  .ch-prompt p{margin:0 0 8px}
+  #code-editor{
+    width:100%; min-height:310px; resize:vertical; background:#050912; color:#dbe5ff;
+    border:1px solid var(--line2); border-radius:10px; padding:14px 15px; outline:none;
+    font-family:var(--mono); font-size:13px; line-height:1.55; tab-size:4; white-space:pre; overflow:auto;
+  }
+  .code-actions{display:flex; align-items:center; gap:9px; margin-top:11px; flex-wrap:wrap}
+  .hint-btn{background:none; border:none; color:var(--muted); cursor:pointer; font:inherit; font-size:12.5px; padding:0}
+  .hint-btn:hover{color:#fff}
+  .hints{background:#0a1226; border:1px solid var(--line); border-radius:10px; padding:10px 14px; margin:10px 0 0; font-size:12.5px; color:#c4d0f0}
+  .hints ul{margin:0; padding-left:18px}
+  .hints li{margin:4px 0}
+  .run-status{display:flex; align-items:center; justify-content:space-between; gap:10px; font-size:12.5px; font-weight:650; border-radius:8px; padding:8px 11px; margin-top:13px}
+  .run-status.ok{background:#0a1f15; border:1px solid #235c3e; color:var(--good)}
+  .run-status.bad{background:#231018; border:1px solid #6b2737; color:var(--bad)}
+  .run-status.running{background:#0c1730; border:1px solid var(--line2); color:var(--cyan)}
+  .run-status .muted{font-weight:400; font-family:var(--mono); font-size:11px}
+  .out{background:#050912; border:1px solid var(--line); border-radius:9px; padding:11px 13px; margin:8px 0 0; font-family:var(--mono); font-size:12px; line-height:1.5; color:#cfdaf7; white-space:pre-wrap; max-height:260px; overflow:auto}
+  .out.err{color:#ffb7c3; border-color:#5b2533}
+  .pass-note{display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; background:#0a1f15; border:1px solid #235c3e; color:#bdf5d5; border-radius:10px; padding:10px 13px; margin-top:12px; font-size:13px}
+  .fatal{background:#2a0f16; border:1px solid #7a2e40; color:#ffd6de; padding:16px; border-radius:10px; margin:20px}
+  .pill.zero{background:#1a2445; color:var(--dim)}
+  .side-tools{display:flex; flex-wrap:wrap; gap:6px; padding:0 4px}
+  .side-flash{font-size:11px; color:var(--cyan); padding:0 6px; min-height:15px}
+  .mod-tag{font-size:9.5px; letter-spacing:.6px; text-transform:uppercase; color:#c4b5fd; border:1px solid #4c3d7a; border-radius:10px; padding:0 5px}
+  #toast{position:fixed; right:20px; bottom:20px; z-index:20; max-width:380px; display:none}
+  #toast.show{display:block}
+  #save-banner{position:fixed; top:0; left:0; right:0; z-index:30; display:none; padding:9px 16px; text-align:center; font-size:13px; background:#4a1d28; color:#ffe1e6; border-bottom:1px solid #8a3346}
+  #save-banner.show{display:block}
+  .toast-card{background:#141d3d; border:1px solid #4c3d7a; border-radius:12px; padding:12px 14px; box-shadow:0 10px 30px rgba(0,0,0,.45); display:flex; gap:12px; align-items:center}
+  .toast-card .tt{flex:1; font-size:13px; color:#dfe7ff}
+  .toast-card .tt small{display:block; color:var(--muted); font-size:11.5px; margin-top:2px}
+  .x-btn{background:none; border:none; color:var(--muted); cursor:pointer; font-size:16px; padding:2px 4px; line-height:1}
+  .x-btn:hover{color:#fff}
+  .modal-back{position:fixed; inset:0; background:rgba(3,6,14,.6); z-index:30; display:flex; align-items:center; justify-content:center; padding:16px}
+  .modal{background:#0e162e; border:1px solid var(--line2); border-radius:14px; padding:18px 20px; width:min(520px,100%)}
+  .modal h3{margin:0 0 4px; font-size:17px}
+  .modal .answer-area{margin-top:10px; font-family:inherit; font-size:13.5px}
+  .inbox-list{display:flex; flex-direction:column; gap:10px}
+  .inbox-item{display:flex; justify-content:space-between; align-items:center; gap:14px}
+  .inbox-item h3{margin:4px 0 3px; font-size:16px}
+  .inbox-item .meta{font-size:11.5px; color:var(--dim); font-family:var(--mono)}
+  .status{font-size:10px; letter-spacing:.7px; text-transform:uppercase; border-radius:20px; padding:1px 7px; border:1px solid var(--line2); color:var(--muted)}
+  .status.new{color:#c4b5fd; border-color:#4c3d7a}
+  .status.finished{color:var(--good); border-color:#2b6b4a}
+  .wrap-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin:12px 0 18px}
+  .wrap-stat{background:#0a1227; border:1px solid var(--line); border-radius:10px; padding:10px 12px}
+  .wrap-stat b{display:block; font-size:20px}
+  .wrap-stat span{font-size:10.5px; color:var(--muted); text-transform:uppercase; letter-spacing:.7px}
+  .wrap-section{border-top:1px solid var(--line); padding-top:14px; margin-top:14px}
+  .wrap-section h3{margin:0 0 6px; font-size:14.5px}
+  .btn.on{border-color:var(--accent); color:var(--accent)}
+  .saved{color:var(--good); font-size:12.5px}
+  .crumbs .sep{color:var(--dim); margin:0 7px; font-size:12px}
+  .crumbs .here{color:#dfe7ff; font-size:13px}
+  .part-list{display:flex; flex-direction:column; gap:10px; margin-top:16px}
+  .part-card{display:flex; align-items:center; gap:14px; padding:14px 16px}
+  .pc-num{width:30px; height:30px; border-radius:50%; border:1px solid var(--line2); display:flex; align-items:center; justify-content:center; font-family:var(--mono); font-size:12.5px; color:var(--muted); flex:0 0 auto}
+  .part-card.open .pc-num{border-color:var(--accent); color:var(--accent)}
+  .part-card.complete .pc-num{border-color:#2b6b4a; color:var(--good)}
+  .part-card.locked{opacity:.62}
+  .part-card.synth{border-color:#4c3d7a}
+  .pc-body{flex:1; min-width:0}
+  .pc-body h3{margin:2px 0 1px; font-size:15px; letter-spacing:-.1px}
+  .pc-meta{font-size:12px; color:var(--muted); margin-top:4px}
+  .connects{display:flex; flex-wrap:wrap; gap:6px; margin-top:7px}
+  .connect-chip{font-size:11px; color:#c4b5fd; border:1px solid #4c3d7a; border-radius:20px; padding:1px 8px}
+  .legacy-note{font-size:12.5px; color:var(--muted); border:1px dashed var(--line2); border-radius:10px; padding:9px 12px; margin:12px 0 0}
+  .mod-progress{display:flex; align-items:center; gap:10px; margin-top:12px; font-size:12px; color:var(--muted)}
+  .mod-progress .bar{max-width:260px}
+  .goals{margin:6px 0 0; padding-left:20px; color:#c8d2f1}
+  .goals li{margin:5px 0}
+  .parts-mini{font-size:11.5px; color:var(--muted); margin-top:7px; font-family:var(--mono)}
+  .score-rows{display:flex; flex-direction:column; margin-top:6px}
+  .score-row{display:flex; justify-content:space-between; gap:12px; padding:8px 0; border-bottom:1px solid #141f3d; font-size:13px}
+  .score-row:last-child{border-bottom:none}
+  .score-row .r{font-family:var(--mono); font-size:12px; color:var(--muted); white-space:nowrap}
+  @media (max-width: 820px){
+    #app{display:block; height:auto}
+    .sidebar{border-right:none; border-bottom:1px solid var(--line); overflow:visible; gap:10px; padding:13px 14px}
+    .side-tracks{display:none}
+    .side-foot{display:none}
+    .stats{display:none}
+    .nav{flex-direction:row; flex-wrap:wrap}
+    .main{overflow:visible; padding:20px 16px 60px}
+    .home-hero h1{font-size:26px}
+    .mod-head h1{font-size:23px}
+    .review-strip{flex-direction:column; align-items:flex-start}
+    #toast{left:12px; right:12px; bottom:12px; max-width:none}
+    .inbox-item{flex-direction:column; align-items:flex-start}
+    .part-card{flex-wrap:wrap}
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast"></div>
+<div id="save-banner" role="alert"></div>
+<div id="modal"></div>
+<script>
+/* ---------- tiny helpers ---------- */
+function esc(s){
+  return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+function escAttr(s){ return esc(s).replace(/"/g,"&quot;"); }
+function inline(s){
+  const code = [];      // set code spans aside first, so nothing inside them is styled
+  return esc(s)
+    .replace(/`([^`]+)`/g, (_, c) => `\u0000${code.push(c) - 1}\u0000`)
+    .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+    // *italic* only around whole words, so 2 * 3 and *args stay as typed
+    .replace(/(^|[\s(>])\*([^\s*](?:[^*]*[^\s*])?)\*(?=$|[\s.,;:!?)<])/g, "$1<em>$2</em>")
+    .replace(/\u0000(\d+)\u0000/g, (_, n) => `<code>${code[n]}</code>`);
+}
+function md(src){
+  const lines = String(src || "").replace(/\r/g,"").split("\n");
+  let out = "", i = 0, para = [], list = null;
+  const flushPara = () => { if(para.length){ out += `<p>${inline(para.join(" "))}</p>`; para = []; } };
+  const closeList = () => { if(list){ out += `</${list}>`; list = null; } };
+  while(i < lines.length){
+    const line = lines[i];
+    if(line.trim().startsWith("```")){
+      flushPara(); closeList();
+      const code = []; i++;
+      while(i < lines.length && !lines[i].trim().startsWith("```")){ code.push(lines[i]); i++; }
+      i++; out += `<pre><code>${esc(code.join("\n"))}</code></pre>`; continue;
+    }
+    const h = line.match(/^(#{1,3})\s+(.*)$/);
+    if(h){
+      flushPara(); closeList();
+      const tag = h[1].length <= 2 ? "h2" : "h3";
+      out += `<${tag}>${inline(h[2])}</${tag}>`; i++; continue;
+    }
+    if(/^\s*[-*]\s+/.test(line)){
+      flushPara();
+      if(list !== "ul"){ closeList(); out += "<ul>"; list = "ul"; }
+      out += `<li>${inline(line.replace(/^\s*[-*]\s+/,""))}</li>`; i++; continue;
+    }
+    if(/^\s*\d+\.\s+/.test(line)){
+      flushPara();
+      if(list !== "ol"){ closeList(); out += "<ol>"; list = "ol"; }
+      out += `<li>${inline(line.replace(/^\s*\d+\.\s+/,""))}</li>`; i++; continue;
+    }
+    if(!line.trim()){ flushPara(); closeList(); i++; continue; }
+    para.push(line.trim()); i++;
+  }
+  flushPara(); closeList();
+  return out;
+}
+function todayStr(){
+  const d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+}
+function addDays(ds, n){
+  const [y,m,d] = ds.split("-").map(Number);
+  const dt = new Date(y, m-1, d); dt.setDate(dt.getDate()+n);
+  return dt.getFullYear() + "-" + String(dt.getMonth()+1).padStart(2,"0") + "-" + String(dt.getDate()).padStart(2,"0");
+}
+function shuffle(a){
+  const arr = a.slice();
+  for(let i=arr.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); [arr[i],arr[j]] = [arr[j],arr[i]]; }
+  return arr;
+}
+
+/* ---------- state ---------- */
+let S = {
+  content: { tracks: [], modules: [] },
+  state: null,
+  view: "home",      // home | inbox | module | review | fumble
+  moduleId: null,
+  partId: null,      // parts modules: null = overview | INTRO | part id | SYNTH
+  tab: "learn",      // learn | quiz | code | finish
+  quiz: null,
+  challengeId: null,
+  hintOpen: {},
+  run: null,
+  explainDraft: {},   // lessonId -> unsaved explain-back text
+  flash: "",
+  startedLogged: {},  // lessonId -> true once lesson_started was logged this page session
+};
+const LETTERS = "ABCDEF";
+
+function normalizeState(raw){
+  const s = (raw && typeof raw === "object") ? raw : {};
+  return Object.assign({}, s, {   // keep unknown keys so nothing in state.json is dropped
+    modules: s.modules || {},
+    srs: s.srs || {},
+    fumbles: s.fumbles || {},
+    streak: s.streak || { count: 0, lastDay: null },
+    seenInbox: s.seenInbox || {},
+  });
+}
+
+/* ---------- events (server appends to events.ndjson) ---------- */
+function postJson(url, body){
+  return fetch(url, { method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body) })
+    .then(r => r.json());
+}
+function logEvent(type, fields){
+  eventQueue.push(Object.assign({ type }, fields || {}));
+  sendEvents();
+}
+/* Sent one at a time, in order. If the server is unreachable they wait here and are retried. */
+const eventQueue = [];
+let eventsBusy = false, eventsFailed = false;
+async function sendEvents(){
+  if(eventsBusy) return;
+  eventsBusy = true; eventsFailed = false;
+  while(eventQueue.length){
+    try{ await postJson("/api/event", eventQueue[0]); eventQueue.shift(); }
+    catch(e){ eventsFailed = true; setTimeout(sendEvents, 3000); break; }
+  }
+  eventsBusy = false;
+  renderSaveBanner();
+}
+function noteLessonStart(mid){
+  if(S.startedLogged[mid]) return;
+  S.startedLogged[mid] = true;
+  const p = ensureModule(mid);
+  if(!p.startedAt) p.startedAt = new Date().toISOString();
+  markSeen(mid);
+  logEvent("lesson_started", { lesson_id: mid });
+}
+function flash(msg){
+  S.flash = msg; renderChrome();
+  clearTimeout(flash.t);
+  flash.t = setTimeout(() => { S.flash = ""; renderChrome(); }, 2200);
+}
+/* One save at a time. A failed save is retried and shown; if another tab saved first (409), we stop saving
+   rather than overwrite its progress, and ask for a reload. */
+const save = { timer: null, busy: false, dirty: false, failed: false, conflict: false, rev: null };
+function saveState(immediate){
+  save.dirty = true;
+  clearTimeout(save.timer);
+  if(immediate) flushState(); else save.timer = setTimeout(flushState, 250);
+}
+async function flushState(){
+  if(save.busy || save.conflict || !save.dirty) return;
+  save.busy = true; save.dirty = false; save.failed = false;
+  try{
+    const headers = {"Content-Type": "application/json"};
+    if(save.rev) headers["If-Match"] = save.rev;
+    const r = await fetch("/api/state", { method: "POST", headers, body: JSON.stringify(S.state) });
+    if(r.status === 409) save.conflict = true;
+    else if(!r.ok) throw new Error("HTTP " + r.status);
+    else save.rev = (await r.json()).rev;
+  } catch(e){
+    save.dirty = save.failed = true;
+    clearTimeout(save.timer);
+    save.timer = setTimeout(flushState, 3000);
+  }
+  save.busy = false;
+  renderSaveBanner();
+  if(save.dirty && !save.failed) flushState();
+}
+/* Coming back to a tab with nothing unsaved: pick up what another tab did meanwhile. */
+async function refreshState(){
+  if(save.dirty || save.busy || save.conflict || !S.state) return;
+  try{
+    const r = await fetch("/api/state", { cache: "no-store" });
+    const rev = r.headers.get("ETag"), state = await r.json();
+    if(!r.ok || rev === save.rev || save.dirty || save.busy) return;
+    save.rev = rev;
+    S.state = normalizeState(state);
+    migrateAll();
+    if(S.view === "home" || S.view === "inbox") render(); else renderChrome();
+  } catch(e){}
+}
+function renderSaveBanner(){
+  const el = document.getElementById("save-banner");
+  el.innerHTML = save.conflict
+    ? `Your progress changed in another tab, so this one stopped saving. <button class="btn small" onclick="location.reload()">Reload</button>`
+    : (save.failed || eventsFailed) ? "Not saved: can't reach the app's server. Keep this tab open; retrying…" : "";
+  el.className = el.innerHTML ? "show" : "";
+}
+window.addEventListener("beforeunload", e => { if(!save.conflict && (save.failed || eventsFailed)) e.preventDefault(); });
+function markActivity(){
+  const t = todayStr(), st = S.state.streak;
+  if(st.lastDay === t) return;
+  st.count = (st.lastDay === addDays(t, -1)) ? ((st.count || 0) + 1) : 1;
+  st.lastDay = t;
+}
+function ensureModule(id){
+  const m = moduleById(id);
+  if(!S.state.modules[id]){
+    S.state.modules[id] = isParts(m) ? { parts: {}, synthesis: {} } : { briefRead: false, quizBest: 0, challenges: {} };
+  } else if(isParts(m)){
+    migrateModule(m);
+  }
+  return S.state.modules[id];
+}
+function ensureChallenge(us, cid){
+  if(!us.challenges) us.challenges = {};
+  if(!us.challenges[cid]) us.challenges[cid] = { passed: false, attempts: 0, code: null };
+  return us.challenges[cid];
+}
+function moduleById(id){ return (S.content.modules || []).find(m => m.id === id); }
+function trackById(id){
+  return (S.content.tracks || []).find(t => t.id === id) || { id, name: id, color: "#9aa7d0", blurb: "" };
+}
+function tracksWithModules(){
+  const out = [], seen = new Set();
+  for(const t of (S.content.tracks || [])){
+    const mods = modulesOf(t.id);
+    if(mods.length){ out.push(Object.assign({}, t, {modules: mods})); seen.add(t.id); }
+  }
+  for(const m of (S.content.modules || [])){
+    if(!seen.has(m.track)){
+      const t = trackById(m.track);
+      out.push(Object.assign({}, t, {modules: modulesOf(m.track)})); seen.add(m.track);
+    }
+  }
+  return out;
+}
+function modulesOf(tid){
+  return (S.content.modules || []).filter(m => m.track === tid).sort((a,b) => (a.order||0) - (b.order||0));
+}
+
+/* ---------- parts modules: units, state, progress ----------
+   A unit is anything with its own quiz + challenges + state:
+   flat module -> state.modules[id]; part -> .parts[pid]; synthesis -> .synthesis */
+const INTRO = "__intro", SYNTH = "__synthesis";
+const FLAT_KEYS = ["briefRead","quizBest","quizLast","quizTotal","quizAt","challenges","explain","explainedAt","finishedAt","feedback","feel"];
+function isParts(m){ return !!(m && Array.isArray(m.parts)); }
+function numOr(v, d){ return (typeof v === "number" && isFinite(v)) ? v : d; }
+function needFor(n, pm){ return n ? Math.ceil(n * pm - 1e-9) : 0; }
+function jsArg(v){ return v == null ? "null" : `'${v}'`; }
+function orderedParts(m){
+  return (m.parts || []).map((p, i) => [p, i]).filter(x => x[0] && typeof x[0] === "object")
+    .sort((a, b) => (numOr(a[0].order, a[1]) - numOr(b[0].order, b[1])) || (a[1] - b[1])).map(x => x[0]);
+}
+function unitOf(m, partId){
+  if(!m) return null;
+  if(!isParts(m)) return { kind: "flat", m, partId: null, id: m.id, title: m.title, brief: m.brief || "",
+    quiz: m.quiz || [], challenges: m.challenges || [], passMark: numOr(m.passMark, 0.7), needBrief: true };
+  if(partId === SYNTH){
+    const s = m.synthesis || {};
+    return { kind: "synthesis", m, partId: SYNTH, id: SYNTH, title: s.title || `${m.title} — Synthesis`,
+      subtitle: s.subtitle || "", brief: s.brief || "", quiz: s.quiz || [], challenges: s.challenges || [],
+      passMark: numOr(s.passMark, 0.8), needBrief: false, minutes: numOr(s.minutes, 20),
+      explain_prompt: s.explain_prompt || m.explain_prompt || "" };
+  }
+  const parts = orderedParts(m), p = parts.find(x => x.id === partId);
+  if(!p) return null;
+  return { kind: "part", m, partId: p.id, id: p.id, index: parts.indexOf(p) + 1, title: p.title || p.id,
+    subtitle: p.subtitle || "", brief: p.brief || "", quiz: p.quiz || [], challenges: p.challenges || [],
+    passMark: numOr(p.passMark, 0.8), needBrief: true, minutes: numOr(p.minutes, 10),
+    connects: Array.isArray(p.connects) ? p.connects : [] };
+}
+function curUnit(){
+  const m = moduleById(S.moduleId);
+  if(!m) return null;
+  return isParts(m) ? (S.partId && S.partId !== INTRO ? unitOf(m, S.partId) : null) : unitOf(m, null);
+}
+function unitState(u, create){
+  if(!u) return {};
+  if(u.kind === "flat") return create ? ensureModule(u.m.id) : (S.state.modules[u.m.id] || {});
+  const ms = create ? ensureModule(u.m.id) : (S.state.modules[u.m.id] || {});
+  if(!create && !(ms.parts || ms.synthesis)) return {};   // flat-era fields are not part progress
+  if(u.kind === "synthesis"){
+    if(create && !ms.synthesis) ms.synthesis = {};
+    return ms.synthesis || {};
+  }
+  if(create){ ms.parts = ms.parts || {}; ms.parts[u.id] = ms.parts[u.id] || {}; return ms.parts[u.id]; }
+  return (ms.parts || {})[u.id] || {};
+}
+function unitProgress(u, us){
+  us = us || {};
+  const qn = u.quiz.length, need = needFor(qn, u.passMark), best = us.quizBest || 0;
+  const chState = us.challenges || {};
+  const passedCh = u.challenges.filter(c => (chState[c.id] || {}).passed).length;
+  const quizOk = !qn || best >= need;
+  const rules = (!u.needBrief || !!us.briefRead) && quizOk && passedCh === u.challenges.length;
+  return { qn, need, best, last: us.quizLast, passedCh, chCount: u.challenges.length, briefRead: !!us.briefRead,
+           quizOk, completedAt: us.completedAt || null, complete: rules || !!us.completedAt };
+}
+/* Locking: intro (if any) gates Part 1; Part N needs Part N-1; synthesis needs every part.
+   Part state for ids no longer in the content is kept in state.json but never counted. */
+function partsProgress(m){
+  const ms = S.state.modules[m.id] || {};
+  const hasIntro = !!(m.intro && typeof m.intro === "object"), introRead = !!ms.introRead;
+  let prev = introRead || !hasIntro;
+  const parts = orderedParts(m).map(p => {
+    const u = unitOf(m, p.id), pr = unitProgress(u, unitState(u));
+    pr.unlocked = prev; prev = pr.complete; pr.u = u;
+    return pr;
+  });
+  const allDone = parts.every(x => x.complete);
+  const su = unitOf(m, SYNTH), synth = unitProgress(su, unitState(su));
+  synth.unlocked = allDone; synth.u = su;
+  const partsDone = parts.filter(x => x.complete).length;
+  const pct = Math.round((partsDone + (synth.complete ? 1 : 0)) / (parts.length + 1) * 100);
+  const level = pct >= 100 ? 4 : pct >= 67 ? 3 : pct >= 34 ? 2 : pct > 0 ? 1 : 0;
+  return { hasIntro, introRead, parts, synth, partsDone, partsTotal: parts.length, pct, level,
+           complete: allDone && synth.complete, legacy: ms.legacy || null };
+}
+function unitUnlocked(m, partId){
+  if(partId === INTRO) return true;
+  const pp = partsProgress(m);
+  if(partId === SYNTH) return pp.synth.unlocked;
+  const x = pp.parts.find(p => p.u.id === partId);
+  return !!(x && x.unlocked);
+}
+function moduleFinished(m){
+  return isParts(m) ? partsProgress(m).complete : !!(S.state.modules[m.id] || {}).finishedAt;
+}
+/* Legacy migration: a module that became a parts module keeps its flat-era progress.
+   Old fields are copied into .legacy (never deleted); parts/synthesis start empty. */
+function migrateModule(m){
+  const p = S.state.modules[m.id];
+  if(!p || p.parts || p.synthesis) return false;
+  const old = {};
+  for(const k of FLAT_KEYS) if(k in p) old[k] = JSON.parse(JSON.stringify(p[k]));
+  if(Object.keys(old).length && !p.legacy){
+    if(p.startedAt) old.startedAt = p.startedAt;
+    old.copiedAt = new Date().toISOString();
+    p.legacy = old;
+  }
+  p.parts = {}; p.synthesis = {};
+  return true;
+}
+function migrateAll(){
+  let changed = false;
+  for(const m of (S.content.modules || [])) if(isParts(m) && migrateModule(m)) changed = true;
+  if(changed) saveState(true);
+}
+/* Marks a part/synthesis complete the first time its rules are met; logs the matching events. */
+function checkCompletion(u){
+  if(!u || u.kind === "flat") return false;
+  const us = unitState(u, true);
+  if(us.completedAt || !unitProgress(u, us).complete) return false;
+  const now = new Date().toISOString();
+  us.completedAt = now;
+  const m = u.m;
+  if(u.kind === "part"){
+    logEvent("part_finished", { lesson_id: m.id, part_id: u.id });
+    const pp = partsProgress(m), next = pp.parts.find(x => !x.complete);
+    flash(next ? `Part ${u.index} complete · Part ${next.u.index} unlocked` : "All parts complete · Synthesis unlocked");
+  } else {
+    logEvent("synthesis_finished", { lesson_id: m.id });
+    ensureModule(m.id).finishedAt = now;   // any flat-era value is preserved in .legacy
+    logEvent("lesson_finished", { lesson_id: m.id });
+    flash("Synthesis passed · module complete");
+  }
+  saveState(true);
+  return true;
+}
+function evPart(partId){ return partId ? { part_id: partId === SYNTH ? null : partId } : {}; }
+
+/* ---------- inbox (lessons pushed by the tutor) ---------- */
+function inboxModules(){ return (S.content.modules || []).filter(m => m.inbox); }
+function inboxKey(m){ return (m.source && m.source.created_at) || "seen"; }
+function unseenInbox(){ return inboxModules().filter(m => S.state.seenInbox[m.id] !== inboxKey(m)); }
+function pendingInbox(){ return inboxModules().filter(m => !moduleFinished(m)); }
+function inboxStatus(m){
+  const p = S.state.modules[m.id];
+  if(!isParts(m)) return !p ? "new" : p.finishedAt ? "finished" : "started";
+  if(moduleFinished(m)) return "finished";
+  const touched = p && (p.introRead || Object.values(p.parts || {}).some(v => v && Object.keys(v).length)
+    || Object.keys(p.synthesis || {}).length);
+  return touched ? "started" : "new";
+}
+function markSeen(mid){
+  const m = moduleById(mid);
+  if(!m || !m.inbox || S.state.seenInbox[mid] === inboxKey(m)) return;
+  S.state.seenInbox[mid] = inboxKey(m); saveState();
+}
+function quizActive(){ return !!(S.quiz && !S.quiz.done); }
+
+function stats(m){
+  if(isParts(m)){
+    const pp = partsProgress(m);
+    return { pct: pp.pct, level: pp.level, complete: pp.complete, parts: pp };
+  }
+  const p = S.state.modules[m.id] || {};
+  const qn = (m.quiz || []).length;
+  const quizPass = needFor(qn, numOr(m.passMark, 0.7));
+  const quizBest = p.quizBest || 0;
+  const chs = m.challenges || [];
+  const passed = chs.filter(c => p.challenges && p.challenges[c.id] && p.challenges[c.id].passed).length;
+  const steps = 1 + (qn ? 1 : 0) + chs.length;
+  const done = (p.briefRead ? 1 : 0) + ((qn && quizBest >= quizPass) ? 1 : 0) + passed;
+  const pct = steps ? Math.round(done / steps * 100) : 0;
+  const level = pct >= 100 ? 4 : pct >= 67 ? 3 : pct >= 34 ? 2 : pct > 0 ? 1 : 0;
+  return { pct, level, quizBest, quizPass, quizCount: qn, passedCh: passed, chCount: chs.length, briefRead: !!p.briefRead, complete: pct >= 100 };
+}
+
+/* ---------- questions / SRS ---------- */
+function allQuestions(){
+  const out = [];
+  for(const m of (S.content.modules || [])){
+    if(m.role === "diagnostic") continue;   // placement checks never enter review
+    const units = isParts(m)
+      ? orderedParts(m).map(p => unitOf(m, p.id)).concat([unitOf(m, SYNTH)])
+      : [unitOf(m, null)];
+    for(const u of units){
+      const partTitle = u.kind === "part" ? `Part ${u.index} — ${u.title}` : u.kind === "synthesis" ? "Synthesis" : "";
+      for(const q of u.quiz) out.push(Object.assign({}, q, {
+        moduleId: m.id, moduleTitle: m.title, partId: u.kind === "flat" ? null : u.partId, partTitle }));
+    }
+  }
+  return out;
+}
+function dueQuestions(){
+  const today = todayStr();
+  return allQuestions().filter(q => {
+    const s = S.state.srs[q.id];
+    return s && s.due && s.due <= today;
+  });
+}
+function fumbleQuestions(){
+  const qs = allQuestions(), ids = Object.keys(S.state.fumbles || {});
+  return ids.map(id => qs.find(q => q.id === id)).filter(Boolean);
+}
+function dueCount(){ return Math.min(dueQuestions().length, REVIEW_CAP); }   // never show a scary pile
+function fumbleCount(){ return fumbleQuestions().length; }   // ids no longer in any lesson are skipped
+const REVIEW_CAP = 8;   // separate reviews per session; the rest wait (lessons fold due concepts in, too)
+const SRS_LADDER = [1, 3, 7, 14, 30];   // days; a miss resets to 1
+function gradeCard(qid, correct){
+  const s = S.state.srs[qid] || { reps: 0, interval: 0, ease: 2.5, lapses: 0, due: null };
+  if(correct){
+    s.reps = (s.reps || 0) + 1;
+    s.interval = SRS_LADDER[Math.min(s.reps, SRS_LADDER.length) - 1];
+  } else {
+    s.reps = 0; s.interval = 1;
+    s.lapses = (s.lapses || 0) + 1;
+    s.ease = Math.max(1.6, (s.ease || 2.5) - 0.2);
+  }
+  s.due = addDays(todayStr(), s.interval);
+  s.last = todayStr();
+  S.state.srs[qid] = s;
+}
+function normAns(s){
+  return String(s || "").toLowerCase().trim()
+    .replace(/\s+/g, " ")
+    .replace(/^[\"'`]+|[\"'`]+$/g, "")
+    .replace(/[.?!]+$/g, "");
+}
+function checkAnswer(q, given){
+  const g = normAns(given);
+  if(!g) return false;
+  const acc = (q.accept || []).map(normAns);
+  return acc.includes(g);
+}
+
+/* ---------- navigation ---------- */
+function goHome(){
+  S.view = "home"; S.quiz = null; S.moduleId = null; S.partId = null; S.challengeId = null; S.run = null;
+  render(true);
+}
+function goInbox(){
+  S.view = "inbox"; S.quiz = null; S.moduleId = null; S.partId = null; S.challengeId = null; S.run = null;
+  render(true);
+}
+function startInbox(mid){ markSeen(mid); openModule(mid, "learn"); }
+function openModule(mid, tab){
+  const mod = moduleById(mid);
+  if(!mod) return;
+  noteLessonStart(mid);
+  S.view = "module"; S.moduleId = mid; S.partId = null; S.quiz = null; S.run = null;
+  if(isParts(mod)){
+    S.tab = "learn";
+    if(mod.intro && !(S.state.modules[mid] || {}).introRead) S.partId = INTRO;   // first visit opens the intro
+    render(true);
+    return;
+  }
+  S.tab = tab || "learn";
+  if(S.tab === "code"){
+    const m = moduleById(mid), p = S.state.modules[mid] || {}, chs = m.challenges || [];
+    const active = chs.find(c => !(p.challenges && p.challenges[c.id] && p.challenges[c.id].passed)) || chs[0];
+    S.challengeId = active ? active.id : null;
+  }
+  render(true);
+}
+function setTab(tab){
+  S.tab = tab;
+  const u = curUnit();
+  if(tab === "code" && u) pickChallenge(u);
+  render(true);
+}
+function pickChallenge(u){
+  const us = unitState(u), chs = u.challenges;
+  if(S.challengeId && chs.find(c => c.id === S.challengeId)) return;
+  const active = chs.find(c => !((us.challenges || {})[c.id] || {}).passed) || chs[0];
+  S.challengeId = active ? active.id : null;
+}
+function defaultTab(u){ return u.brief ? "learn" : u.quiz.length ? "quiz" : "code"; }
+function openPart(mid, partId, tab){
+  const m = moduleById(mid);
+  if(!m || !isParts(m)) return;
+  S.view = "module"; S.moduleId = mid; S.quiz = null; S.run = null; S.challengeId = null;
+  if(partId === INTRO){ S.partId = INTRO; S.tab = "learn"; render(true); return; }
+  const u = unitOf(m, partId);
+  if(!u) return;
+  if(!unitUnlocked(m, partId)){
+    flash(partId === SYNTH ? "Synthesis unlocks when every part is complete" : "Locked: complete the previous step first");
+    return;
+  }
+  noteLessonStart(mid);
+  const key = mid + "/" + u.id;
+  if(u.kind === "part" && !S.startedLogged[key]){
+    S.startedLogged[key] = true;
+    unitState(u, true);
+    logEvent("part_started", { lesson_id: mid, part_id: u.id });
+    saveState();
+  }
+  S.partId = partId;
+  S.tab = tab || defaultTab(u);
+  if(S.tab === "code") pickChallenge(u);
+  render(true);
+}
+function backToModule(){
+  S.partId = null; S.quiz = null; S.run = null; S.tab = "learn"; render(true);
+}
+function finishIntro(mid){
+  const m = moduleById(mid);
+  if(!m) return;
+  const ms = ensureModule(mid);
+  if(!ms.introRead){ ms.introRead = true; logEvent("intro_read", { lesson_id: mid }); }
+  markActivity(); saveState(true);
+  const first = orderedParts(m)[0];
+  if(first) openPart(mid, first.id); else backToModule();
+}
+function continueModule(mid){
+  const m = moduleById(mid);
+  if(!m) return;
+  if(!isParts(m)){ startModuleQuiz(mid); return; }
+  const pp = partsProgress(m);
+  if(pp.hasIntro && !pp.introRead){ openModule(mid); return; }
+  const next = pp.parts.find(x => x.unlocked && !x.complete);
+  if(next){ openPart(mid, next.u.id); return; }
+  if(pp.synth.unlocked && !pp.synth.complete){ openPart(mid, SYNTH); return; }
+  openModule(mid);
+}
+function markBriefRead(){
+  const u = curUnit();
+  if(!u) return;
+  if(u.kind === "synthesis"){
+    S.tab = u.quiz.length ? "quiz" : "code";
+    if(S.tab === "code") pickChallenge(u);
+    render(true);
+    return;
+  }
+  const us = unitState(u, true);
+  if(!us.briefRead) logEvent("brief_read", Object.assign({ lesson_id: u.m.id }, u.kind === "part" ? { part_id: u.id } : {}));
+  us.briefRead = true; markActivity(); saveState();
+  checkCompletion(u);
+  S.tab = "quiz"; render(true);
+}
+function startModuleQuiz(mid){
+  const m = moduleById(mid); if(!m) return;
+  if(isParts(m)){ continueModule(mid); return; }
+  startUnitQuiz(mid, null);
+}
+function startUnitQuiz(mid, partId){
+  const m = moduleById(mid), u = unitOf(m, partId);
+  if(!u) return;
+  noteLessonStart(mid);
+  const pid = u.kind === "flat" ? null : u.partId;
+  const partTitle = u.kind === "part" ? `Part ${u.index} — ${u.title}` : u.kind === "synthesis" ? "Synthesis" : "";
+  S.view = "module"; S.moduleId = mid; S.partId = pid; S.tab = "quiz"; S.run = null;
+  S.quiz = {
+    mode: "module", moduleId: mid, partId: pid,
+    questions: u.quiz.map(q => Object.assign({}, q, { moduleId: mid, moduleTitle: m.title, partId: pid, partTitle })),
+    i: 0, answers: [], submitted: false, selected: null, done: false, error: null,
+  };
+  render(true);
+}
+function startReview(){
+  const qs = dueQuestions().sort((a,b) => String(S.state.srs[a.id].due).localeCompare(String(S.state.srs[b.id].due)))
+    .slice(0, REVIEW_CAP);
+  S.view = "review"; S.moduleId = null; S.run = null;
+  S.quiz = qs.length ? {
+    mode: "review", questions: shuffle(qs), i: 0, answers: [], submitted: false, selected: null, done: false, error: null,
+  } : null;
+  render(true);
+}
+function startFumble(){
+  const qs = fumbleQuestions();
+  S.view = "fumble"; S.moduleId = null; S.run = null;
+  S.quiz = qs.length ? {
+    mode: "fumble", questions: shuffle(qs), i: 0, answers: [], submitted: false, selected: null, done: false, error: null,
+  } : null;
+  render(true);
+}
+function restartQuiz(){
+  if(!S.quiz) return;
+  if(S.quiz.mode === "module") startUnitQuiz(S.quiz.moduleId, S.quiz.partId);
+  else if(S.quiz.mode === "review") startReview();
+  else startFumble();
+}
+
+/* ---------- quiz flow ---------- */
+function selectOption(i){
+  if(!S.quiz || S.quiz.submitted) return;
+  S.quiz.selected = i; S.quiz.error = null; render();
+}
+function submitAnswer(){
+  const qz = S.quiz; if(!qz || qz.submitted) return;
+  const q = qz.questions[qz.i];
+  let given, correct;
+  if(q.type === "mcq"){
+    if(qz.selected === null || qz.selected === undefined){ qz.error = "Pick an option first."; render(); return; }
+    given = qz.selected; correct = (given === q.answer);
+  } else {
+    const el = document.getElementById("answer-input");
+    given = el ? el.value.trim() : "";
+    if(!given){ qz.error = "Write an answer first."; render(); return; }
+    correct = checkAnswer(q, given);
+  }
+  qz.submitted = true; qz.correct = correct; qz.given = given; qz.error = null;
+  if(isDiagnostic(q.moduleId)){
+    // placement check: measures what you know; nothing is scheduled for review
+  } else {
+  gradeCard(q.id, correct);
+  if(correct){
+    if(qz.mode === "fumble") delete S.state.fumbles[q.id];
+  } else {
+    const f = S.state.fumbles[q.id] || { qid: q.id, moduleId: q.moduleId, count: 0 };
+    f.count = (f.count || 0) + 1; f.last = todayStr(); S.state.fumbles[q.id] = f;
+  }
+  }
+  qz.answers.push({ qid: q.id, correct, given });
+  logEvent("answer", Object.assign({
+    lesson_id: q.moduleId, question_id: q.id, correct,
+    given: q.type === "mcq" ? `${LETTERS[given]}. ${(q.options || [])[given] || ""}` : given,
+    mode: qz.mode,
+  }, evPart(q.partId)));
+  markActivity(); saveState(); render();
+}
+function nextQuestion(){
+  const qz = S.quiz; if(!qz) return;
+  if(qz.i < qz.questions.length - 1){
+    qz.i++; qz.submitted = false; qz.selected = null; qz.correct = null; qz.given = null; qz.error = null;
+    render(true);
+  } else {
+    finishQuiz();
+  }
+}
+function finishQuiz(){
+  const qz = S.quiz; if(!qz) return;
+  const score = qz.answers.filter(a => a.correct).length;
+  qz.score = score; qz.done = true; qz.submitted = true;
+  if(qz.mode === "module" && qz.moduleId){
+    const u = unitOf(moduleById(qz.moduleId), qz.partId);
+    if(u){
+      const p = unitState(u, true);
+      p.quizBest = Math.max(p.quizBest || 0, score);   // a retake never lowers the best
+      p.quizLast = score; p.quizTotal = qz.questions.length; p.quizAt = todayStr();
+    }
+  }
+  logEvent("quiz_finished", Object.assign({
+    lesson_id: qz.mode === "module" ? qz.moduleId : null,
+    score, total: qz.questions.length, mode: qz.mode,
+  }, qz.mode === "module" ? evPart(qz.partId) : {}));
+  if(qz.mode === "module" && qz.partId) checkCompletion(unitOf(moduleById(qz.moduleId), qz.partId));
+  if(qz.mode === "module" && isDiagnostic(qz.moduleId)){
+    const p = ensureModule(qz.moduleId);   // a placement check is done once it's taken
+    if(!p.finishedAt){ p.finishedAt = new Date().toISOString(); logEvent("lesson_finished", { lesson_id: qz.moduleId }); saveState(true); }
+  }
+  markActivity(); saveState(true); render(true);
+}
+
+/* ---------- lesson rendering ---------- */
+function renderLearn(u){
+  const p = unitState(u);
+  if(u.kind === "synthesis"){
+    return `<article class="card prose">${md(u.brief)}</article>
+      <div class="learn-foot"><button class="btn primary" onclick="markBriefRead()">${u.quiz.length ? "Start the synthesis quiz" : "Go to code"} →</button></div>`;
+  }
+  const connects = (u.connects || []).length
+    ? `<div class="connects"><span class="eyebrow" style="margin-right:4px">Connects to</span>${u.connects.map(c => `<span class="connect-chip">${esc(c)}</span>`).join("")}</div>` : "";
+  return `<article class="card prose">${md(u.brief || "")}${connects}</article>
+    <div class="learn-foot">
+      <button class="btn primary" onclick="markBriefRead()">${p.briefRead ? "Read ✓ — go to quiz" : "I read this — take the quiz"} →</button>
+    </div>`;
+}
+function renderQuiz(u){
+  const m = u.m, pid = u.kind === "flat" ? null : u.partId;
+  if(S.quiz && S.quiz.mode === "module" && S.quiz.moduleId === m.id && (S.quiz.partId || null) === pid){
+    return S.quiz.done ? renderQuizSummary() : renderQuizCard();
+  }
+  const pr = unitProgress(u, unitState(u)), n = u.quiz.length;
+  if(!n) return `<div class="card empty"><h2>No quiz on this page</h2><p>Go to the Code tab.</p></div>`;
+  return `<div class="card quiz-start">
+    <div class="eyebrow">${u.kind === "synthesis" ? "Cumulative check" : "Closed-book check"}</div>
+    <h2>${n} questions. No notes.</h2>
+    <p class="sub">Pass = ${pr.need}/${n}. Wrong answers go into spaced review (1, 3, 7, 14, 30 days).</p>
+    ${pr.best ? `<p class="sub" style="margin-top:8px">Best so far: <b>${pr.best}/${n}</b></p>` : ""}
+    <div class="quiz-actions">
+      <button class="btn primary" onclick="startUnitQuiz('${m.id}', ${jsArg(pid)})">${pr.best ? "Retake quiz" : "Start quiz"}</button>
+    </div>
+  </div>`;
+}
+function renderQuizShell(header, body){
+  return `${header}<div class="card quiz-wrap">${body}</div>`;
+}
+function renderQuizCard(){
+  const qz = S.quiz, q = qz.questions[qz.i], n = qz.questions.length;
+  const letters = LETTERS;
+  const modeLabel = qz.mode === "review" ? "Spaced review" : qz.mode === "fumble" ? "Fumble retry" : "Quiz";
+  let answerArea = "";
+  if(q.type === "mcq"){
+    answerArea = `<div class="options">${(q.options || []).map((o, i) => {
+      let cls = "option";
+      if(!qz.submitted && qz.selected === i) cls += " selected";
+      if(qz.submitted){
+        if(i === q.answer) cls += " correct";
+        else if(i === qz.selected) cls += " wrong";
+      }
+      return `<button class="${cls}" onclick="selectOption(${i})" ${qz.submitted ? "disabled" : ""}>
+        <span class="letter">${letters[i]}</span><span>${inline(o)}</span></button>`;
+    }).join("")}</div>`;
+  } else {
+    const val = qz.submitted ? escAttr(qz.given || "") : "";
+    const dis = qz.submitted ? "disabled" : "";
+    if(q.type === "predict"){
+      answerArea = `<textarea id="answer-input" class="answer-area" spellcheck="false" ${dis}
+        placeholder="Type the output…" onkeydown="if(event.key==='Enter' && !event.shiftKey){event.preventDefault(); submitAnswer();}">${val}</textarea>`;
+    } else {
+      answerArea = `<input id="answer-input" class="answer-input" type="text" autocomplete="off" ${dis}
+        placeholder="Type your answer…" value="${val}" onkeydown="if(event.key==='Enter'){event.preventDefault(); submitAnswer();}">`;
+    }
+  }
+  let feedback = "";
+  if(qz.submitted){
+    const ok = qz.correct;
+    let ans = "";
+    if(!ok){
+      if(q.type === "mcq") ans = `<p class="fb-answer">Correct answer: <b>${letters[q.answer] || ""}. ${inline((q.options || [])[q.answer] || "")}</b></p>`;
+      else ans = `<p class="fb-answer">Accepted answer: <code>${esc((q.accept || [])[0] || "")}</code></p>`;
+    }
+    feedback = `<div class="feedback ${ok ? "ok" : "bad"}">
+      <div class="fb-title">${ok ? "Correct" : "Not quite"}</div>
+      ${q.explanation ? `<p>${inline(q.explanation)}</p>` : ""}${ans}
+    </div>`;
+  }
+  const where = qz.mode !== "module"
+    ? " · " + esc(q.moduleTitle || q.moduleId || "") + (q.partTitle ? " · " + esc(q.partTitle) : "")
+    : (q.partTitle ? " · " + esc(q.partTitle) : "");
+  const card = `
+    <div class="quiz-top"><span class="eyebrow">${modeLabel}${where}</span><span class="sub" style="font-family:var(--mono);font-size:11.5px">${qz.i + 1} / ${n}</span></div>
+    <div class="bar thin"><i style="width:${(qz.i / n) * 100}%"></i></div>
+    <div class="q-prompt">${md(q.prompt || "")}</div>
+    ${q.code ? `<pre class="q-code"><code>${esc(q.code)}</code></pre>` : ""}
+    ${answerArea}
+    ${qz.error ? `<div class="hint-error">${esc(qz.error)}</div>` : ""}
+    ${feedback}
+    <div class="quiz-actions">
+      ${qz.submitted
+        ? `<button class="btn primary" onclick="nextQuestion()">${qz.i === n - 1 ? "See results" : "Next"} →</button>`
+        : `<button class="btn primary" onclick="submitAnswer()">Submit</button>`}
+    </div>`;
+  return renderQuizShell("", card);
+}
+function unitNextActions(u){
+  const m = u.m, pr = unitProgress(u, unitState(u)), pp = partsProgress(m);
+  const back = `<button class="btn ghost" onclick="backToModule()">Back to module</button>`;
+  const retake = `<button class="btn ghost" onclick="restartQuiz()">Retake quiz</button>`;
+  if(pr.complete){   // completed units stay open for retakes
+    if(u.kind === "synthesis") return `<button class="btn primary" onclick="setTab('finish')">Module summary →</button>${retake}${back}`;
+    const next = pp.parts.find(x => x.u.index === u.index + 1);
+    if(next) return `<button class="btn primary" onclick="openPart('${m.id}','${next.u.id}')">Next part →</button>${retake}${back}`;
+    if(pp.synth.unlocked) return `<button class="btn primary" onclick="openPart('${m.id}','${SYNTH}')">Go to Synthesis →</button>${retake}${back}`;
+    return retake + back;
+  }
+  if(pr.quizOk && pr.passedCh < pr.chCount) return `<button class="btn primary" onclick="setTab('code')">Code challenges →</button>${retake}${back}`;
+  if(pr.quizOk && u.needBrief && !pr.briefRead) return `<button class="btn primary" onclick="setTab('learn')">Mark the brief read →</button>${retake}${back}`;
+  return `<button class="btn primary" onclick="restartQuiz()">Retake quiz</button>${back}`;
+}
+function unitPassText(u, passed, passMark, total){
+  const pr = unitProgress(u, unitState(u));
+  if(!passed) return `Need ${passMark}/${total} to pass. Retake after reviewing the misses.`;
+  if(pr.complete) return u.kind === "synthesis" ? "Passed. Synthesis complete." : `Passed. Part ${u.index} complete.`;
+  if(pr.passedCh < pr.chCount) return `Passed. Finish ${pr.chCount - pr.passedCh} code challenge(s) to complete this ${u.kind === "part" ? "part" : "synthesis"}.`;
+  return "Passed. Mark the brief as read to complete this part.";
+}
+function isDiagnostic(mid){ const m = moduleById(mid); return !!(m && m.role === "diagnostic"); }
+function renderDiagnosticSummary(){
+  const qz = S.quiz;
+  return `<div class="card summary">
+    <div class="eyebrow">Placement check</div>
+    <h2>Done: ${qz.score}/${qz.questions.length}</h2>
+    <p class="sub">This isn't graded and nothing goes into review. Your tutor uses your answers to decide where to start and how fast to go.
+      Next time it runs, it will propose a plan for you to approve.</p>
+    <div class="quiz-actions"><button class="btn primary" onclick="goHome()">Back to Today</button>
+      <button class="btn ghost" onclick="openAsk()">Add a note for your tutor</button></div>
+  </div>`;
+}
+function renderQuizSummary(){
+  if(S.quiz.mode === "module" && isDiagnostic(S.quiz.moduleId)) return renderDiagnosticSummary();
+  const qz = S.quiz, total = qz.questions.length, score = qz.score;
+  const u = qz.mode === "module" ? unitOf(moduleById(qz.moduleId), qz.partId) : null;
+  const passMark = u ? needFor(total, u.passMark) : Math.ceil(total * 0.7);
+  const passed = score >= passMark;
+  const wrong = qz.answers.filter(a => !a.correct);
+  const wrongHtml = wrong.length ? `<div class="wrong-list"><div class="eyebrow" style="margin-bottom:6px">To revisit</div>${wrong.map(a => {
+    const q = qz.questions.find(x => x.id === a.qid);
+    let ans = "";
+    if(q){
+      if(q.type === "mcq") ans = `Correct: ${esc((q.options || [])[q.answer] || "")}`;
+      else ans = `Accepted: ${esc((q.accept || [])[0] || "")}`;
+    }
+    return `<div class="wrong-item"><div class="wq">${inline(q ? q.prompt : a.qid)}</div><div class="wa">${ans}</div></div>`;
+  }).join("")}</div>` : `<p class="sub" style="margin-top:10px">Clean sweep. Nothing to revisit from this run.</p>`;
+  let actions = "";
+  if(u && u.kind !== "flat"){
+    actions = `<div class="quiz-actions">${unitNextActions(u)}</div>`;
+  } else if(qz.mode === "module"){
+    const m = moduleById(qz.moduleId);
+    const hasCh = m && (m.challenges || []).length;
+    actions = `<div class="quiz-actions">
+      ${hasCh
+        ? `<button class="btn primary" onclick="openModule('${qz.moduleId}','code')">Code challenges →</button>`
+        : `<button class="btn primary" onclick="finishLesson()">Finish lesson →</button>`}
+      <button class="btn ghost" onclick="restartQuiz()">Retake quiz</button>
+      <button class="btn ghost" onclick="goHome()">Today</button>
+    </div>`;
+  } else {
+    actions = `<div class="quiz-actions">
+      <button class="btn primary" onclick="goHome()">Done</button>
+      <button class="btn ghost" onclick="restartQuiz()">Another round</button>
+    </div>`;
+  }
+  return `<div class="card summary">
+    <div class="eyebrow">${qz.mode === "module" ? "Quiz complete" : qz.mode === "review" ? "Review complete" : "Fumble retry complete"}</div>
+    <div class="score-big">${score}<span style="font-size:20px;color:var(--muted);font-weight:600"> / ${total}</span></div>
+    <p class="sub">${u && u.kind !== "flat" ? unitPassText(u, passed, passMark, total) : qz.mode === "module"
+      ? (passed ? "Passed. Best score saved." : `Need ${passMark}/${total} to pass. Retake after reviewing the misses.`)
+      : "Every miss goes back into the review queue."}</p>
+    ${wrongHtml}
+    ${u && u.kind !== "synthesis" ? feelRow(u) : ""}
+    ${actions}
+  </div>${u && u.kind === "synthesis" && unitProgress(u, unitState(u)).complete ? renderSynthesisSummary(u.m) : ""}`;
+}
+
+/* ---------- code challenges ---------- */
+function setChallenge(cid){ S.challengeId = cid; S.run = null; render(); }
+function toggleHint(cid){
+  S.hintOpen[cid] = !S.hintOpen[cid];
+  const u = curUnit();
+  if(S.hintOpen[cid] && u) logEvent("hint_opened", Object.assign({ lesson_id: u.m.id, challenge_id: cid }, evPart(u.partId)));
+  render();
+}
+function renderCode(u){
+  const chs = u.challenges;
+  if(!chs.length) return `<div class="card empty"><h2>No code here yet</h2><p>This module is conceptual. Add a challenge JSON later.</p></div>`;
+  let ch = chs.find(c => c.id === S.challengeId) || chs[0];
+  S.challengeId = ch.id;
+  const p = unitState(u, true);
+  const c = ensureChallenge(p, ch.id);
+  const code = c.code || ch.template || "";
+  const out = (S.run && S.run.challengeId === ch.id) ? S.run : null;
+  const nextCh = chs.find(x => x.id !== ch.id && !(p.challenges[x.id] && p.challenges[x.id].passed));
+  const chips = chs.map(x => {
+    const done = p.challenges && p.challenges[x.id] && p.challenges[x.id].passed;
+    return `<button class="chip ${x.id === ch.id ? "active" : ""} ${done ? "done" : ""}" onclick="setChallenge('${x.id}')">${esc(x.title)}</button>`;
+  }).join("");
+  const hintsOpen = !!S.hintOpen[ch.id];
+  let output = "";
+  if(out && out.running){
+    output = `<div class="run-status running"><span>Running tests…</span><span class="muted">⌘/Ctrl+Enter · timeout enforced</span></div>`;
+  } else if(out && out.output){
+    const r = out.output;
+    if(r.error){
+      output = `<div class="run-status bad"><span>${esc(r.error)}</span></div>`;
+    } else {
+      const ok = !!r.passed;
+      const status = ok ? "Tests passed" : (r.timed_out ? "Timed out" : "Tests failed");
+      output = `<div class="run-status ${ok ? "ok" : "bad"}">
+          <span>${status}</span><span class="muted">${r.elapsed_ms != null ? r.elapsed_ms + " ms" : ""}${r.exit_code != null && r.exit_code !== 0 ? " · exit " + r.exit_code : ""}</span>
+        </div>
+        ${r.stdout ? `<pre class="out">${esc(r.stdout)}</pre>` : ""}
+        ${r.stderr ? `<pre class="out err">${esc(r.stderr)}</pre>` : ""}`;
+    }
+  }
+  return `
+    <div class="chips">${chips}</div>
+    <div class="card code-card">
+      <div class="ch-head"><h2>${esc(ch.title)}</h2><span class="kind ${esc(ch.kind || "write")}">${esc(ch.kind || "write")}</span></div>
+      <div class="ch-prompt">${md(ch.prompt || "")}</div>
+      <textarea id="code-editor" spellcheck="false" oninput="onCodeInput(this.value)" onkeydown="codeKey(event)">${esc(code)}</textarea>
+      <div class="code-actions">
+        <button class="btn primary" onclick="runCode()" ${out && out.running ? "disabled" : ""}>${out && out.running ? "Running…" : "Run tests"}</button>
+        <button class="btn ghost" onclick="resetCode()">Reset</button>
+        <span style="flex:1"></span>
+        <button class="hint-btn" onclick="toggleHint('${ch.id}')">${hintsOpen ? "Hide hint" : "Need a hint?"}</button>
+      </div>
+      ${hintsOpen && (ch.hints || []).length ? `<div class="hints"><ul>${ch.hints.map(h => `<li>${inline(h)}</li>`).join("")}</ul></div>` : ""}
+      ${output}
+      ${out && out.output && out.output.passed ? `<div class="pass-note">
+          <span>Challenge passed.${nextCh ? ` Up next: ${esc(nextCh.title)}` : " All code challenges done."}</span>
+          ${nextCh
+            ? `<button class="btn primary small" onclick="setChallenge('${nextCh.id}')">Next challenge →</button>`
+            : u.kind === "flat" ? `<button class="btn primary small" onclick="finishLesson()">Finish lesson →</button>`
+            : codeDoneActions(u)}
+        </div>` : ""}
+    </div>
+    <div class="learn-foot">${u.kind === "flat"
+      ? `<button class="btn ghost" onclick="finishLesson()">Finish lesson →</button>`
+      : `<button class="btn ghost" onclick="backToModule()">Back to module</button>`}</div>`;
+}
+function codeDoneActions(u){
+  const pr = unitProgress(u, unitState(u));
+  if(pr.complete) return unitNextActions(u).replace(/class="btn primary"/, 'class="btn primary small"').replace(/class="btn ghost"/g, 'class="btn ghost small"');
+  return pr.quizOk
+    ? `<button class="btn primary small" onclick="setTab('learn')">Mark the brief read →</button>`
+    : `<button class="btn primary small" onclick="setTab('quiz')">Take the quiz →</button>`;
+}
+function onCodeInput(v){
+  const u = curUnit();
+  if(!u || !S.challengeId) return;
+  const c = ensureChallenge(unitState(u, true), S.challengeId);
+  c.code = v; saveState();
+}
+function codeKey(e){
+  if(e.key === "Tab"){
+    e.preventDefault();
+    const el = e.target, s = el.selectionStart, en = el.selectionEnd;
+    el.value = el.value.slice(0, s) + "    " + el.value.slice(en);
+    el.selectionStart = el.selectionEnd = s + 4;
+    onCodeInput(el.value);
+  } else if((e.metaKey || e.ctrlKey) && e.key === "Enter"){
+    e.preventDefault(); runCode();
+  }
+}
+async function runCode(){
+  if(S.run && S.run.running) return;
+  const u = curUnit(); if(!u) return;
+  const ch = u.challenges.find(x => x.id === S.challengeId); if(!ch) return;
+  const el = document.getElementById("code-editor");
+  const code = el ? el.value : "";
+  const c = ensureChallenge(unitState(u, true), ch.id);
+  c.code = code; saveState();
+  S.run = { challengeId: ch.id, running: true, output: null, passed: false };
+  render();
+  let res;
+  try{
+    res = await fetch("/api/run", {
+      method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({ challenge_id: ch.id, code })
+    }).then(r => r.json());
+  } catch(e){
+    res = { error: "Could not reach the runner: " + String(e) };
+  }
+  c.attempts = (c.attempts || 0) + 1;
+  if(res && res.passed) c.passed = true;
+  S.run = { challengeId: ch.id, running: false, output: res, passed: !!(res && res.passed) };
+  if(res && res.passed) checkCompletion(u);
+  markActivity(); saveState(true);
+  render();
+}
+function resetCode(){
+  const u = curUnit(); if(!u) return;
+  const ch = u.challenges.find(x => x.id === S.challengeId); if(!ch) return;
+  const c = ensureChallenge(unitState(u, true), ch.id);
+  c.code = ch.template || ""; S.run = null; saveState(); render();
+}
+
+/* ---------- lesson wrap-up ---------- */
+const DEFAULT_EXPLAIN = "Explain the core idea of this lesson out loud, as you would in an interview: what it is, why it matters, and one way it fails.";
+function finishLesson(){
+  const m = moduleById(S.moduleId); if(!m) return;
+  const p = ensureModule(m.id);
+  if(!p.finishedAt){
+    p.finishedAt = new Date().toISOString();
+    logEvent("lesson_finished", { lesson_id: m.id });
+  }
+  markActivity(); saveState(true);
+  S.tab = "finish"; S.run = null; render(true);
+}
+function onExplainInput(mid, v){ S.explainDraft[mid] = v; }
+function saveExplain(mid){
+  const el = document.getElementById("explain-input");
+  const text = (el ? el.value : "").trim();
+  if(!text){ flash("Write something first"); return; }
+  logEvent("explain", { lesson_id: mid, text });
+  const mod = moduleById(mid);
+  const p = isParts(mod) ? unitState(unitOf(mod, SYNTH), true) : ensureModule(mid);
+  p.explainedAt = new Date().toISOString(); p.explain = text;
+  delete S.explainDraft[mid];
+  saveState(); render();
+}
+const FEELS = [["too_easy","Too easy"],["just_right","Just right"],["too_hard","Too hard"]];
+function sendFeel(mid, pid, rating){
+  const u = unitOf(moduleById(mid), pid || null); if(!u) return;
+  unitState(u, true).feel = rating; saveState(); render();
+  logEvent("feel", Object.assign({ lesson_id: mid, rating }, evPart(pid)));
+  flash(rating === "just_right" ? "Noted. Same pace next time." : "Noted. Your tutor will adjust.");
+}
+function feelRow(u){
+  const cur = unitState(u).feel, pid = u.kind === "flat" ? null : (u.kind === "synthesis" ? SYNTH : u.id);
+  return `<div class="wrap-section feel-row">
+      <h3>How did that feel?</h3>
+      <div class="quiz-actions" style="margin-top:6px">${FEELS.map(([k, label]) =>
+        `<button class="btn ${cur === k ? "on" : ""}" onclick="sendFeel('${u.m.id}', ${jsArg(pid)}, '${k}')">${label}</button>`).join("")}
+      </div>
+    </div>`;
+}
+function renderFinish(m){
+  const st = stats(m), p = S.state.modules[m.id] || {};
+  const draft = S.explainDraft[m.id] != null ? S.explainDraft[m.id] : (p.explain || "");
+  const levelNote = st.complete
+    ? "Every step earned. This lesson is at level 4."
+    : `Level ${st.level}/4. Unfinished steps still count against it: ${[
+        !st.briefRead && "brief", st.quizCount && st.quizBest < st.quizPass && `quiz (${st.quizPass}/${st.quizCount} to pass)`,
+        st.passedCh < st.chCount && `${st.chCount - st.passedCh} challenge(s)`].filter(Boolean).join(", ")}.`;
+  return `<div class="card">
+    <div class="eyebrow">Lesson wrap-up</div>
+    <div class="wrap-grid">
+      <div class="wrap-stat"><b>${st.quizBest}/${st.quizCount}</b><span>best quiz</span></div>
+      <div class="wrap-stat"><b>${st.passedCh}/${st.chCount}</b><span>challenges</span></div>
+      <div class="wrap-stat"><b>L${st.level}</b><span>level · ${st.pct}%</span></div>
+    </div>
+    <p class="sub">${levelNote}</p>
+    <div class="wrap-section">
+      <h3>Explain-back</h3>
+      <p class="sub" style="margin-bottom:8px">${inline(m.explain_prompt || DEFAULT_EXPLAIN)}</p>
+      <textarea id="explain-input" class="answer-area" style="font-family:inherit;font-size:13.5px;min-height:120px"
+        placeholder="In your own words…" oninput="onExplainInput('${m.id}', this.value)">${esc(draft)}</textarea>
+      <div class="quiz-actions">
+        <button class="btn primary" onclick="saveExplain('${m.id}')">Save explain-back</button>
+        ${p.explainedAt ? `<span class="saved">Saved ✓ your tutor sees it in the report</span>` : ""}
+      </div>
+    </div>
+    ${feelRow(unitOf(m, null))}
+    <div class="wrap-section">
+      <h3>Next</h3>
+      <div class="quiz-actions" style="margin-top:6px">
+        <button class="btn primary" onclick="openRequest('${m.id}')">Request next</button>
+        <button class="btn" onclick="copyReport()">Copy report</button>
+        <button class="btn ghost" onclick="goHome()">Today</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ---------- parts module pages ---------- */
+function crumbsHtml(m, here){
+  const t = trackById(m.track);
+  return `<div class="crumbs"><button class="link" onclick="goHome()">${esc(t.name)}</button><span class="sep">/</span>`
+    + (here ? `<button class="link" onclick="backToModule()">${esc(m.id)} ${esc(m.title)}</button><span class="sep">/</span><span class="here">${here}</span>`
+            : `<span class="here">${esc(m.id)} ${esc(m.title)}</span>`) + `</div>`;
+}
+function fmtDate(iso){ return iso ? esc(String(iso).slice(0, 10)) : ""; }
+function legacyNoteHtml(pp){
+  const l = pp.legacy;
+  if(!l || !(l.finishedAt || l.quizBest || l.briefRead)) return "";
+  const chs = Object.values(l.challenges || {}), passed = chs.filter(c => c && c.passed).length;
+  return `<div class="legacy-note">${l.finishedAt ? `Previous flat version finished ${fmtDate(l.finishedAt)}` : "Previous flat version started"}`
+    + `${l.quizBest != null ? ` · quiz best ${l.quizBest}/${l.quizTotal || "?"}` : ""}${chs.length ? ` · ${passed}/${chs.length} challenges` : ""}.`
+    + ` This module is now split into parts; your progress below starts fresh.</div>`;
+}
+function partCardHtml(m, x, pp){
+  const u = x.u, st = x.complete ? "complete" : x.unlocked ? "open" : "locked";
+  const lockText = u.index === 1 ? "Read the intro to unlock" : `Complete Part ${u.index - 1} to unlock`;
+  const meta = x.complete ? `✓ Completed ${fmtDate(x.completedAt)} · quiz ${x.best}/${x.qn}${x.chCount ? ` · code ${x.passedCh}/${x.chCount}` : ""}`
+    : x.unlocked ? `Quiz best ${x.best}/${x.qn} · pass ${x.need}${x.chCount ? ` · code ${x.passedCh}/${x.chCount}` : ""}${x.briefRead ? "" : " · brief unread"}`
+    : `🔒 ${lockText}`;
+  const btn = st === "locked" ? `<button class="btn small" disabled>Locked</button>`
+    : st === "complete" ? `<button class="btn small" onclick="openPart('${m.id}','${u.id}')">Open again</button>`
+    : `<button class="btn primary small" onclick="openPart('${m.id}','${u.id}')">${x.best || x.briefRead ? "Continue" : "Start"}</button>`;
+  const connects = (u.connects || []).length
+    ? `<div class="connects">${u.connects.map(c => `<span class="connect-chip">↔ ${esc(c)}</span>`).join("")}</div>` : "";
+  return `<div class="card part-card ${st}">
+    <div class="pc-num">${x.complete ? "✓" : u.index}</div>
+    <div class="pc-body"><div class="eyebrow">Part ${u.index} · ${u.minutes} min</div><h3>${esc(u.title)}</h3>
+      ${u.subtitle ? `<div class="sub" style="font-size:12.5px">${inline(u.subtitle)}</div>` : ""}
+      <div class="pc-meta">${meta}</div>${connects}</div>
+    ${btn}
+  </div>`;
+}
+function synthCardHtml(m, pp){
+  const s = pp.synth, u = s.u, st = s.complete && s.unlocked ? "complete" : s.unlocked ? "open" : "locked";
+  const meta = s.complete && !s.unlocked
+    ? `🔒 Passed earlier (${fmtDate(s.completedAt)}); this module gained parts since. Complete them to reopen (${pp.partsDone}/${pp.partsTotal} done)`
+    : s.complete ? `✓ Completed ${fmtDate(s.completedAt)} · quiz ${s.best}/${s.qn}${s.chCount ? ` · code ${s.passedCh}/${s.chCount}` : ""}`
+    : s.unlocked ? `${s.qn} questions · ${s.chCount} code challenge${s.chCount === 1 ? "" : "s"} · pass ${s.need}/${s.qn}${s.best ? ` · best ${s.best}` : ""}`
+    : `🔒 Complete all ${pp.partsTotal} parts to unlock (${pp.partsDone}/${pp.partsTotal} done)`;
+  const btn = st === "locked" ? `<button class="btn small" disabled>Locked</button>`
+    : `<button class="btn ${st === "open" ? "primary " : ""}small" onclick="openPart('${m.id}','${SYNTH}')">${st === "complete" ? "Open again" : "Start"}</button>`;
+  return `<div class="card part-card synth ${st}">
+    <div class="pc-num">${s.complete ? "✓" : "Σ"}</div>
+    <div class="pc-body"><div class="eyebrow">Synthesis · ${u.minutes} min</div><h3>Synthesis — connect the parts</h3>
+      <div class="sub" style="font-size:12.5px">${esc(u.title)}</div><div class="pc-meta">${meta}</div></div>
+    ${btn}
+  </div>`;
+}
+function renderModuleOverview(m){
+  const t = trackById(m.track), pp = partsProgress(m);
+  const synthLabel = pp.synth.complete ? (pp.synth.unlocked ? "complete" : "passed earlier") : pp.synth.unlocked ? "open" : "locked";
+  const intro = m.intro && typeof m.intro === "object" ? `<div class="card part-card ${pp.introRead ? "complete" : "open"}">
+      <div class="pc-num">${pp.introRead ? "✓" : "★"}</div>
+      <div class="pc-body"><div class="eyebrow">Why this module · ${numOr(m.intro.minutes, 3)} min</div><h3>${esc(m.intro.title || "Intro")}</h3>
+        <div class="pc-meta">${pp.introRead ? "✓ Read" : "Start here: it unlocks Part 1"}</div></div>
+      <button class="btn ${pp.introRead ? "" : "primary "}small" onclick="openPart('${m.id}','${INTRO}')">${pp.introRead ? "Why this module" : "Start"}</button>
+    </div>` : "";
+  return `<div class="crumbs"><button class="link" onclick="goHome()">← Today</button></div>
+    <header class="mod-head">
+      <div class="mod-meta"><span class="track-pill" style="color:${t.color};border-color:${t.color}">${esc(t.name)} · ${esc(m.id)}</span><span class="sub" style="font-size:12px">${m.minutes || 30} min</span>${m.inbox ? `<span class="mod-tag">from tutor</span>` : ""}</div>
+      <h1>${esc(m.title)}</h1>
+      <p class="sub">${inline(m.subtitle || "")}</p>
+      <div class="mod-progress"><div class="bar"><i style="width:${pp.pct}%;background:${t.color}"></i></div>
+        <span>${pp.partsDone}/${pp.partsTotal} parts · Synthesis ${synthLabel}${pp.complete ? " · finished ✓" : ""}</span></div>
+      ${legacyNoteHtml(pp)}
+    </header>
+    <div class="part-list">${intro}${pp.parts.map(x => partCardHtml(m, x, pp)).join("")}${synthCardHtml(m, pp)}</div>
+    ${pp.complete ? `<div class="learn-foot"><button class="btn" onclick="openPart('${m.id}','${SYNTH}','finish')">Module summary</button></div>` : ""}`;
+}
+function renderIntro(m){
+  const it = m.intro || {}, goals = Array.isArray(it.goals) ? it.goals : [];
+  const first = orderedParts(m)[0];
+  return `${crumbsHtml(m, "Intro")}
+    <header class="mod-head"><div class="eyebrow">Why this module · ${numOr(it.minutes, 3)} min</div>
+      <h1>${esc(it.title || m.title)}</h1>${it.subtitle ? `<p class="sub">${inline(it.subtitle)}</p>` : ""}</header>
+    <article class="card prose">${md(it.brief || "")}
+      ${goals.length ? `<h3>What you'll learn</h3><ul class="goals">${goals.map(g => `<li>${inline(g)}</li>`).join("")}</ul>` : ""}
+    </article>
+    <div class="learn-foot" style="gap:10px">
+      ${first ? `<button class="btn primary" onclick="finishIntro('${m.id}')">Start Part 1 →</button>` : ""}
+      <button class="btn ghost" onclick="backToModule()">Module overview</button>
+    </div>`;
+}
+function renderUnitPage(m, partId){
+  const u = unitOf(m, partId);
+  if(!u) return `${crumbsHtml(m, "Missing part")}<div class="card empty"><h2>This part no longer exists</h2>
+    <p>Your tutor restructured this module. Your old progress is kept.</p><button class="btn primary" onclick="backToModule()">Module overview</button></div>`;
+  if(!unitUnlocked(m, partId)) return `${crumbsHtml(m, esc(u.kind === "part" ? `Part ${u.index}` : "Synthesis"))}
+    <div class="card empty"><h2>🔒 Locked</h2><p>${u.kind === "part" ? (u.index === 1 ? "Read the intro first." : `Complete Part ${u.index - 1} first.`) : "Complete every part to unlock the synthesis."}</p>
+    <button class="btn primary" onclick="backToModule()">Module overview</button></div>`;
+  const pr = unitProgress(u, unitState(u)), total = orderedParts(m).length;
+  const here = u.kind === "part" ? `Part ${u.index} — ${esc(u.title)}` : "Synthesis";
+  if(S.tab === "learn" && !u.brief) S.tab = defaultTab(u);
+  if(S.tab === "finish" && !(u.kind === "synthesis" && pr.complete)) S.tab = defaultTab(u);
+  const tabs = [
+    u.brief ? ["learn", "Learn"] : null, u.quiz.length ? ["quiz", "Quiz"] : null,
+    u.challenges.length ? ["code", "Code"] : null, u.kind === "synthesis" && pr.complete ? ["finish", "Summary"] : null,
+  ].filter(Boolean);
+  const body = S.tab === "learn" ? renderLearn(u) : S.tab === "quiz" ? renderQuiz(u)
+    : S.tab === "finish" ? renderSynthesisSummary(m) : renderCode(u);
+  return `${crumbsHtml(m, here)}
+    <header class="mod-head">
+      <div class="eyebrow">${u.kind === "part" ? `Part ${u.index} of ${total}` : "Synthesis"} · ${u.minutes} min${pr.complete ? ` · <span style="color:var(--good)">complete ✓</span>` : ""}</div>
+      <h1>${esc(u.title)}</h1>
+      ${u.subtitle ? `<p class="sub">${inline(u.subtitle)}</p>` : ""}
+    </header>
+    <div class="tabs">${tabs.map(([k, label]) => `<button class="tab ${S.tab === k ? "active" : ""}" onclick="setTab('${k}')">${label}</button>`).join("")}</div>
+    <section class="tab-body">${body}</section>`;
+}
+function renderSynthesisSummary(m){
+  const pp = partsProgress(m), su = pp.synth.u, ss = unitState(su), ms = S.state.modules[m.id] || {};
+  const draft = S.explainDraft[m.id] != null ? S.explainDraft[m.id] : (ss.explain || "");
+  const rows = pp.parts.map(x => `<div class="score-row"><span>Part ${x.u.index} — ${esc(x.u.title)}</span>
+      <span class="r">quiz ${x.best}/${x.qn}${x.chCount ? ` · code ${x.passedCh}/${x.chCount}` : ""} ${x.complete ? "✓" : ""}</span></div>`).join("")
+    + `<div class="score-row"><span><b>Synthesis</b></span><span class="r">quiz ${pp.synth.best}/${pp.synth.qn}${pp.synth.chCount ? ` · code ${pp.synth.passedCh}/${pp.synth.chCount}` : ""} ${pp.synth.complete ? "✓" : ""}</span></div>`;
+  const explain = su.explain_prompt ? `<div class="wrap-section">
+      <h3>Explain-back</h3>
+      <p class="sub" style="margin-bottom:8px">${inline(su.explain_prompt)}</p>
+      <textarea id="explain-input" class="answer-area" style="font-family:inherit;font-size:13.5px;min-height:120px"
+        placeholder="In your own words…" oninput="onExplainInput('${m.id}', this.value)">${esc(draft)}</textarea>
+      <div class="quiz-actions">
+        <button class="btn primary" onclick="saveExplain('${m.id}')">Save explain-back</button>
+        ${ss.explainedAt ? `<span class="saved">Saved ✓ your tutor sees it in the report</span>` : ""}
+      </div>
+    </div>` : "";
+  return `<div class="card" style="margin-top:14px">
+    <div class="eyebrow">${pp.complete ? "Module complete" : "Module progress"}</div>
+    <div class="wrap-grid">
+      <div class="wrap-stat"><b>${pp.partsDone}/${pp.partsTotal}</b><span>parts</span></div>
+      <div class="wrap-stat"><b>${pp.synth.best}/${pp.synth.qn}</b><span>synthesis quiz</span></div>
+      <div class="wrap-stat"><b>L${pp.level}</b><span>level · ${pp.pct}%</span></div>
+    </div>
+    <div class="score-rows">${rows}</div>
+    ${explain}
+    ${feelRow(su)}
+    <div class="wrap-section">
+      <h3>Next</h3>
+      <div class="quiz-actions" style="margin-top:6px">
+        <button class="btn primary" onclick="openRequest('${m.id}')">Request next</button>
+        <button class="btn" onclick="copyReport()">Copy report</button>
+        <button class="btn ghost" onclick="backToModule()">Back to module</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ---------- request next / copy report ---------- */
+function openRequest(mid){ openMessage("request_next", mid ? { lesson_id: mid } : {}); }
+/* Where the learner is right now: lesson, part, current quiz question, or open challenge. */
+function askContext(){
+  const ctx = {};
+  if(S.quiz && !S.quiz.done){
+    const q = S.quiz.questions[S.quiz.i];
+    if(q){ ctx.lesson_id = q.moduleId; ctx.question_id = q.id; if(q.partId) ctx.part_id = q.partId === SYNTH ? "synthesis" : q.partId; }
+  } else if(S.view === "module" && S.moduleId){
+    ctx.lesson_id = S.moduleId;
+    if(S.partId && S.partId !== INTRO) ctx.part_id = S.partId === SYNTH ? "synthesis" : S.partId;
+    if(S.tab === "code" && S.challengeId) ctx.challenge_id = S.challengeId;
+  }
+  return ctx;
+}
+function openAsk(){ openMessage("question", askContext()); }
+function openMessage(kind, ctx){
+  const el = document.getElementById("modal");
+  const ask = kind === "question";
+  const where = ["lesson_id", "part_id", "question_id", "challenge_id"].filter(k => ctx[k]).map(k => esc(ctx[k])).join(" / ");
+  el.innerHTML = `<div class="modal-back" onclick="closeModal()"><div class="modal" onclick="event.stopPropagation()">
+    <h3>${ask ? "Ask your tutor" : "Request next lesson"}</h3>
+    <p class="sub">${ask
+      ? "Stuck or curious? Your tutor answers the next time it runs (the answer arrives as a short lesson or a note)."
+      : "A note for your tutor: what to cover, what felt shaky."} Saved to outbox/ and the event log.</p>
+    ${where ? `<p class="sub" style="font-family:var(--mono);font-size:12px;margin-top:6px">About: ${where}</p>` : ""}
+    <textarea id="request-note" class="answer-area" placeholder="${ask
+      ? "e.g. Why does the event loop not run my callback until I await something?"
+      : "e.g. More on cancellation, I keep mixing up gather and TaskGroup"}"
+      onkeydown="if((event.metaKey||event.ctrlKey)&&event.key==='Enter'){event.preventDefault();sendRequest();}"></textarea>
+    <div class="quiz-actions">
+      <button class="btn primary" onclick="sendRequest()">${ask ? "Send question" : "Send request"}</button>
+      <button class="btn ghost" onclick="closeModal()">Cancel</button>
+    </div></div></div>`;
+  el.dataset.kind = kind;
+  el.dataset.ctx = JSON.stringify(ctx || {});
+  const ta = document.getElementById("request-note"); if(ta) ta.focus();
+}
+function closeModal(){ document.getElementById("modal").innerHTML = ""; }
+function sendRequest(){
+  const el = document.getElementById("modal"), ta = document.getElementById("request-note");
+  const note = ta ? ta.value.trim() : "";
+  const kind = el.dataset.kind || "request_next";
+  if(kind === "question" && !note){ flash("Write your question first"); return; }
+  const body = Object.assign({ kind, note }, JSON.parse(el.dataset.ctx || "{}"));
+  postJson("/api/outbox", body)
+    .then(r => { if(r.error) throw new Error(r.error); closeModal(); flash(kind === "question" ? "Question sent to your tutor" : "Request sent to your tutor"); })
+    .catch(e => flash("Could not send: " + e.message));
+}
+async function copyReport(){
+  let text;
+  try{
+    const r = await fetch("/api/report?since=24h");
+    if(!r.ok) throw new Error("HTTP " + r.status);
+    text = await r.text();
+  } catch(e){ flash("Could not build report"); return; }
+  try{
+    await navigator.clipboard.writeText(text);
+    flash("Report copied (last 24h)");
+  } catch(e){
+    document.getElementById("modal").innerHTML = `<div class="modal-back" onclick="closeModal()"><div class="modal" onclick="event.stopPropagation()">
+      <h3>Report (last 24h)</h3><p class="sub">Clipboard blocked; select all and copy.</p>
+      <textarea class="answer-area" style="min-height:300px" readonly>${esc(text)}</textarea>
+      <div class="quiz-actions"><button class="btn" onclick="closeModal()">Close</button></div></div></div>`;
+  }
+}
+
+/* ---------- inbox view ---------- */
+function renderInbox(){
+  const mods = inboxModules().slice().sort((a, b) =>
+    String((b.source || {}).created_at || "").localeCompare(String((a.source || {}).created_at || "")));
+  const head = `<div class="crumbs"><button class="link" onclick="goHome()">← Today</button></div>
+    <header class="mod-head"><div class="eyebrow">From your tutor</div><h1>Inbox</h1>
+    <p class="sub">Lessons your tutor wrote for you. They stay here after you finish them.</p></header>`;
+  if(!mods.length){
+    return `${head}<div class="card empty"><h2>No lessons yet</h2><p>Ask your tutor for one, or send a note with Request next.</p>
+      <div class="quiz-actions" style="justify-content:center"><button class="btn primary" onclick="openRequest()">Request next</button></div></div>`;
+  }
+  return head + `<div class="inbox-list">${mods.map(m => {
+    const t = trackById(m.track), status = inboxStatus(m), src = m.source || {}, st = stats(m);
+    return `<div class="card inbox-item">
+      <div>
+        <div class="mod-meta"><span class="track-pill" style="color:${t.color};border-color:${t.color}">${esc(t.name)} · ${esc(m.id)}</span><span class="status ${status}">${status}</span></div>
+        <h3>${esc(m.title)}</h3>
+        ${src.reason ? `<p class="sub" style="font-size:13px">${inline(src.reason)}</p>` : ""}
+        <div class="meta">${isParts(m)
+          ? `${st.parts.partsTotal} parts + synthesis · ${st.parts.partsDone}/${st.parts.partsTotal} parts done`
+          : `${(m.quiz || []).length} questions · ${(m.challenges || []).length} challenges`} · ${st.pct}%${src.created_at ? " · " + esc(src.created_at) : ""}</div>
+      </div>
+      <button class="btn ${status === "finished" ? "" : "primary"}" onclick="startInbox('${m.id}')">${status === "new" ? "Start" : "Open"}</button>
+    </div>`;
+  }).join("")}</div>`;
+}
+
+/* ---------- review / fumble views ---------- */
+function viewHeader(title, sub){
+  return `<div class="crumbs"><button class="link" onclick="goHome()">← Today</button></div>
+    <header class="mod-head"><div class="eyebrow">Spaced review</div><h1>${esc(title)}</h1><p class="sub">${sub}</p></header>`;
+}
+function renderReview(){
+  if(!S.quiz){
+    return `${viewHeader("Nothing due", "You're clear for today. Go learn something new, or come back tomorrow.")}
+      <div class="card empty"><h2>Review queue is empty</h2><p>Questions you answer will appear here on the 1 → 3 → 7 → 14 → 30 day schedule.</p>
+      <div class="quiz-actions" style="justify-content:center"><button class="btn primary" onclick="goHome()">Today</button></div></div>`;
+  }
+  if(S.quiz.done) return `${viewHeader("Review complete", "Marks updated.")}${renderQuizSummary()}`;
+  return `${viewHeader("Due today", `${S.quiz.questions.length} question${S.quiz.questions.length === 1 ? "" : "s"} from across your tracks.`)}${renderQuizCard()}`;
+}
+function renderFumble(){
+  if(!S.quiz){
+    return `${viewHeader("Fumbles", "Nothing to retry.")}
+      <div class="card empty"><h2>No open fumbles</h2><p>Wrong answers from quizzes land here until you clear them.</p>
+      <div class="quiz-actions" style="justify-content:center"><button class="btn primary" onclick="goHome()">Today</button></div></div>`;
+  }
+  if(S.quiz.done) return `${viewHeader("Fumble retry complete", "Marks updated.")}${renderQuizSummary()}`;
+  return `${viewHeader("Fumble retry", `${S.quiz.questions.length} question${S.quiz.questions.length === 1 ? "" : "s"} you previously missed.`)}${renderQuizCard()}`;
+}
+
+/* ---------- home ---------- */
+function courseInfo(){ return (S.content && S.content.course) || { title: "StudyLab", subject: "" }; }
+function renderEmptyCourse(){
+  return `<div class="home-hero"><div>
+      <div class="eyebrow">${esc(courseInfo().title)}</div>
+      <h1>No lessons yet</h1>
+      <p class="sub">Your tutor writes them. In a terminal in this repo, open your agent (Claude Code, Hermes, …) and say:</p>
+    </div></div>
+    <div class="card prose"><pre><code>Read AGENTS.md and start teaching me.</code></pre>
+      <p>It will interview you about your goals, give you a short placement check, propose a plan for you to approve, and then add lessons here. This page refreshes by itself.</p></div>`;
+}
+function renderHome(){
+  if(!(S.content.modules || []).length) return renderEmptyCourse();
+  const streams = tracksWithModules();
+  const streak = S.state.streak.count || 0;
+  const due = dueCount(), fumbles = fumbleCount();
+  const reviewStrip = (due || fumbles) ? `<div class="card review-strip">
+      <div><div class="rs-text">${due ? `<b>${due}</b> question${due === 1 ? "" : "s"} due for review` : "No reviews due"}${fumbles ? ` · <b>${fumbles}</b> fumble${fumbles === 1 ? "" : "s"} to retry` : ""}</div>
+      <div class="rs-sub">Spaced repetition: 1 → 3 → 7 → 14 → 30 days. Do these before new material.</div></div>
+      <div class="card-actions">
+        ${due ? `<button class="btn primary" onclick="startReview()">Review due</button>` : ""}
+        ${fumbles ? `<button class="btn ghost" onclick="startFumble()">Retry fumbles</button>` : ""}
+      </div>
+    </div>` : "";
+  const pend = pendingInbox();
+  const inboxStrip = pend.length ? `<div class="card review-strip" style="border-color:#4c3d7a">
+      <div><div class="rs-text"><b>${pend.length}</b> lesson${pend.length === 1 ? "" : "s"} from your tutor in your inbox</div>
+      <div class="rs-sub">Newest: ${esc(pend[pend.length - 1].title)}</div></div>
+      <div class="card-actions"><button class="btn primary" onclick="goInbox()">Inbox</button></div>
+    </div>` : "";
+  const cards = streams.map(t => {
+    const mods = t.modules;
+    const completeCount = mods.filter(m => stats(m).complete).length;
+    const next = mods.find(m => !stats(m).complete) || mods[mods.length - 1];
+    const st = stats(next);
+    const avg = Math.round(mods.reduce((a, m) => a + stats(m).pct, 0) / mods.length);
+    return `<div class="track-card" style="--tc:${t.color}">
+      <div class="track-card-top"><h3>${esc(t.name)}</h3><span class="track-count">${completeCount}/${mods.length} done</span></div>
+      <div class="blurb">${esc(t.blurb || "")}</div>
+      <div class="next-mod">
+        <div class="next-label">${st.complete ? "Revisit" : "Next"}: <b>${esc(next.id)}</b> ${esc(next.title)}</div>
+        <div class="bar"><i style="width:${avg}%;background:${t.color}"></i></div>
+        ${st.parts ? `<div class="parts-mini">${st.parts.partsDone}/${st.parts.partsTotal} parts · Synthesis ${st.parts.synth.unlocked ? (st.parts.synth.complete ? "✓" : "open") : "🔒"} · L${st.parts.level}</div>` : ""}
+      </div>
+      <div class="card-actions">
+        <button class="btn primary" onclick="openModule('${next.id}','learn')">Open</button>
+        ${st.parts ? `<button class="btn ghost" onclick="continueModule('${next.id}')">Continue</button>`
+                   : `<button class="btn ghost" onclick="startModuleQuiz('${next.id}')">Quiz</button>`}
+      </div>
+    </div>`;
+  }).join("");
+  return `
+    <div class="home-hero">
+      <div>
+        <div class="eyebrow">${esc(courseInfo().title)}</div>
+        <h1>Pick a stream. Switch when bored.</h1>
+        <p class="sub">Short brief → closed-book quiz → code that runs against hidden tests. Wrong answers come back on a spaced schedule.</p>
+      </div>
+      <div class="streak-card"><b>${streak}</b><span>day streak</span></div>
+    </div>
+    ${reviewStrip}
+    ${inboxStrip}
+    <div class="stream-grid">${cards}</div>
+    <div class="how">
+      <b>How it works:</b> your tutor (an AI agent in your terminal) writes lessons for you: a brief, a closed-book quiz, and code that runs on this machine against hidden tests. Quizzes schedule spaced reviews. New lessons land in the Inbox. Use <b>Ask tutor</b> when stuck and <b>Request next</b> to steer; your tutor reads both the next time it runs.
+    </div>`;
+}
+
+/* ---------- app chrome ---------- */
+function sidebarHtml(){
+  const streams = tracksWithModules();
+  const tracksHtml = streams.map(t => {
+    const links = t.modules.map(m => {
+      const st = stats(m);
+      const tag = m.inbox && inboxStatus(m) !== "finished" ? `<span class="mod-tag">${inboxStatus(m) === "new" ? "new" : "inbox"}</span>` : "";
+      return `<button class="mod-link ${S.view === "module" && S.moduleId === m.id ? "active" : ""}" onclick="openModule('${m.id}','learn')">
+        <span class="track-dot" style="background:${t.color}"></span>
+        <span class="mod-title">${esc(m.id)} · ${esc(m.title)}</span>
+        ${tag}<span class="mod-pct">${st.parts ? `${st.parts.partsDone}/${st.parts.partsTotal}` : st.pct + "%"}</span>
+      </button>`;
+    }).join("");
+    return `<div class="track-group">
+      <div class="side-track-head"><span class="track-dot" style="background:${t.color}"></span>${esc(t.name)}</div>
+      ${links}
+    </div>`;
+  }).join("");
+  const due = dueCount(), fumbles = fumbleCount(), inbox = pendingInbox().length;
+  const pill = n => `<span class="pill ${n ? "" : "zero"}">${n}</span>`;
+  return `
+    <div class="brand">
+      <div class="logo">▚</div>
+      <div><div class="brand-name">${esc(courseInfo().title)}</div><div class="brand-sub">StudyLab${courseInfo().subject ? " · " + esc(courseInfo().subject) : ""}</div></div>
+    </div>
+    <div class="stats">
+      <div class="stat"><b>${S.state.streak.count || 0}</b><span>day streak</span></div>
+      <div class="stat"><b>${due + fumbles}</b><span>in queue</span></div>
+    </div>
+    <nav class="nav">
+      <button class="nav-btn ${S.view === "home" ? "active" : ""}" onclick="goHome()">Today</button>
+      <button class="nav-btn ${S.view === "inbox" ? "active" : ""}" onclick="goInbox()">Inbox ${pill(inbox)}</button>
+      <button class="nav-btn ${S.view === "review" ? "active" : ""}" onclick="startReview()">Review due ${pill(due)}</button>
+      <button class="nav-btn ${S.view === "fumble" ? "active" : ""}" onclick="startFumble()">Fumbles ${pill(fumbles)}</button>
+    </nav>
+    <div class="side-tools">
+      <button class="btn small" onclick="openAsk()">Ask tutor</button>
+      <button class="btn small" onclick="openRequest(S.view === 'module' ? S.moduleId : '')">Request next</button>
+      <button class="btn small" onclick="copyReport()">Copy report</button>
+      <button class="btn small ghost" onclick="pollContent(true)" title="Check for new lessons">Refresh</button>
+    </div>
+    <div class="side-flash">${esc(S.flash)}</div>
+    <div class="side-tracks">${tracksHtml}</div>
+    <div class="side-foot">State saved locally · ${todayStr()}</div>`;
+}
+function mainHtml(){
+  if(S.view === "home") return renderHome();
+  if(S.view === "review") return renderReview();
+  if(S.view === "fumble") return renderFumble();
+  if(S.view === "inbox") return renderInbox();
+  if(S.view === "module"){
+    const m = moduleById(S.moduleId);
+    if(!m) return `<div class="card empty"><h2>Module not found</h2><button class="btn" onclick="goHome()">Today</button></div>`;
+    if(isParts(m)){
+      if(S.partId === INTRO) return renderIntro(m);
+      if(S.partId) return renderUnitPage(m, S.partId);
+      return renderModuleOverview(m);
+    }
+    const t = trackById(m.track), fu = unitOf(m, null);
+    return `<div class="crumbs"><button class="link" onclick="goHome()">← Today</button></div>
+      <header class="mod-head">
+        <div class="mod-meta"><span class="track-pill" style="color:${t.color};border-color:${t.color}">${esc(t.name)} · ${esc(m.id)}</span><span class="sub" style="font-size:12px">${m.minutes || 30} min</span>${m.inbox ? `<span class="mod-tag">from tutor</span>` : ""}</div>
+        <h1>${esc(m.title)}</h1>
+        <p class="sub">${inline(m.subtitle || "")}</p>
+      </header>
+      <div class="tabs">
+        <button class="tab ${S.tab === "learn" ? "active" : ""}" onclick="setTab('learn')">Brief</button>
+        <button class="tab ${S.tab === "quiz" ? "active" : ""}" onclick="setTab('quiz')">Quiz</button>
+        ${(m.challenges || []).length ? `<button class="tab ${S.tab === "code" ? "active" : ""}" onclick="setTab('code')">Code</button>` : ""}
+      </div>
+      <section class="tab-body">
+        ${S.tab === "learn" ? renderLearn(fu) : S.tab === "quiz" ? renderQuiz(fu) : S.tab === "finish" ? renderFinish(m) : renderCode(fu)}
+      </section>`;
+  }
+  return "";
+}
+function ensureShell(){
+  if(document.getElementById("main")) return;
+  document.getElementById("app").innerHTML = `<aside class="sidebar" id="side"></aside><main class="main" id="main"></main>`;
+}
+function editorSnapshot(){
+  const el = document.getElementById("code-editor");
+  if(!el) return null;
+  return { cid: S.challengeId, top: el.scrollTop, left: el.scrollLeft, ss: el.selectionStart, se: el.selectionEnd,
+           focused: document.activeElement === el };
+}
+function restoreEditor(snap){
+  const el = document.getElementById("code-editor");
+  if(!el || !snap || snap.cid !== S.challengeId) return;
+  el.scrollTop = snap.top; el.scrollLeft = snap.left;
+  if(snap.focused){ el.focus({ preventScroll: true }); el.setSelectionRange(snap.ss, snap.se); }
+}
+function renderToast(){
+  const el = document.getElementById("toast");
+  const queue = quizActive() ? [] : unseenInbox();   // never interrupt an active quiz; the queue waits
+  if(!queue.length){ el.className = ""; el.innerHTML = ""; return; }
+  const m = queue[0];
+  el.className = "show";
+  el.innerHTML = `<div class="toast-card" role="status">
+    <div class="tt">New lesson from your tutor: <b>${esc(m.title)}</b>
+      <small>${esc(trackById(m.track).name)} · ${esc(m.id)}${queue.length > 1 ? ` · +${queue.length - 1} more in Inbox` : ""}</small></div>
+    <button class="btn primary small" onclick="startInbox('${m.id}')">Start</button>
+    <button class="x-btn" title="Later (stays in Inbox)" onclick="markSeen('${m.id}'); renderChrome();">×</button>
+  </div>`;
+}
+function renderChrome(){
+  ensureShell();
+  document.getElementById("side").innerHTML = sidebarHtml();
+  renderToast();
+}
+function render(resetMain){
+  ensureShell();
+  const main = document.getElementById("main");
+  const y = main.scrollTop, snap = editorSnapshot();
+  renderChrome();
+  main.innerHTML = mainHtml();
+  main.scrollTop = resetMain ? 0 : y;
+  if(resetMain) window.scrollTo(0, 0);
+  restoreEditor(snap);
+}
+
+/* ---------- live content (the tutor pushes lessons into lessons/) ---------- */
+let lastContentRaw = "";
+async function pollContent(manual){
+  if(document.hidden && !manual) return;
+  let raw;
+  try{
+    const r = await fetch("/api/content", { cache: "no-store" });
+    if(!r.ok) throw new Error("HTTP " + r.status);
+    raw = await r.text();
+  } catch(e){ if(manual) flash("Server unreachable"); return; }
+  if(raw === lastContentRaw){ if(manual) flash("Up to date"); return; }
+  lastContentRaw = raw;
+  S.content = JSON.parse(raw);
+  migrateAll();
+  const pm = S.view === "module" ? moduleById(S.moduleId) : null;
+  const safeToRerender = S.view === "home" || S.view === "inbox"
+    || (S.view === "module" && (S.tab === "learn" || (isParts(pm) && (!S.partId || S.partId === INTRO))));
+  if(safeToRerender) render(); else renderChrome();   // never wipe a half-typed answer or code
+  if(manual) flash("Content refreshed");
+}
+
+/* ---------- boot ---------- */
+async function boot(){
+  try{
+    const [contentRaw, state] = await Promise.all([
+      fetch("/api/content").then(r => r.text()),
+      fetch("/api/state").then(r => { save.rev = r.headers.get("ETag"); return r.json(); }),
+    ]);
+    lastContentRaw = contentRaw;
+    S.content = JSON.parse(contentRaw);
+    S.state = normalizeState(state);
+    migrateAll();
+    render(true);
+    setInterval(pollContent, 2000);
+  } catch(e){
+    document.getElementById("app").innerHTML = `<div class="fatal">Could not reach the local server. Start it with <code>./start</code> in the StudyLab folder.<br><br>${esc(String(e))}</div>`;
+  }
+}
+document.addEventListener("keydown", e => { if(e.key === "Escape") closeModal(); });
+document.addEventListener("visibilitychange", () => { if(!document.hidden){ pollContent(); refreshState(); } });
+boot();
+</script>
+</body>
+</html>

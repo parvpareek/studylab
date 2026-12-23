@@ -1,0 +1,133 @@
+{
+  "id": "PY0-placement",
+  "track": "PY0",
+  "track_meta": {
+    "name": "Start here",
+    "color": "#38bdf8",
+    "blurb": "Placement and orientation"
+  },
+  "role": "diagnostic",
+  "title": "Placement check",
+  "subtitle": "About 10 minutes. Not graded: it decides where we start.",
+  "minutes": 10,
+  "brief": "This check tells your tutor what you already know, so lessons skip what you know and slow down where it matters.\n\nAnswer honestly. **Pick \"I don't know yet\" whenever that's true**: it is more useful than a guess. Nothing here goes into your review queue.",
+  "quiz": [
+    {
+      "id": "PY0-q1",
+      "type": "predict",
+      "concepts": [
+        "py.basics.references"
+      ],
+      "prompt": "What does this print?",
+      "code": "a = [1, 2]\nb = a\nb.append(3)\nprint(a)",
+      "accept": [
+        "[1, 2, 3]",
+        "[1,2,3]"
+      ],
+      "explanation": "`b = a` makes `b` a second name for the same list, so appending through `b` changes the list `a` names too. Prints `[1, 2, 3]`."
+    },
+    {
+      "id": "PY0-q2",
+      "type": "mcq",
+      "concepts": [
+        "py.functions.defaults"
+      ],
+      "prompt": "What does the last line print?",
+      "options": [
+        "[2]",
+        "[1, 2]",
+        "An error: items is not defined",
+        "I don't know yet"
+      ],
+      "answer": 1,
+      "explanation": "The default list is created once, when `def` runs, and shared by every call that doesn't pass `items`. The first call appended 1, the second appends 2: `[1, 2]`.",
+      "code": "def add(x, items=[]):\n    items.append(x)\n    return items\n\nadd(1)\nprint(add(2))"
+    },
+    {
+      "id": "PY0-q3",
+      "type": "mcq",
+      "concepts": [
+        "py.functions.closures"
+      ],
+      "prompt": "What does `make()` return?",
+      "options": [
+        "[0, 1, 2]",
+        "[2, 2, 2]",
+        "[3, 3, 3]",
+        "I don't know yet"
+      ],
+      "answer": 1,
+      "explanation": "Each lambda looks up `i` when it is *called*, not when it is created. By then the loop has finished with `i == 2`, so all three return 2: `[2, 2, 2]`.",
+      "code": "def make():\n    fs = []\n    for i in range(3):\n        fs.append(lambda: i)\n    return [f() for f in fs]"
+    },
+    {
+      "id": "PY0-q4",
+      "type": "predict",
+      "concepts": [
+        "py.iteration.comprehensions"
+      ],
+      "prompt": "What does this print?",
+      "code": "print([n * n for n in range(5) if n % 2])",
+      "accept": [
+        "[1, 9]",
+        "[1,9]"
+      ],
+      "explanation": "`range(5)` is 0..4; `n % 2` is truthy for the odd numbers 1 and 3; their squares are 1 and 9."
+    },
+    {
+      "id": "PY0-q5",
+      "type": "mcq",
+      "concepts": [
+        "py.iteration.generators"
+      ],
+      "prompt": "What does the last line print?",
+      "options": [
+        "1 [1, 2]",
+        "1 [2]",
+        "1 []",
+        "I don't know yet"
+      ],
+      "answer": 1,
+      "explanation": "A generator remembers where it stopped. `next(g)` consumes the first value (1); `list(g)` collects what's left: `[2]`.",
+      "code": "def gen():\n    yield 1\n    yield 2\n\ng = gen()\nprint(next(g), list(g))"
+    },
+    {
+      "id": "PY0-q6",
+      "type": "mcq",
+      "concepts": [
+        "py.data-model"
+      ],
+      "prompt": "You want `len(obj)` to work on your own class. What do you define?",
+      "options": [
+        "A method named `length`",
+        "A method named `__len__`",
+        "A property named `size`",
+        "I don't know yet"
+      ],
+      "answer": 1,
+      "explanation": "`len()` calls the object's `__len__` method. This is Python's data model: built-in functions and operators call special (\"dunder\") methods."
+    },
+    {
+      "id": "PY0-q7",
+      "type": "mcq",
+      "concepts": [
+        "py.tooling"
+      ],
+      "prompt": "What is a virtual environment (`python -m venv .venv`) for?",
+      "options": [
+        "It makes Python run faster",
+        "It gives a project its own installed packages, separate from other projects",
+        "It is required to run any Python script",
+        "I don't know yet"
+      ],
+      "answer": 1,
+      "explanation": "A venv is an isolated set of installed packages (and a link to an interpreter), so each project can pin its own dependency versions."
+    }
+  ],
+  "explain_prompt": "Anything about your experience you want your tutor to know?",
+  "source": {
+    "generated_by": "template",
+    "created_at": "2026-01-05T18:30:00Z",
+    "reason": "Placement check before planning"
+  }
+}

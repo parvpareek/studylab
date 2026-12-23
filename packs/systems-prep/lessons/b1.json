@@ -1,0 +1,141 @@
+{
+  "id": "B1",
+  "track": "B",
+  "order": 1,
+  "title": "WebSocket protocol and lifecycle",
+  "subtitle": "Handshake, frames, heartbeats, and the ways a connection quietly dies",
+  "minutes": 35,
+  "brief": "## What a WebSocket is\n\nA WebSocket (RFC 6455) is a long-lived, **full-duplex** message channel over one TCP connection. It starts life as an ordinary HTTP/1.1 request and then *upgrades*. After that, either side can send a message at any time, with no new request per message.\n\n## The upgrade handshake\n\n```\nGET /chat HTTP/1.1\nHost: example.com\nUpgrade: websocket\nConnection: Upgrade\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\nSec-WebSocket-Version: 13\n```\n\n```\nHTTP/1.1 101 Switching Protocols\nUpgrade: websocket\nConnection: Upgrade\nSec-WebSocket-Accept: s3pPLMBiTxaQ9kYGzzhZRbK+xOo=\n```\n\n- `Sec-WebSocket-Key` is 16 random bytes, base64-encoded.\n- `Sec-WebSocket-Accept` = base64(SHA-1(key + `258EAFA5-E914-47DA-95CA-C5AB0DC85B11`)). It proves the server actually speaks WebSocket. It is **not** authentication.\n- Any status other than **101** means there is no WebSocket. Auth happens here, at the handshake (cookie, or a token in the URL, because the browser `WebSocket` API cannot set custom headers).\n\n## Frames\n\nAfter the 101, bytes flow as frames:\n\n- Byte 0: **FIN** bit (last frame of a message) and a 4-bit **opcode**.\n- Byte 1: **MASK** bit and a 7-bit length. `126` means the real length is in the next 2 bytes; `127` means the next 8 bytes.\n- Then a 4-byte masking key (if masked), then the payload.\n\nOpcodes: `0x0` continuation, `0x1` text (must be valid UTF-8), `0x2` binary, `0x8` close, `0x9` ping, `0xA` pong.\n\n- **Client \u2192 server frames must be masked**; server \u2192 client frames must not be. Unmask with `payload[i] ^ key[i % 4]`. Masking protects proxies from cache-poisoning tricks; it is not encryption (use `wss://` for that).\n- Control frames (close/ping/pong) carry at most 125 bytes and are never fragmented.\n- A big message can be split: first frame has the text/binary opcode with FIN=0, then continuation frames, the last with FIN=1.\n\n## Ping, pong, heartbeats\n\nA ping must be answered with a pong carrying the same payload. Browsers answer pings automatically, but page JavaScript cannot send pings, so apps that need client-side detection often add their own heartbeat messages.\n\nA pong that arrives in time proves a full round trip through both endpoints **and every proxy in between** worked recently. Worst-case detection time is about interval + timeout. The Python `websockets` library defaults to `ping_interval=20` and `ping_timeout=20` seconds.\n\n## How connections die\n\n- **Clean close:** one side sends a close frame with a code, the other replies with close, then TCP closes.\n- **Close codes:** `1000` normal, `1001` going away (server restart, tab closed), `1002` protocol error, `1003` unsupported data, `1008` policy violation, `1009` message too big, `1011` server error. `1006` = abnormal closure: it is **never sent on the wire**; your library reports it when the connection dropped with no close frame.\n- **Half-open:** the peer vanished (power loss, NAT entry dropped, network change) and no FIN or RST ever arrives. Your socket still says \"open\". You only find out when a write eventually fails, or never if you don't write. TCP keepalive is off by default, and on Linux the first probe waits 2 hours (`tcp_keepalive_time = 7200`). Application heartbeats fix this.\n- **Idle timeouts:** proxies and load balancers cut idle connections. nginx `proxy_read_timeout` and the AWS ALB idle timeout both default to 60 s. Heartbeat comfortably under the smallest idle timeout on the path.\n- **Size limits:** servers cap message size and close with `1009` when exceeded (Python `websockets` defaults to 1 MiB).\n\n## WebSocket vs SSE vs polling\n\n- **Polling:** simplest; latency is the poll interval; wasteful when nothing changes.\n- **SSE** (`text/event-stream`): server \u2192 client only, plain HTTP, text. `EventSource` reconnects on its own and sends `Last-Event-ID`. Great for one-way streams like LLM tokens.\n- **WebSocket:** both directions, binary, low per-message overhead. You own heartbeats, reconnection, and resume.\n",
+  "quiz": [
+    {
+      "id": "B1-q1",
+      "type": "mcq",
+      "prompt": "What status code does a server return to accept a WebSocket upgrade?",
+      "options": [
+        "200 OK",
+        "101 Switching Protocols",
+        "204 No Content",
+        "426 Upgrade Required"
+      ],
+      "answer": 1,
+      "explanation": "`101 Switching Protocols` plus a correct `Sec-WebSocket-Accept` completes the handshake. Anything else means no WebSocket."
+    },
+    {
+      "id": "B1-q2",
+      "type": "mcq",
+      "prompt": "Which frames must be masked?",
+      "options": [
+        "All frames in both directions",
+        "Server-to-client frames",
+        "Client-to-server frames",
+        "Only control frames"
+      ],
+      "answer": 2,
+      "explanation": "RFC 6455: a client masks every frame it sends; a server must not mask. A server that receives an unmasked client frame should close the connection."
+    },
+    {
+      "id": "B1-q3",
+      "type": "short",
+      "prompt": "What is the opcode of a ping frame? (hex or decimal)",
+      "accept": [
+        "0x9",
+        "9",
+        "0x09"
+      ],
+      "explanation": "`0x9` is ping and `0xA` is pong. `0x8` is close; `0x1` text and `0x2` binary."
+    },
+    {
+      "id": "B1-q4",
+      "type": "mcq",
+      "prompt": "Your client logs close code `1006`. What happened?",
+      "options": [
+        "The server closed normally",
+        "The server is restarting (going away)",
+        "The connection dropped without a close frame; 1006 is never sent on the wire",
+        "The message was too big"
+      ],
+      "answer": 2,
+      "explanation": "1006 (abnormal closure) is reserved for local reporting: the TCP connection ended without the close handshake. 1000 is normal, 1001 going away, 1009 too big."
+    },
+    {
+      "id": "B1-q5",
+      "type": "mcq",
+      "prompt": "A user's laptop loses Wi-Fi. Why can the server's socket still look open minutes later?",
+      "options": [
+        "WebSockets reconnect automatically",
+        "No FIN or RST arrives when a peer vanishes, so with no traffic nothing reveals the loss",
+        "The server's kernel buffers hide the error forever",
+        "Close frames are delayed by Nagle's algorithm"
+      ],
+      "answer": 1,
+      "explanation": "That is a half-open connection. TCP only learns the peer is gone when it tries to send and retransmissions fail, or when keepalive probes (off by default) fail. Heartbeats force that traffic."
+    },
+    {
+      "id": "B1-q6",
+      "type": "mcq",
+      "prompt": "A load balancer in the path has a 60 s idle timeout. Which heartbeat setting is sensible?",
+      "options": [
+        "Ping every 90 s",
+        "Ping every 60 s",
+        "Ping every 20-30 s",
+        "None: TCP keepalive covers it"
+      ],
+      "answer": 2,
+      "explanation": "Heartbeat well under the smallest idle timeout so the connection never looks idle. At exactly 60 s you race the timer; default TCP keepalive waits hours."
+    },
+    {
+      "id": "B1-q7",
+      "type": "predict",
+      "prompt": "What does this print? (numbers separated by spaces)",
+      "code": "def len_field(n):\n    # value of the 7-bit length field in byte 1 of a frame header\n    if n <= 125:\n        return n\n    if n <= 0xFFFF:\n        return 126\n    return 127\n\nprint(len_field(125), len_field(126), len_field(70000))",
+      "accept": [
+        "125 126 127"
+      ],
+      "explanation": "0-125 fit directly. 126 signals a 16-bit length in the next 2 bytes (up to 65535). 70000 needs the 64-bit form, signalled by 127."
+    },
+    {
+      "id": "B1-q8",
+      "type": "mcq",
+      "prompt": "You stream LLM tokens one way, server to browser, and want reconnection for free. Best default?",
+      "options": [
+        "WebSocket",
+        "Server-Sent Events (SSE)",
+        "Short polling every 100 ms",
+        "Raw TCP"
+      ],
+      "answer": 1,
+      "explanation": "SSE is one-way over plain HTTP; `EventSource` reconnects automatically and sends `Last-Event-ID` so the server can resume. Use WebSockets when the client must send too."
+    }
+  ],
+  "challenges": [
+    {
+      "id": "B1-c1",
+      "kind": "write",
+      "title": "Compute Sec-WebSocket-Accept",
+      "prompt": "Implement `accept_key(key)`: the value a server puts in `Sec-WebSocket-Accept` for a client's `Sec-WebSocket-Key`.\n\nRule: SHA-1 of `key + GUID` (as ASCII bytes), then base64-encode the 20-byte digest and return it as a `str`. The RFC 6455 example key `dGhlIHNhbXBsZSBub25jZQ==` must give `s3pPLMBiTxaQ9kYGzzhZRbK+xOo=`.",
+      "template": "import base64\nimport hashlib\n\nGUID = \"258EAFA5-E914-47DA-95CA-C5AB0DC85B11\"\n\ndef accept_key(key: str) -> str:\n    # TODO: base64(sha1(key + GUID))\n    raise NotImplementedError\n",
+      "solution": "import base64\nimport hashlib\n\nGUID = \"258EAFA5-E914-47DA-95CA-C5AB0DC85B11\"\n\ndef accept_key(key: str) -> str:\n    digest = hashlib.sha1((key + GUID).encode(\"ascii\")).digest()\n    return base64.b64encode(digest).decode(\"ascii\")\n",
+      "tests": "import base64 as _b64, hashlib as _h, os as _os\n\n_got = accept_key(\"dGhlIHNhbXBsZSBub25jZQ==\")\nassert isinstance(_got, str), f\"return a str, not {type(_got).__name__}\"\nassert _got == \"s3pPLMBiTxaQ9kYGzzhZRbK+xOo=\", f\"RFC 6455 example: got {_got!r}\"\nfor _ in range(5):\n    _k = _b64.b64encode(_os.urandom(16)).decode()\n    _want = _b64.b64encode(_h.sha1((_k + \"258EAFA5-E914-47DA-95CA-C5AB0DC85B11\").encode()).digest()).decode()\n    assert accept_key(_k) == _want, f\"wrong accept value for key {_k}\"\nprint(\"TESTS PASSED\")\n",
+      "hints": [
+        "`hashlib.sha1(data).digest()` returns 20 raw bytes; don't hex-encode it.",
+        "`base64.b64encode(...)` returns bytes; call `.decode()` to get a str."
+      ],
+      "timeout": 5
+    },
+    {
+      "id": "B1-c2",
+      "kind": "write",
+      "title": "Decode a masked client frame",
+      "prompt": "Implement `decode_frame(data)` for **one complete client-to-server frame**. Return `(fin, opcode, payload)` with the payload unmasked.\n\n- Byte 0: FIN is `0x80`; opcode is the low 4 bits.\n- Byte 1: MASK is `0x80`; the low 7 bits are the length. `126` means the next 2 bytes hold the length; `127` means the next 8 bytes. Big-endian.\n- Then the 4-byte masking key, then the payload. Unmask with `payload[i] ^ key[i % 4]`.\n- Raise `ValueError` if the MASK bit is not set: clients must mask.",
+      "template": "def decode_frame(data: bytes) -> tuple[bool, int, bytes]:\n    fin = bool(data[0] & 0x80)\n    opcode = data[0] & 0x0F\n    # TODO: check the MASK bit, read the length (7-bit / 126 / 127),\n    # read the 4-byte key, unmask the payload\n    raise NotImplementedError\n",
+      "solution": "def decode_frame(data: bytes) -> tuple[bool, int, bytes]:\n    fin = bool(data[0] & 0x80)\n    opcode = data[0] & 0x0F\n    if not data[1] & 0x80:\n        raise ValueError(\"client frames must be masked\")\n    n = data[1] & 0x7F\n    i = 2\n    if n == 126:\n        n = int.from_bytes(data[2:4], \"big\")\n        i = 4\n    elif n == 127:\n        n = int.from_bytes(data[2:10], \"big\")\n        i = 10\n    key = data[i:i + 4]\n    body = data[i + 4:i + 4 + n]\n    return fin, opcode, bytes(b ^ key[j % 4] for j, b in enumerate(body))\n",
+      "tests": "import os as _os, struct as _st\n\ndef _frame(payload, opcode=1, fin=True, mask=True):\n    head = bytes([(0x80 if fin else 0) | opcode])\n    n = len(payload)\n    mbit = 0x80 if mask else 0\n    if n <= 125:\n        head += bytes([mbit | n])\n    elif n <= 0xFFFF:\n        head += bytes([mbit | 126]) + _st.pack(\"!H\", n)\n    else:\n        head += bytes([mbit | 127]) + _st.pack(\"!Q\", n)\n    if not mask:\n        return head + payload\n    key = _os.urandom(4)\n    return head + key + bytes(b ^ key[i % 4] for i, b in enumerate(payload))\n\nassert decode_frame(_frame(b\"hello\")) == (True, 1, b\"hello\"), decode_frame(_frame(b\"hello\"))\n_mid = bytes(range(256)) + b\"x\" * 44\nassert decode_frame(_frame(_mid, opcode=2)) == (True, 2, _mid), \"16-bit length (126) path\"\n_big = _os.urandom(70000)\nassert decode_frame(_frame(_big, opcode=2)) == (True, 2, _big), \"64-bit length (127) path\"\nassert decode_frame(_frame(b\"hb\", opcode=9)) == (True, 9, b\"hb\"), \"ping frame\"\nassert decode_frame(_frame(b\"part\", fin=False)) == (False, 1, b\"part\"), \"FIN bit\"\nassert decode_frame(_frame(b\"\", opcode=8)) == (True, 8, b\"\"), \"empty close frame\"\ntry:\n    decode_frame(_frame(b\"nope\", mask=False))\nexcept ValueError:\n    pass\nelse:\n    raise AssertionError(\"an unmasked client frame must raise ValueError\")\nprint(\"TESTS PASSED\")\n",
+      "hints": [
+        "`int.from_bytes(data[2:4], \"big\")` reads the 16-bit extended length.",
+        "Track an offset `i`: 2 after the first two bytes, +2 or +8 for extended lengths, +4 for the key."
+      ],
+      "timeout": 5
+    }
+  ],
+  "explain_prompt": "In 60 seconds: how does a WebSocket connection die without anyone noticing, and how do you detect it? Mention half-open connections, idle timeouts, and what a heartbeat proves."
+}

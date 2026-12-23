@@ -1,0 +1,37 @@
+{
+  "about": "Total beginner. Steady learner who finds their feet after a few sittings.",
+  "knows": [],
+  "rusty": [],
+  "rates": {
+    "known": 0.03,
+    "rusty": 0.3,
+    "new": 0.22,
+    "untaught": 0.55
+  },
+  "misconceptions": [
+    {
+      "match": "input",
+      "wrong": "6",
+      "rate": 0.7,
+      "explain_gap": "I still don't get why I can't just add 1 to what I typed."
+    },
+    {
+      "match": "loop",
+      "wrong": "1 2 3 4 5",
+      "rate": 0.6,
+      "explain_gap": "range(1, 5) should go up to 5, right?",
+      "also": [
+        "range",
+        "for"
+      ]
+    }
+  ],
+  "speeds_up_after": 3,
+  "days_between": 1,
+  "feel": {
+    "easy_at": 0.8,
+    "hard_below": 0.6
+  },
+  "explain": "It's about {ideas}. The computer does exactly the steps I write, in order, so I have to be precise.",
+  "unmatched": "new"
+}

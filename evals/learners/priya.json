@@ -1,0 +1,48 @@
+{
+  "about": "Learned Python in college 4 years ago, mostly forgot. Recognizes more than they can write. Old habits.",
+  "knows": [
+    "print",
+    "string",
+    "variable",
+    "if",
+    "loop"
+  ],
+  "rusty": [
+    "function",
+    "list",
+    "dict",
+    "comprehension",
+    "file",
+    "exception",
+    "class",
+    "type"
+  ],
+  "rates": {
+    "known": 0.04,
+    "rusty": 0.4,
+    "new": 0.18,
+    "untaught": 0.5
+  },
+  "misconceptions": [
+    {
+      "match": "slice",
+      "wrong": "[1, 2, 3, 4]",
+      "rate": 0.6,
+      "explain_gap": "I thought a[1:4] includes index 4."
+    },
+    {
+      "match": "default",
+      "wrong": "[1]",
+      "rate": 0.65,
+      "explain_gap": "I thought a default list starts empty on every call."
+    }
+  ],
+  "speeds_up_after": 2,
+  "days_between": 1,
+  "feel": {
+    "easy_at": 0.8,
+    "hard_below": 0.6
+  },
+  "explain": "{ideas}: it came back once I saw examples. Writing it from a blank file is still the slow part.",
+  "unmatched": "rusty"
+}

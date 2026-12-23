@@ -1,0 +1,388 @@
+{
+  "id": "FND1",
+  "track": "FND",
+  "order": 1,
+  "schema_version": 1,
+  "role": "lesson",
+  "track_meta": {
+    "name": "Foundations",
+    "color": "#fbbf24",
+    "blurb": "How a computer runs your code"
+  },
+  "title": "How your computer runs code",
+  "subtitle": "A cook, a counter, a recipe, and your first two lines of Python",
+  "minutes": 25,
+  "concepts": [
+    "fnd.how-code-runs"
+  ],
+  "source": {
+    "generated_by": "studylab template",
+    "created_at": "2026-12-21T00:00:00Z",
+    "reason": "Your first lesson: what happens when code runs, then print and reading errors."
+  },
+  "intro": {
+    "title": "Where this is going",
+    "minutes": 2,
+    "brief": "## In a few weeks, you'll write this\n\n```python\n@app.get(\"/hello/{name}\")\ndef hello(name):\n    return {\"message\": f\"Hello, {name}!\"}\n```\n\nFour lines that answer anyone on the internet who visits `/hello/Sam`. Today it looks like noise. By the end of this course you'll be able to explain every symbol in it.\n\n## Today\n\nThree tiny steps, about 8 minutes each:\n\n1. What actually happens inside the computer when code runs.\n2. Make the computer say something.\n3. Read an error message (they're help, not failure).",
+    "goals": [
+      "Describe what the CPU, memory and disk do, using the kitchen analogy",
+      "Write a program that prints text",
+      "Fix a program using its error message"
+    ]
+  },
+  "parts": [
+    {
+      "id": "FND1-p1",
+      "order": 1,
+      "minutes": 8,
+      "title": "The computer is a kitchen",
+      "subtitle": "CPU, memory, disk, and a recipe",
+      "concepts": [
+        "fnd.how-code-runs"
+      ],
+      "brief": "**Your computer does billions of steps a second. So why does it need you to spell out every single one?**\n\n## The kitchen\n\nPicture a restaurant kitchen:\n\n- **CPU** (processor) = the **cook**: does one small step at a time, extremely fast.\n- **Program** = a **recipe**: exact steps, in order.\n- **Memory** (RAM) = the **counter**: what's being worked on right now; wiped when the kitchen closes.\n- **Disk** (files) = the **pantry**: kept after closing, slower to reach.\n\nThe cook is fast but **never guesses**. If the recipe says \"add salt\" and doesn't say how much, the cook stops and complains. That's why you have to spell everything out: the computer does exactly what the recipe says, nothing more.\n\n## Where Python fits\n\nThe cook only understands a very low-level language. **Python** is a translator standing next to the cook, reading your recipe **line by line, top to bottom**, and telling the cook what to do. A program that does this is called an **interpreter**.\n\nSo when you \"run\" a Python file: Python loads it from the **disk** into **memory**, then reads it one line at a time while the **CPU** does the work.\n\n*Next: you write your first recipe line.*",
+      "quiz": [
+        {
+          "id": "FND1-p1-q1",
+          "type": "mcq",
+          "prompt": "In the kitchen analogy, which part is the **CPU**?",
+          "options": [
+            "The cook",
+            "The pantry",
+            "The recipe",
+            "The counter"
+          ],
+          "answer": 0,
+          "explanation": "The CPU does the work, one small step at a time, like the cook. The recipe is the program; the counter is memory; the pantry is the disk."
+        },
+        {
+          "id": "FND1-p1-q2",
+          "type": "mcq",
+          "prompt": "You save an essay and switch the computer off. Where is the essay when you switch it back on?",
+          "options": [
+            "In memory (the counter)",
+            "In the CPU (the cook)",
+            "On the disk (the pantry)",
+            "Nowhere: switching off deletes it"
+          ],
+          "answer": 2,
+          "explanation": "Saved files live on the disk, which keeps things after power-off. Memory is wiped when the computer turns off, like a counter cleared at closing time."
+        },
+        {
+          "id": "FND1-p1-q3",
+          "type": "mcq",
+          "prompt": "Which is true about how the computer follows a program?",
+          "options": [
+            "It skips steps that look like mistakes",
+            "It follows the steps exactly, in order, and never guesses what you meant",
+            "It fixes small typos for you",
+            "It runs every line at the same moment"
+          ],
+          "answer": 1,
+          "explanation": "The cook never guesses. A typo isn't \"fixed\"; it makes the computer stop with an error, which you'll read in Part 3."
+        },
+        {
+          "id": "FND1-p1-q4",
+          "type": "mcq",
+          "prompt": "Python reads your program line by line and tells the CPU what to do. What is that kind of program called?",
+          "options": [
+            "A compiler",
+            "A processor",
+            "A browser",
+            "An interpreter"
+          ],
+          "answer": 3,
+          "explanation": "An interpreter translates and runs a program as it reads it. A compiler translates the whole thing first (some languages do that). A processor is the CPU itself."
+        },
+        {
+          "id": "FND1-p1-q5",
+          "type": "mcq",
+          "prompt": "A program is running and needs to remember a number for the next step. Where does it keep it?",
+          "options": [
+            "On the disk",
+            "In memory (RAM)",
+            "In the CPU's instructions",
+            "On the screen"
+          ],
+          "answer": 1,
+          "explanation": "Work in progress lives in memory, on the counter, where it's fast to reach. Writing to disk is for keeping things after the program ends."
+        }
+      ]
+    },
+    {
+      "id": "FND1-p2",
+      "order": 2,
+      "minutes": 8,
+      "title": "Make the computer talk: print",
+      "subtitle": "Your first instruction",
+      "concepts": [
+        "fnd.print"
+      ],
+      "connects": [
+        "FND1 Part 1: the recipe is read line by line, top to bottom"
+      ],
+      "brief": "**Everything you'll ever build starts with one line that does something you can see.**\n\n## print\n\n`print` tells Python: *show this on the screen*.\n\n```python\nprint(\"Hello!\")\n```\n\nOutput:\n\n```\nHello!\n```\n\nThree things to notice:\n\n- The text goes inside **quotes**: `\"Hello!\"`. Quotes tell Python \"this is text, show it as-is\".\n- The text goes inside **round brackets** after `print`.\n- The quotes are **not** shown in the output. They only mark where the text starts and ends.\n\n## Two lines, two steps\n\n```python\nprint(\"Water on\")\nprint(\"Pasta in\")\n```\n\nOutput:\n\n```\nWater on\nPasta in\n```\n\nTop to bottom, one line at a time, exactly like the recipe in Part 1. Each `print` starts a new line.\n\n*Next: what happens when the recipe has a mistake in it.*",
+      "quiz": [
+        {
+          "id": "FND1-p2-q1",
+          "type": "predict",
+          "prompt": "What does this print?",
+          "code": "print(\"Hi\")",
+          "accept": [
+            "Hi"
+          ],
+          "explanation": "The quotes mark the text; they aren't printed."
+        },
+        {
+          "id": "FND1-p2-q2",
+          "type": "predict",
+          "prompt": "What does this print? (Write each line on its own line.)",
+          "code": "print(\"one\")\nprint(\"two\")",
+          "accept": [
+            "one\ntwo"
+          ],
+          "explanation": "Python runs the lines top to bottom, and each print starts a new line."
+        },
+        {
+          "id": "FND1-p2-q3",
+          "type": "mcq",
+          "prompt": "Why does `\"Hello!\"` need quotes?",
+          "options": [
+            "They make the text louder",
+            "Python ignores anything without quotes",
+            "They tell Python it's text to show as-is, not an instruction",
+            "They're decoration; it works the same without them"
+          ],
+          "answer": 2,
+          "explanation": "Without quotes, Python would try to treat `Hello` as the name of something it knows, and stop with an error because it doesn't."
+        },
+        {
+          "id": "FND1-p2-q4",
+          "type": "predict",
+          "prompt": "What does this print?",
+          "code": "print(\"2 + 2\")",
+          "accept": [
+            "2 + 2"
+          ],
+          "explanation": "Inside quotes it's just text, so Python shows it exactly as written. It doesn't calculate it. (Without the quotes, `print(2 + 2)` shows `4`. More on numbers soon.)"
+        },
+        {
+          "id": "FND1-p2-q5",
+          "type": "mcq",
+          "prompt": "Which line prints `Good morning` correctly?",
+          "options": [
+            "print(\"Good morning\")",
+            "print(Good morning)",
+            "print \"Good morning\"",
+            "\"Good morning\"(print)"
+          ],
+          "answer": 0,
+          "explanation": "`print`, then round brackets, with the text in quotes inside them. Without quotes Python reads `Good` as a name it doesn't know; without brackets it's a SyntaxError."
+        }
+      ],
+      "challenges": [
+        {
+          "id": "FND1-p2-c1",
+          "kind": "fill",
+          "title": "Say hello",
+          "prompt": "Make the program print exactly these two lines:\n\n```\nHello!\nI'm learning Python.\n```\n\nChange the text between the quotes, then press **Run**.",
+          "template": "# Change the text inside the quotes.\nprint(\"...\")\nprint(\"...\")\n",
+          "solution": "print(\"Hello!\")\nprint(\"I'm learning Python.\")\n",
+          "hints": [
+            "Only change what's between the quotes. Keep `print(\"` at the start and `\")` at the end.",
+            "Line 1 should be `print(\"Hello!\")`."
+          ],
+          "tests": "# --- checks ---\nimport io as _io, contextlib as _cl\n_src = open(__file__, encoding=\"utf-8\").read().split(\"# --- checks ---\")[0]\n_buf = _io.StringIO()\nwith _cl.redirect_stdout(_buf):\n    exec(compile(_src, \"your code\", \"exec\"), {})\n_out = _buf.getvalue().splitlines()\n_want = [\"Hello!\", \"I'm learning Python.\"]\nassert len(_out) == 2, f\"expected 2 lines of output, got {len(_out)}: {_out}\"\nassert _out[0] == _want[0], f\"line 1 should be {_want[0]!r}, got {_out[0]!r}\"\nassert _out[1] == _want[1], f\"line 2 should be {_want[1]!r}, got {_out[1]!r} (check the full stop)\"\nprint(\"TESTS PASSED\")\n"
+        }
+      ]
+    },
+    {
+      "id": "FND1-p3",
+      "order": 3,
+      "minutes": 8,
+      "title": "Errors are the cook talking back",
+      "subtitle": "Reading an error message",
+      "concepts": [
+        "fnd.errors"
+      ],
+      "connects": [
+        "FND1 Part 1: the cook never guesses"
+      ],
+      "brief": "**Every programmer sees error messages every day. The good ones just read them faster.**\n\nWhen the recipe has a mistake, Python stops and tells you what went wrong and where:\n\n```python\nprint(\"Hello)\n```\n\n```\n  File \"main.py\", line 1\n    print(\"Hello)\n          ^\nSyntaxError: unterminated string literal (detected at line 1)\n```\n\nRead it **bottom-up**:\n\n1. **Last line**: what kind of problem. `SyntaxError` means *I can't even read this recipe*. \"Unterminated string\" means some text was opened with a quote and never closed.\n2. **Line number**: where to look (`line 1`).\n3. **The `^`**: roughly where Python got confused.\n\nFix: close the quote, `print(\"Hello\")`.\n\nAnother common one:\n\n```python\nPrint(\"Hello\")\n```\n\n```\nNameError: name 'Print' is not defined. Did you mean: 'print'?\n```\n\nPython is case-sensitive: `Print` and `print` are different names, and it only knows `print`.\n\n**Watch out:** an error isn't the computer being broken, and it isn't you failing. It's the cook saying exactly which step makes no sense.\n\n*Next: the wrap-up, where you put all three together.*",
+      "quiz": [
+        {
+          "id": "FND1-p3-q1",
+          "type": "mcq",
+          "prompt": "Which part of an error message do you read first?",
+          "options": [
+            "The first line",
+            "The `^` symbol",
+            "None of it: just retry",
+            "The last line: it says what kind of problem it is"
+          ],
+          "answer": 3,
+          "explanation": "The last line names the problem (`SyntaxError`, `NameError`, …). Then the line number says where."
+        },
+        {
+          "id": "FND1-p3-q2",
+          "type": "mcq",
+          "prompt": "`print(\"Good morning)` gives `SyntaxError: unterminated string literal`. What's wrong?",
+          "options": [
+            "The closing quote is missing",
+            "`print` is misspelled",
+            "The text is too long",
+            "Python doesn't allow the word \"morning\""
+          ],
+          "answer": 0,
+          "explanation": "The text was opened with `\"` and never closed. Add the closing quote before the bracket."
+        },
+        {
+          "id": "FND1-p3-q3",
+          "type": "short",
+          "prompt": "`Print(\"Hi\")` fails with `NameError: name 'Print' is not defined. Did you mean: 'print'?`. Type the corrected line.",
+          "accept": [
+            "print(\"Hi\")",
+            "print('Hi')"
+          ],
+          "explanation": "Python is case-sensitive. It knows `print` (lowercase), not `Print`."
+        },
+        {
+          "id": "FND1-p3-q4",
+          "type": "mcq",
+          "prompt": "In the kitchen analogy, what is an error message?",
+          "options": [
+            "The kitchen catching fire",
+            "The pantry being empty",
+            "The cook stopping to say which step makes no sense",
+            "The recipe being too long"
+          ],
+          "answer": 2,
+          "explanation": "Errors are information: what went wrong and where. Reading them is a core skill."
+        },
+        {
+          "id": "FND1-p3-q5",
+          "type": "mcq",
+          "prompt": "An error message says `line 7`. What does that tell you?",
+          "options": [
+            "That there are 7 errors",
+            "Where Python got stuck: look at line 7 (and sometimes the line just above it)",
+            "That line 7 is the only line that ran",
+            "That you need Python version 7"
+          ],
+          "answer": 1,
+          "explanation": "The line number points at where Python noticed the problem. Sometimes the real mistake is just before it, like a quote left open on the line above."
+        }
+      ],
+      "challenges": [
+        {
+          "id": "FND1-p3-c1",
+          "kind": "fix",
+          "title": "Fix the recipe",
+          "prompt": "This program should print:\n\n```\nKitchen open\nFirst order: pasta\n```\n\nPress **Run** first and read the error message. Then fix the program.",
+          "template": "print(\"Kitchen open\")\nPrint(\"First order: pasta)\n",
+          "solution": "print(\"Kitchen open\")\nprint(\"First order: pasta\")\n",
+          "hints": [
+            "Read the last line of the error. What kind of problem is it?",
+            "There are two mistakes on line 2: a missing quote, and a capital letter."
+          ],
+          "tests": "# --- checks ---\nimport io as _io, contextlib as _cl\n_src = open(__file__, encoding=\"utf-8\").read().split(\"# --- checks ---\")[0]\n_buf = _io.StringIO()\nwith _cl.redirect_stdout(_buf):\n    exec(compile(_src, \"your code\", \"exec\"), {})\n_out = _buf.getvalue().splitlines()\nassert _out == [\"Kitchen open\", \"First order: pasta\"], f\"expected the two lines from the task, got {_out}\"\nprint(\"TESTS PASSED\")\n"
+        }
+      ]
+    }
+  ],
+  "synthesis": {
+    "title": "Wrap-up: your first recipe",
+    "brief": "## What you can do now\n\n- Say what the CPU, memory and disk do (cook, counter, pantry).\n- Make Python print anything you like.\n- Read an error message bottom-up and fix it.\n\nThat's the loop every programmer lives in: **write → run → read the result → fix**.\n\n*Next lesson: right now your program says the same thing every time. Next, you'll make it listen.*",
+    "explain_prompt": "Explain to a friend who has never coded what happens, step by step, when you run a Python file with two print lines. Use the kitchen if it helps.",
+    "quiz": [
+      {
+        "id": "FND1-s-q1",
+        "type": "mcq",
+        "prompt": "You run a Python file. In which order do things happen?",
+        "options": [
+          "The CPU reads the file straight off the disk all at once",
+          "Python runs the last line first",
+          "The screen runs the program",
+          "The file is loaded from disk into memory, then Python reads it line by line while the CPU does the work"
+        ],
+        "answer": 3,
+        "explanation": "Disk (pantry) → memory (counter) → line by line, with the CPU (cook) doing the work.",
+        "concepts": [
+          "fnd.how-code-runs"
+        ]
+      },
+      {
+        "id": "FND1-s-q2",
+        "type": "predict",
+        "prompt": "What does this print?",
+        "code": "print(\"Step 1\")\nprint(\"Step 2\")\nprint(\"Done\")",
+        "accept": [
+          "Step 1\nStep 2\nDone"
+        ],
+        "explanation": "Top to bottom, one print per line.",
+        "concepts": [
+          "fnd.print"
+        ]
+      },
+      {
+        "id": "FND1-s-q3",
+        "type": "mcq",
+        "prompt": "`prin(\"Hi\")` gives an error. Which one, most likely?",
+        "options": [
+          "SyntaxError: unterminated string literal",
+          "NameError: name 'prin' is not defined. Did you mean: 'print'?",
+          "No error: Python fixes it",
+          "The computer restarts"
+        ],
+        "answer": 1,
+        "explanation": "The text is fine; the name is wrong. Python doesn't know anything called `prin`.",
+        "concepts": [
+          "fnd.errors"
+        ]
+      },
+      {
+        "id": "FND1-s-q4",
+        "type": "predict",
+        "prompt": "What does this print?",
+        "code": "print(\"print\")",
+        "accept": [
+          "print"
+        ],
+        "explanation": "Inside quotes, `print` is just text. The outer `print` shows it.",
+        "concepts": [
+          "fnd.print"
+        ]
+      },
+      {
+        "id": "FND1-s-q5",
+        "type": "mcq",
+        "prompt": "Your program finished running. What happens to what it was keeping in memory?",
+        "options": [
+          "It stays in memory forever",
+          "It moves to the CPU",
+          "It's cleared, unless the program saved it to disk",
+          "It's printed on the screen"
+        ],
+        "answer": 2,
+        "explanation": "Memory is the counter: cleared when the work is done. To keep something, a program writes it to a file on disk (later lesson).",
+        "concepts": [
+          "fnd.how-code-runs"
+        ]
+      }
+    ],
+    "challenges": [
+      {
+        "id": "FND1-s-c1",
+        "kind": "write",
+        "title": "A recipe card",
+        "prompt": "Write a program that prints a three-line recipe card, exactly:\n\n```\nRecipe: toast\n1. Put bread in toaster\n2. Wait\n```",
+        "template": "# Three print lines\n",
+        "solution": "print(\"Recipe: toast\")\nprint(\"1. Put bread in toaster\")\nprint(\"2. Wait\")\n",
+        "hints": [
+          "One `print(\"...\")` per line of output."
+        ],
+        "tests": "# --- checks ---\nimport io as _io, contextlib as _cl\n_src = open(__file__, encoding=\"utf-8\").read().split(\"# --- checks ---\")[0]\n_buf = _io.StringIO()\nwith _cl.redirect_stdout(_buf):\n    exec(compile(_src, \"your code\", \"exec\"), {})\n_out = _buf.getvalue().splitlines()\n_want = [\"Recipe: toast\", \"1. Put bread in toaster\", \"2. Wait\"]\nassert len(_out) == 3, f\"expected 3 lines, got {len(_out)}: {_out}\"\nfor _i, (_g, _w) in enumerate(zip(_out, _want), 1):\n    assert _g == _w, f\"line {_i} should be {_w!r}, got {_g!r}\"\nprint(\"TESTS PASSED\")\n"
+      }
+    ]
+  }
+}

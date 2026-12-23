@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Start the StudyLab web app for the active course: http://127.0.0.1:${STUDYLAB_PORT:-8765}
+set -euo pipefail
+cd "$(dirname "$0")"
+source app/find_python.sh
+exec "$PY" app/server.py "$@"

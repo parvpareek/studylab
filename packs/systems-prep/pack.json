@@ -1,0 +1,7 @@
+{
+  "schema_version": 1,
+  "name": "systems-prep",
+  "title": "Systems interview prep",
+  "description": "Async runtime, WebSockets, distributed systems, DSA patterns and evals: 6 lessons with code.",
+  "subject": "Backend systems engineering"
+}

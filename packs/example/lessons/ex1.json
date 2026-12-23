@@ -1,0 +1,172 @@
+{
+  "id": "EX1",
+  "track": "C",
+  "order": 99,
+  "title": "Example: retries without double charges",
+  "subtitle": "A tiny parts module: intro, 2 parts, synthesis",
+  "minutes": 20,
+  "intro": {
+    "title": "The problem: a timeout that already succeeded",
+    "minutes": 2,
+    "brief": "## The scene\n\nA checkout service calls the payment API. The call times out, so the service retries, and the customer is charged twice.\n\nThe first charge **did** succeed. Only the response was lost. This module shows why that happens and how to make retries safe.",
+    "goals": [
+      "Say which failures are worth retrying",
+      "Explain why a timeout means unknown, not failed",
+      "Write a retry loop that cannot double-charge"
+    ]
+  },
+  "parts": [
+    {
+      "id": "EX1-p1",
+      "order": 1,
+      "title": "What is worth retrying",
+      "subtitle": "Transient failures vs bugs",
+      "minutes": 6,
+      "brief": "## Words you need\n\n- **Transient failure:** might succeed if you try again (timeout, dropped connection).\n- **Permanent failure:** will fail the same way again (bad input, a bug).\n\n## The rule\n\nRetry transient failures only. Retrying a `ValueError` just repeats the bug and adds load.",
+      "quiz": [
+        {
+          "id": "EX1-p1-q1",
+          "type": "mcq",
+          "prompt": "Which failure is worth retrying?",
+          "options": [
+            "`ValueError: amount must be positive`",
+            "`TimeoutError` from the payment API",
+            "`KeyError` in your own code",
+            "HTTP 400 Bad Request"
+          ],
+          "answer": 1,
+          "explanation": "A timeout is transient: the next attempt may succeed. The others fail the same way every time."
+        },
+        {
+          "id": "EX1-p1-q2",
+          "type": "short",
+          "prompt": "One word: a failure that might succeed on the next attempt is called ___.",
+          "accept": [
+            "transient"
+          ],
+          "explanation": "Transient failures (timeouts, dropped connections) are the only ones worth retrying."
+        }
+      ],
+      "challenges": [
+        {
+          "id": "EX1-p1-c1",
+          "kind": "fix",
+          "title": "Classify the error",
+          "prompt": "Make `is_retryable(exc)` return `True` only for `TimeoutError` and `ConnectionError` (including subclasses such as `ConnectionResetError`).",
+          "template": "def is_retryable(exc: Exception) -> bool:\n    # TODO: only transient failures are worth retrying\n    return True\n",
+          "solution": "def is_retryable(exc: Exception) -> bool:\n    return isinstance(exc, (TimeoutError, ConnectionError))\n",
+          "tests": "assert is_retryable(TimeoutError()) is True, \"a timeout is transient: retry\"\nassert is_retryable(ConnectionResetError()) is True, \"ConnectionResetError is a ConnectionError: retry\"\nassert is_retryable(ValueError(\"bad amount\")) is False, \"a bug or bad input will fail again: don't retry\"\nassert is_retryable(KeyError(\"x\")) is False, \"KeyError is a bug, not a transient failure\"\nprint(\"TESTS PASSED\")\n",
+          "hints": [
+            "`isinstance(exc, (A, B))` checks against several types and their subclasses."
+          ],
+          "timeout": 5
+        }
+      ]
+    },
+    {
+      "id": "EX1-p2",
+      "order": 2,
+      "title": "Timeouts mean unknown",
+      "subtitle": "Idempotency keys make retries safe",
+      "minutes": 6,
+      "connects": [
+        "C1 — lost ack after a successful write"
+      ],
+      "brief": "## Words you need\n\n- **Idempotency key:** an id the client sends with a write; repeats with the same key return the first result instead of writing again.\n\n## The trace\n\n1. Client sends charge, key `k1`.\n2. Server commits, response lost.\n3. Client times out and retries with **the same** `k1`.\n4. Server sees `k1`, returns the stored result. One charge.",
+      "quiz": [
+        {
+          "id": "EX1-p2-q1",
+          "type": "mcq",
+          "prompt": "A charge request times out. What do you know about the charge?",
+          "options": [
+            "It failed",
+            "It succeeded",
+            "Nothing: it may or may not have happened",
+            "It was rolled back"
+          ],
+          "answer": 2,
+          "explanation": "A timeout means unknown: the request may never have arrived, or it committed and only the response was lost."
+        },
+        {
+          "id": "EX1-p2-q2",
+          "type": "mcq",
+          "prompt": "When should the client generate the idempotency key?",
+          "options": [
+            "Fresh for every attempt",
+            "Once per logical operation, reused on every retry",
+            "Only after the first timeout",
+            "The server generates it"
+          ],
+          "answer": 1,
+          "explanation": "A new key per attempt makes each retry look like a new charge. One key per operation lets the server recognise repeats."
+        }
+      ]
+    }
+  ],
+  "synthesis": {
+    "title": "Synthesis: a retry loop that can't double-charge",
+    "minutes": 8,
+    "brief": "Combine both parts: retry only transient failures, and reuse one idempotency key across attempts.",
+    "quiz": [
+      {
+        "id": "EX1-S-q1",
+        "type": "mcq",
+        "prompt": "Your retry loop creates a new idempotency key inside the loop. A timeout hides a successful charge. What happens?",
+        "options": [
+          "One charge",
+          "Two charges",
+          "The retry is rejected",
+          "The loop never retries"
+        ],
+        "answer": 1,
+        "explanation": "A new key makes the retry a new operation, so the server charges again."
+      },
+      {
+        "id": "EX1-S-q2",
+        "type": "mcq",
+        "prompt": "Which pair makes a retry safe?",
+        "options": [
+          "Retry everything, new key each time",
+          "Retry transient failures only, one key per operation",
+          "Never retry",
+          "Retry bugs, keep timeouts"
+        ],
+        "answer": 1,
+        "explanation": "Part 1 decides what to retry; Part 2 makes the retry harmless."
+      },
+      {
+        "id": "EX1-S-q3",
+        "type": "short",
+        "prompt": "What does the client reuse on every retry of the same charge? (two words)",
+        "accept": [
+          "idempotency key",
+          "the idempotency key",
+          "an idempotency key"
+        ],
+        "explanation": "The same idempotency key lets the server return the first result."
+      }
+    ],
+    "challenges": [
+      {
+        "id": "EX1-S-c1",
+        "kind": "fix",
+        "title": "Retry without double-charging",
+        "prompt": "`charge_with_retry` retries on `TimeoutError` but charges twice when the first response is lost. Fix it so every attempt for one charge uses **the same** idempotency key. Keep re-raising the last `TimeoutError` when attempts run out.",
+        "template": "import uuid\n\ndef charge_with_retry(service, account: str, cents: int, attempts: int = 3) -> dict:\n    for i in range(attempts):\n        key = str(uuid.uuid4())   # FIX: a retry must reuse the same key\n        try:\n            return service.charge(key, account, cents)\n        except TimeoutError:\n            if i == attempts - 1:\n                raise\n",
+        "solution": "import uuid\n\ndef charge_with_retry(service, account: str, cents: int, attempts: int = 3) -> dict:\n    key = str(uuid.uuid4())       # one key per logical charge, reused on every retry\n    for i in range(attempts):\n        try:\n            return service.charge(key, account, cents)\n        except TimeoutError:\n            if i == attempts - 1:\n                raise\n",
+        "tests": "class _LostAck:\n    \"\"\"Commits the first charge, then loses the response (raises TimeoutError).\"\"\"\n    def __init__(self):\n        self.results, self.charges, self.calls = {}, 0, 0\n    def charge(self, key, account, cents):\n        self.calls += 1\n        if key not in self.results:\n            self.charges += 1\n            self.results[key] = {\"account\": account, \"cents\": cents, \"charge_no\": self.charges}\n            if self.calls == 1:\n                raise TimeoutError(\"ack lost after commit\")\n        return self.results[key]\n\n_svc = _LostAck()\n_r = charge_with_retry(_svc, \"acct-1\", 500)\nassert _svc.calls == 2, f\"expected one retry after the lost ack, got {_svc.calls} calls\"\nassert _svc.charges == 1, f\"customer charged {_svc.charges} times: the retry must reuse the key\"\nassert _r[\"charge_no\"] == 1, _r\n\nclass _Down:\n    def __init__(self):\n        self.keys = []\n    def charge(self, key, account, cents):\n        self.keys.append(key)\n        raise TimeoutError(f\"attempt {len(self.keys)}\")\n\n_d = _Down()\ntry:\n    charge_with_retry(_d, \"acct-2\", 100, attempts=3)\nexcept TimeoutError as e:\n    assert str(e) == \"attempt 3\", f\"re-raise the last timeout, got {e}\"\nelse:\n    raise AssertionError(\"should raise after the last attempt\")\nassert len(_d.keys) == 3 and len(set(_d.keys)) == 1, f\"3 attempts with one key, got {_d.keys}\"\nprint(\"TESTS PASSED\")\n",
+        "hints": [
+          "Move key creation out of the loop."
+        ],
+        "timeout": 5
+      }
+    ],
+    "passMark": 0.8,
+    "explain_prompt": "In 60 seconds: why can a retry double-charge, and what two rules prevent it?"
+  },
+  "source": {
+    "generated_by": "hermes",
+    "created_at": "2026-12-17T00:00:00Z",
+    "reason": "Example of the parts format: intro, 2 parts, synthesis."
+  }
+}

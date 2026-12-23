@@ -1,0 +1,766 @@
+"""StudyLab tutor layer: learner profile, target, curriculum, facts about learning, and the next step.
+
+Everything a tutor needs to resume lives in the course folder, so any harness (or a fresh session
+of the same one) can pick up where the last one stopped:
+
+    plan/target.md         what they want, how deep -> target_status()
+    learner/profile.json   who the learner is      -> check_profile()
+    plan/curriculum.json   what to learn, in order -> check_curriculum()
+    plan/journal.md        why past decisions were made
+    events.ndjson          what actually happened  -> concept_mastery(), recent_units(), attention_flags()
+
+The code keeps facts; the tutor judges (teacher/pacing.md). next_step() says which playbook in teacher/ to
+run now, and brief() gathers what a session starts from. Stdlib only.
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+from datetime import date, datetime, timedelta, timezone
+
+import labcore as core
+
+SCHEMA_VERSION = 1
+DEPTHS = ("L0", "L1", "L2", "L3")
+DEPTH_NAMES = {"L0": "use it", "L1": "how it works", "L2": "why it's built this way", "L3": "build it"}
+LEVELS = ("none", "some", "rusty", "working", "strong")  # rusty: learned it once, mostly forgot
+PACES = ("slow", "normal", "fast")
+CONCEPT_STATUSES = ("todo", "active", "mastered", "tested_out", "skipped")
+DONE_STATUSES = ("mastered", "tested_out", "skipped")
+CONCEPT_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$")
+JOURNAL_ACTIONS = ("onboard", "diagnose", "plan", "author", "adapt", "grade", "answer", "note")
+PLAYBOOKS = {
+    "init": "AGENTS.md (First run)",
+    "onboard": "teacher/01-onboard.md",
+    "diagnose": "teacher/02-diagnose.md",
+    "plan": "teacher/03-plan.md",
+    "author": "teacher/04-author.md",
+    "adapt": "teacher/05-adapt.md",
+    "grade": "teacher/06-grade.md",
+    "answer": "teacher/07-answer.md",
+    "wait": "teacher/00-loop.md",
+    "complete": "teacher/05-adapt.md",
+}
+
+
+# ---------------------------------------------------------------- files
+
+def _read(path):
+    if path is None or not path.exists():
+        return None
+    try:
+        return core.read_json(path)
+    except Exception as e:  # reported by the checks
+        return {"__error__": str(e)}
+
+
+def load_profile():
+    return _read(core.PROFILE)
+
+
+def load_curriculum():
+    return _read(core.CURRICULUM)
+
+
+# ---------------------------------------------------------------- checks
+
+def _str(v) -> bool:
+    return isinstance(v, str) and v.strip() != ""
+
+
+def _num(v) -> bool:
+    return isinstance(v, (int, float)) and not isinstance(v, bool)
+
+
+def check_profile(p) -> tuple[list, list]:
+    """(errors, warnings) for learner/profile.json. See teacher/templates/profile.json."""
+    errs, warns = [], []
+    if p is None:
+        return ["learner/profile.json does not exist (run the onboarding playbook)"], warns
+    if not isinstance(p, dict):
+        return ["profile must be a JSON object"], warns
+    if "__error__" in p:
+        return [f"profile is not valid JSON: {p['__error__']}"], warns
+    if p.get("status") not in ("draft", "complete"):
+        errs.append("status must be 'draft' or 'complete'")
+    if not _str(p.get("subject")):
+        errs.append("missing 'subject'")
+    goals = p.get("goals")
+    if not (isinstance(goals, list) and goals and all(_str(g) for g in goals)):
+        errs.append("goals must be a non-empty list of strings")
+    if not _str(p.get("why")):
+        warns.append("no 'why': the reason behind the goal shapes examples and projects")
+    for key in ("minutes_per_session", "sessions_per_week"):
+        if not (_num(p.get(key)) and p[key] > 0):
+            errs.append(f"{key} must be a positive number")
+    bg = p.get("background")
+    if not (isinstance(bg, dict) and bg.get("level") in LEVELS):
+        errs.append(f"background.level must be one of {LEVELS}")
+    if p.get("pace") not in PACES:
+        errs.append(f"pace must be one of {PACES}")
+    dl = p.get("deadline")
+    if dl not in (None, ""):
+        try:
+            date.fromisoformat(str(dl))
+        except ValueError:
+            errs.append("deadline must be YYYY-MM-DD (or null)")
+    if "skip_diagnostic" in p and not isinstance(p["skip_diagnostic"], bool):
+        errs.append("skip_diagnostic must be true or false")
+    return errs, warns
+
+
+def check_curriculum(c) -> tuple[list, list]:
+    """(errors, warnings) for plan/curriculum.json. See teacher/templates/curriculum.json."""
+    errs, warns = [], []
+    if c is None:
+        return ["plan/curriculum.json does not exist (run the planning playbook)"], warns
+    if not isinstance(c, dict):
+        return ["curriculum must be a JSON object"], warns
+    if "__error__" in c:
+        return [f"curriculum is not valid JSON: {c['__error__']}"], warns
+    if c.get("status") not in ("draft", "approved"):
+        errs.append("status must be 'draft' or 'approved'")
+    if not _str(c.get("goal")):
+        errs.append("missing 'goal'")
+    tracks = c.get("tracks")
+    track_ids = set()
+    if not (isinstance(tracks, list) and tracks):
+        errs.append("tracks must be a non-empty list")
+    else:
+        for i, t in enumerate(tracks):
+            if not (isinstance(t, dict) and isinstance(t.get("id"), str) and core.ID_RE.match(t["id"]) and _str(t.get("name"))):
+                errs.append(f"tracks[{i}] needs an 'id' (letters, digits, - or _) and a 'name'")
+                continue
+            if t["id"] in track_ids:
+                errs.append(f"tracks[{i}]: duplicate track id {t['id']!r}")
+            track_ids.add(t["id"])
+            if "color" in t and not (isinstance(t["color"], str) and core.COLOR_RE.match(t["color"])):
+                errs.append(f"tracks[{i}].color must be a hex color like #a78bfa")
+            if "depth" in t and not isinstance(t["depth"], str):
+                errs.append(f"tracks[{i}].depth must be text: the depth the learner chose for this area, in plain words")
+    concepts = c.get("concepts")
+    if not (isinstance(concepts, list) and concepts):
+        errs.append("concepts must be a non-empty list")
+        return errs, warns
+    seen: set = set()
+    for i, k in enumerate(concepts):
+        where = f"concepts[{i}]"
+        if not isinstance(k, dict):
+            errs.append(f"{where} must be an object")
+            continue
+        cid = k.get("id")
+        if not (isinstance(cid, str) and CONCEPT_ID_RE.match(cid)):
+            errs.append(f"{where}: id must match {CONCEPT_ID_RE.pattern}, got {cid!r}")
+            continue
+        where = f"concepts[{i}] ({cid})"
+        if cid in seen:
+            errs.append(f"{where}: duplicate concept id")
+        if not _str(k.get("title")):
+            errs.append(f"{where}: missing title")
+        if track_ids and k.get("track") not in track_ids:
+            errs.append(f"{where}: track {k.get('track')!r} is not in tracks")
+        for key in ("depth", "depth_note"):
+            if key in k and not isinstance(k[key], str):
+                errs.append(f"{where}: {key} must be text (plain words)")
+        if k.get("status") not in CONCEPT_STATUSES:
+            errs.append(f"{where}: status must be one of {CONCEPT_STATUSES}")
+        pre = k.get("prereqs", [])
+        if not (isinstance(pre, list) and all(isinstance(x, str) for x in pre)):
+            errs.append(f"{where}: prereqs must be a list of concept ids")
+        else:
+            later = [x for x in pre if x not in seen]
+            if later:
+                errs.append(f"{where}: prereqs {later} must be listed earlier in concepts (order = teaching order)")
+        mods = k.get("modules", [])
+        if not (isinstance(mods, list) and all(isinstance(x, str) for x in mods)):
+            errs.append(f"{where}: modules must be a list of lesson ids")
+        seen.add(cid)
+    if c.get("status") == "approved" and not _str(c.get("approved_at")):
+        warns.append("status is approved but approved_at is empty")
+    return errs, warns
+
+
+def concept_depth(concept: dict, profile: dict | None = None, cur: dict | None = None) -> str:
+    """How deep to teach a concept, in plain words: its own depth_note/depth, else its track's (area's) depth."""
+    own = concept.get("depth_note") or concept.get("depth")
+    if own:
+        return own
+    for t in (cur or {}).get("tracks") or []:
+        if isinstance(t, dict) and t.get("id") == concept.get("track") and t.get("depth"):
+            return t["depth"]
+    return ""
+
+
+def next_concepts(cur: dict, limit: int = 3) -> list:
+    """Concepts to teach next: in curriculum order, not done and not being taught, every prerequisite done or
+    being taught. Moving on while a concept is still 'getting there' is normal: later lessons reuse it (layering).
+    The tutor holds back when a prerequisite isn't landing (teacher/04-author.md §1)."""
+    concepts = [k for k in (cur or {}).get("concepts") or [] if isinstance(k, dict)]
+    status = {k.get("id"): k.get("status") for k in concepts}
+    out = []
+    for k in concepts:
+        if k.get("status") in DONE_STATUSES or k.get("status") == "active":
+            continue
+        if all(status.get(p) in DONE_STATUSES + ("active",) for p in k.get("prereqs") or []):
+            out.append(k)
+        if len(out) >= limit:
+            break
+    return out
+
+
+# ---------------------------------------------------------------- evidence
+
+def _concept_index(mods: list) -> tuple[dict, dict]:
+    """question id -> concepts and challenge id -> concepts (own tags, else part's, else lesson's)."""
+    qmap, cmap = {}, {}
+    for m in mods:
+        top = m.get("concepts") if isinstance(m.get("concepts"), list) else []
+        parts = {p.get("id"): p for p in (m.get("parts") or []) if isinstance(p, dict)} if core.is_parts_module(m) else {}
+
+        def tags(item, ukey):
+            own = item.get("concepts") if isinstance(item.get("concepts"), list) else None
+            part = parts.get(ukey) or {}
+            return own or (part.get("concepts") if isinstance(part.get("concepts"), list) else None) or top
+
+        for _, _, ukey, q in core.iter_questions(m):
+            if isinstance(q, dict) and q.get("id"):
+                qmap[q["id"]] = tags(q, ukey)
+        for _, _, ukey, c in core.iter_challenges(m):
+            if isinstance(c, dict) and c.get("id"):
+                cmap[c["id"]] = tags(c, ukey)
+    return qmap, cmap
+
+
+RECENT_ANSWERS = 6      # status looks at the latest answers, so recovery counts
+RECENT_DAYS = 14        # lapses and slow code older than this no longer mark a concept shaky
+
+
+def lesson_concepts(m: dict) -> list:
+    """Every concept id a lesson is tagged with, in order of first appearance."""
+    qmap, cmap = _concept_index([m])
+    ids = list(m.get("concepts") or [])
+    for p in (m.get("parts") or []) if core.is_parts_module(m) else []:
+        ids += p.get("concepts") or []
+    for tags in list(qmap.values()) + list(cmap.values()):
+        ids += tags or []
+    return list(dict.fromkeys(i for i in ids if isinstance(i, str)))
+
+
+def set_concepts(ids: list, status: str | None = None, lesson_id: str | None = None,
+                 only_if: tuple = ()) -> list:
+    """Update curriculum concepts in place: set status (optionally only from statuses in only_if) and/or add a
+    lesson id to their modules. Returns the ids changed; unknown ids are ignored."""
+    cur = load_curriculum()
+    if not isinstance(cur, dict):
+        return []
+    changed = []
+    for k in cur.get("concepts") or []:
+        if not isinstance(k, dict) or k.get("id") not in ids:
+            continue
+        before = (k.get("status"), list(k.get("modules") or []))
+        if status and (not only_if or k.get("status") in only_if):
+            k["status"] = status
+        if lesson_id and lesson_id not in (k.get("modules") or []):
+            k["modules"] = list(k.get("modules") or []) + [lesson_id]
+        if (k.get("status"), k.get("modules")) != before:
+            changed.append(k["id"])
+    if changed:
+        tmp = core.CURRICULUM.with_suffix(".json.tmp")
+        tmp.write_text(json.dumps(cur, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        os.replace(tmp, core.CURRICULUM)
+    return changed
+
+
+def _days_ago_iso(days: int) -> str:
+    t = datetime.now(timezone.utc) - timedelta(days=days)
+    return t.isoformat(timespec="seconds").replace("+00:00", "Z")
+
+
+def concept_mastery(mods: list | None = None, events: list | None = None) -> dict:
+    """Facts per concept, from questions and challenges tagged with it: first-try answers, the latest answers,
+    review answers and recent misses, code runs, explain-back grades and chat-check notes. No verdicts:
+    the tutor judges what they mean (teacher/pacing.md).
+    """
+    mods = core.load_raw_modules() if mods is None else mods
+    events = core.read_events() if events is None else events
+    qmap, cmap = _concept_index(mods)
+    cutoff = _days_ago_iso(RECENT_DAYS)
+    stats: dict = {}
+
+    def row(cid):
+        return stats.setdefault(cid, {"first_try": 0, "first_ok": 0, "answers": 0, "correct": 0, "recent": [],
+                                      "review_ok": 0, "lapses": 0, "challenges": {}, "grades": [],
+                                      "checks": []})
+
+    seen_q: set = set()
+    for e in events:
+        t, ts = e.get("type"), e.get("ts") or ""
+        if t == "answer" and e.get("question_id") in qmap:
+            qid, ok = e["question_id"], bool(e.get("correct"))
+            for cid in qmap[qid]:
+                r = row(cid)
+                r["answers"] += 1
+                r["correct"] += ok
+                r["recent"] = (r["recent"] + [ok])[-RECENT_ANSWERS:]
+                if qid not in seen_q and e.get("mode") == "module":
+                    r["first_try"] += 1
+                    r["first_ok"] += ok
+                if e.get("mode") == "review":
+                    r["review_ok"] += ok
+                    r["lapses"] += (not ok) and ts >= cutoff
+            if e.get("mode") == "module":
+                seen_q.add(qid)
+        elif t == "code_run" and e.get("challenge_id") in cmap:
+            for cid in cmap[e["challenge_id"]]:
+                ch = row(cid)["challenges"].setdefault(e["challenge_id"], {"runs": 0, "passed_on": None, "last": "", "hints": False})
+                ch["runs"] += 1
+                ch["last"] = ts
+                if e.get("passed") and ch["passed_on"] is None:
+                    ch["passed_on"] = ch["runs"]
+        elif t == "hint_opened" and e.get("challenge_id") in cmap:
+            for cid in cmap[e["challenge_id"]]:
+                row(cid)["challenges"].setdefault(e["challenge_id"], {"runs": 0, "passed_on": None, "last": "", "hints": False})["hints"] = True
+        elif t == "explain_graded":
+            if e.get("score") is None:
+                continue
+            for cid in e.get("concepts") or []:
+                row(cid)["grades"].append(e.get("score"))
+        elif t == "understanding_checked":
+            for cid in e.get("concepts") or []:
+                row(cid)["checks"].append(e.get("note") or e.get("level") or "")
+    return stats
+
+
+_OLD_FEEDBACK = {"harder": "too_easy", "easier": "too_hard"}   # pre-"feel" difficulty buttons
+
+
+def _unit_first_try(events: list) -> list:
+    """[(finished_ts, lesson_id, part_id, first_try_acc, runs_max, feel)] per finished part/lesson, oldest first.
+    feel is the learner's latest too_easy | just_right | too_hard rating for that unit, or None."""
+    first: dict = {}
+    seen: set = set()
+    runs: dict = {}
+    feel: dict = {}
+    for e in events:
+        if e.get("type") == "answer" and e.get("mode") == "module" and e.get("question_id") not in seen:
+            seen.add(e["question_id"])
+            key = (e.get("lesson_id"), e.get("part_id"))
+            ok, n = first.get(key, (0, 0))
+            first[key] = (ok + (1 if e.get("correct") else 0), n + 1)
+        elif e.get("type") == "code_run":
+            key = (e.get("lesson_id"), e.get("part_id"))
+            runs.setdefault(key, {}).setdefault(e.get("challenge_id"), 0)
+            runs[key][e.get("challenge_id")] += 1
+        elif e.get("type") == "feel" and e.get("rating") in core.FEEL_RATINGS:
+            feel[(e.get("lesson_id"), e.get("part_id"))] = e["rating"]
+        elif e.get("type") == "feedback" and e.get("signal") in _OLD_FEEDBACK:
+            feel[(e.get("lesson_id"), None)] = _OLD_FEEDBACK[e["signal"]]
+    out = []
+    synth_done = {e.get("lesson_id") for e in events if e.get("type") == "synthesis_finished"}
+    for e in events:
+        if e.get("type") == "part_finished":
+            key = (e.get("lesson_id"), e.get("part_id"))
+        elif e.get("type") == "synthesis_finished":
+            key = (e.get("lesson_id"), None)
+        elif e.get("type") == "lesson_finished" and e.get("lesson_id") not in synth_done:
+            key = (e.get("lesson_id"), None)
+        else:
+            continue
+        ok, n = first.get(key, (0, 0))
+        out.append((e.get("ts"), key[0], key[1], ok / n if n else None,
+                    max((runs.get(key) or {0: 0}).values()), feel.get(key)))
+    return out
+
+
+def recent_units(events: list | None = None, n: int = 5) -> list:
+    """The last n finished units (part / synthesis / flat lesson) with first-try accuracy, most code runs on one
+    challenge, and how it felt. Facts for the tutor's pace judgment."""
+    events = core.read_events() if events is None else events
+    return [{"lesson_id": u[1], "part_id": u[2], "first_try": None if u[3] is None else round(u[3], 2),
+             "max_runs": u[4], "felt": u[5]} for u in _unit_first_try(events)[-n:]]
+
+
+def mistakes(mods: list | None = None, events: list | None = None, since_adapt: bool = True) -> dict:
+    """Raw material for spotting mistake patterns (teacher/05-adapt.md): wrong answers and failing code runs,
+    grouped by concept, since the last adapt (or all time). The tutor names the patterns; this only gathers."""
+    mods = core.load_raw_modules() if mods is None else mods
+    events = core.read_events() if events is None else events
+    if since_adapt:
+        cut = _last_index(events, lambda e: e.get("type") == "tutor_note" and e.get("action") == "adapt")
+        events = events[cut + 1:]
+    qmap, cmap = _concept_index(mods)
+    qinfo = {q.get("id"): q for m in mods for _, _, _, q in core.iter_questions(m) if isinstance(q, dict)}
+    out: dict = {}
+
+    def bucket(tags):
+        return out.setdefault(", ".join(tags) if tags else "(untagged)", {"answers": {}, "code": {}})
+
+    for e in events:
+        if e.get("type") == "answer" and not e.get("correct") and e.get("question_id"):
+            qid = e["question_id"]
+            q = qinfo.get(qid, {})
+            right = ((q.get("options") or [None] * 99)[q["answer"]] if q.get("type") == "mcq"
+                     and isinstance(q.get("answer"), int) and q["answer"] < len(q.get("options") or [])
+                     else (q.get("accept") or [None])[0])
+            row = bucket(qmap.get(qid))["answers"].setdefault(qid, {
+                "prompt": " ".join(str(q.get("prompt", qid)).split())[:120], "right": right, "given": [], "modes": []})
+            row["given"].append(str(e.get("given", ""))[:120])
+            row["modes"].append(e.get("mode"))
+        elif e.get("type") == "code_run" and e.get("challenge_id"):
+            cid = e["challenge_id"]
+            row = bucket(cmap.get(cid))["code"].setdefault(cid, {"runs": 0, "passed": False, "errors": []})
+            row["runs"] += 1
+            row["passed"] = row["passed"] or bool(e.get("passed"))
+            err = " ".join(str(e.get("error") or "").split())[:160]
+            if err and not e.get("passed") and err not in row["errors"]:
+                row["errors"].append(err)
+    for b in out.values():   # a challenge passed on the first run is not a mistake
+        b["code"] = {k: v for k, v in b["code"].items() if v["runs"] > 1 or not v["passed"]}
+    return {k: v for k, v in out.items() if v["answers"] or v["code"]}
+
+
+# ---------------------------------------------------------------- outbox / journal
+
+def pending_outbox() -> list:
+    """Unhandled learner messages, oldest first: [(path, message)]."""
+    if core.OUTBOX is None or not core.OUTBOX.exists():
+        return []
+    out = []
+    for p in sorted(core.OUTBOX.glob("*.json")):
+        try:
+            out.append((p, core.read_json(p)))
+        except Exception:
+            out.append((p, {"kind": "unreadable"}))
+    return out
+
+
+def journal(action: str, text: str) -> str:
+    if action not in JOURNAL_ACTIONS:
+        raise ValueError(f"action must be one of {JOURNAL_ACTIONS}")
+    text = " ".join(str(text).split())
+    if not text:
+        raise ValueError("journal text is empty")
+    ts = core.now_iso()
+    line = f"- {ts} [{action}] {text}\n"
+    if not core.JOURNAL.exists():
+        core.JOURNAL.write_text(JOURNAL_HEADER, encoding="utf-8")
+    with open(core.JOURNAL, "a", encoding="utf-8") as f:
+        f.write(line)
+    core.append_event({"type": "tutor_note", "action": action, "text": text[:2000]})
+    return line
+
+
+JOURNAL_HEADER = """# Tutor journal
+
+One line per decision, newest last. Written with `labctl journal <action> "<why>"`.
+Read the last ~20 lines at the start of every session.
+
+"""
+
+
+# ---------------------------------------------------------------- status / next step
+
+def review_due(state: dict, mods: list) -> int:
+    existing = {q.get("id") for m in mods for _, _, _, q in core.iter_questions(m) if isinstance(q, dict)}
+    today = datetime.now().date().isoformat()
+    return sum(1 for qid, card in (state.get("srs") or {}).items()
+               if qid in existing and isinstance(card, dict) and str(card.get("due", "9999")) <= today)
+
+
+def _lesson_rows(mods: list, state: dict) -> list:
+    rows = []
+    for m in mods:
+        prog = core.module_progress(m, state) if core.is_parts_module(m) else core.lesson_stats(m, state)
+        rows.append({"id": m.get("id"), "title": m.get("title"), "role": m.get("role") or "lesson",
+                     "status": core.inbox_status(m, state), "pct": prog.get("pct", 0),
+                     "from": "pack" if m.get("_origin") == "content" else "tutor"})
+    return rows
+
+
+def _ungraded_explains(events: list) -> list:
+    graded = {(e.get("lesson_id"), e.get("explain_ts")) for e in events if e.get("type") == "explain_graded"}
+    return [e for e in events if e.get("type") == "explain" and (e.get("lesson_id"), e.get("ts")) not in graded]
+
+
+def _last_index(events: list, pred) -> int:
+    """Position of the last matching event (-1 if none). The log is append-only, so position is order;
+    timestamps have 1-second resolution and tie."""
+    return max((i for i, e in enumerate(events) if pred(e)), default=-1)
+
+
+# ---------------------------------------------------------------- brief: facts + attention flags
+
+NO_ACTIVITY_DAYS = 3
+
+
+def _learner_events(events: list) -> list:
+    return [e for e in events if e.get("type") not in core.TUTOR_EVENT_TYPES]
+
+
+def _days_since(ts: str) -> float | None:
+    t = core.event_time({"ts": ts}) if ts else None
+    if t is None:
+        return None
+    return (datetime.now(timezone.utc) - t).total_seconds() / 86400
+
+
+def attention_flags(mods: list | None = None, events: list | None = None, state: dict | None = None,
+                    cur: dict | None = None) -> list:
+    """Facts worth a look, so a long history doesn't hide them. Not verdicts: the tutor decides what they mean."""
+    mods = core.load_raw_modules() if mods is None else mods
+    events = core.read_events() if events is None else events
+    state = core.load_state() if state is None else state
+    cur = load_curriculum() if cur is None else cur
+    flags = []
+    cutoff = _days_ago_iso(RECENT_DAYS)
+    for cid, r in sorted(concept_mastery(mods, events).items()):
+        wrong = len(r["recent"]) - sum(r["recent"])
+        if len(r["recent"]) >= 3 and wrong >= 3:
+            flags.append(f"{cid}: {wrong} of the last {len(r['recent'])} answers wrong")
+        if r["lapses"] >= 2:
+            flags.append(f"{cid}: {r['lapses']} review misses in the last {RECENT_DAYS} days")
+        for chid, ch in r["challenges"].items():
+            runs = ch["passed_on"] or ch["runs"]
+            if runs >= 4 and ch["last"] >= cutoff:
+                flags.append(f"{chid}: {'passed on run ' + str(runs) if ch['passed_on'] else str(runs) + ' runs, not passed yet'}")
+    feels = [e.get("rating") for e in events if e.get("type") == "feel"]
+    if feels[-2:] == ["too_hard", "too_hard"]:
+        flags.append("the last two parts both felt too hard")
+    if feels[-2:] == ["too_easy", "too_easy"]:
+        flags.append("the last two parts both felt too easy")
+    learner = _learner_events(events)
+    if learner:
+        days = _days_since(learner[-1].get("ts"))
+        if days is not None and days >= NO_ACTIVITY_DAYS:
+            flags.append(f"no activity for {int(days)} days (last: {learner[-1].get('ts', '')[:10]})")
+    flags += _failed_twice(mods, events)
+    rows = _lesson_rows(mods, state)
+    if cur and cur.get("status") == "approved" and not any(r["status"] != "finished" and r["role"] != "diagnostic" for r in rows):
+        flags.append("no lesson ready ahead: everything pushed is finished")
+    return list(dict.fromkeys(flags))
+
+
+RECENTLY_USED_DAYS = 3
+
+
+def review_candidates(mods: list | None = None, events: list | None = None, state: dict | None = None) -> list:
+    """Concepts with spaced-review questions due that no recent work has exercised: [(concept, n_due)].
+    The tutor folds these into the next lesson where it fits (layering), instead of leaving them to separate review."""
+    mods = core.load_raw_modules() if mods is None else mods
+    events = core.read_events() if events is None else events
+    state = core.load_state() if state is None else state
+    qmap, cmap = _concept_index(mods)
+    today = datetime.now().date().isoformat()
+    due: dict = {}
+    for qid, card in (state.get("srs") or {}).items():
+        if qid in qmap and isinstance(card, dict) and str(card.get("due", "9999")) <= today:
+            for cid in qmap[qid]:
+                due[cid] = due.get(cid, 0) + 1
+    recent = _days_ago_iso(RECENTLY_USED_DAYS)
+    used = set()
+    for e in events:
+        if (e.get("ts") or "") < recent:
+            continue
+        if e.get("type") == "answer" and e.get("correct"):
+            used.update(qmap.get(e.get("question_id")) or [])
+        elif e.get("type") == "code_run" and e.get("passed"):
+            used.update(cmap.get(e.get("challenge_id")) or [])
+    return sorted(((c, n) for c, n in due.items() if c not in used), key=lambda x: (-x[1], x[0]))
+
+
+def _failed_twice(mods: list, events: list) -> list:
+    """Units whose quiz was failed 2+ times and that still aren't complete (teacher/04-author.md: switch, come back,
+    then prerequisites)."""
+    by_id = {m.get("id"): m for m in mods}
+    done = set()
+    for e in events:
+        if e.get("type") == "part_finished":
+            done.add((e.get("lesson_id"), e.get("part_id")))
+        elif e.get("type") in ("synthesis_finished", "lesson_finished"):
+            done.add((e.get("lesson_id"), None))
+    fails: dict = {}
+    for e in events:
+        if e.get("type") != "quiz_finished" or e.get("mode") != "module" or not e.get("total"):
+            continue
+        m = by_id.get(e.get("lesson_id"))
+        if not m or m.get("role") == "diagnostic":
+            continue
+        pid = e.get("part_id")
+        if core.is_parts_module(m):
+            unit = next((p for p in m.get("parts") or [] if p.get("id") == pid), None) if pid else (m.get("synthesis") or {})
+            mark = (unit or {}).get("passMark", core.PARTS_PASS)
+        else:
+            mark = m.get("passMark", core.FLAT_PASS)
+        if e.get("score", 0) < core.pass_need(e["total"], mark):
+            fails.setdefault((e.get("lesson_id"), pid), []).append(f"{e.get('score')}/{e['total']}")
+    return [f"{pid or lid}: quiz failed {len(f)} times ({', '.join(f[-3:])}) and not complete yet"
+            for (lid, pid), f in fails.items() if len(f) >= 2 and (lid, pid) not in done]
+
+
+def _since_last_session(events: list, mods: list, state: dict) -> dict:
+    """What the learner did since the tutor last recorded anything (a journal line)."""
+    cut = _last_index(events, lambda e: e.get("type") == "tutor_note")
+    new = _learner_events(events[cut + 1:])
+    answers = [e for e in new if e.get("type") == "answer"]
+    seen = {e.get("question_id") for e in events[:cut + 1] if e.get("type") == "answer" and e.get("mode") == "module"}
+    first = []
+    for e in answers:                      # first attempt at each question only; retakes don't count as new
+        if e.get("mode") == "module" and e.get("question_id") not in seen:
+            seen.add(e.get("question_id"))
+            first.append(e)
+    reviews = [e for e in answers if e.get("mode") == "review"]
+    runs = [e for e in new if e.get("type") == "code_run"]
+    finished = [e.get("part_id") or e.get("lesson_id") for e in new
+                if e.get("type") in ("part_finished", "lesson_finished", "synthesis_finished")]
+    return {
+        "since": events[cut].get("ts") if cut >= 0 else None,
+        "active_days": sorted({str(e.get("ts", ""))[:10] for e in new if e.get("ts")}),
+        "answers_module": [sum(1 for e in first if e.get("correct")), len(first)],
+        "answers_review": [sum(1 for e in reviews if e.get("correct")), len(reviews)],
+        "code_runs": len(runs),
+        "challenges_passed": sorted({e.get("challenge_id") for e in runs if e.get("passed")}),
+        "finished": list(dict.fromkeys(finished)),
+        "felt": [f"{e.get('part_id') or e.get('lesson_id')}: {e.get('rating')}" for e in new if e.get("type") == "feel"],
+        "explain_backs": sum(1 for e in new if e.get("type") == "explain"),
+        "reviews_due_now": review_due(state, mods),
+    }
+
+
+def _md_body(path, skip_comments: bool = True) -> str:
+    if path is None or not path.exists():
+        return ""
+    text = path.read_text(encoding="utf-8")
+    if skip_comments:
+        text = re.sub(r"<!--.*?-->", "", text, flags=re.S)
+    return "\n".join(line for line in text.splitlines() if line.strip()).strip()
+
+
+def brief() -> dict:
+    """Everything the tutor needs at the start of a session, in one place (`labctl brief`)."""
+    mods, state, events = core.load_raw_modules(), core.load_state(), core.read_events()
+    profile, cur = load_profile(), load_curriculum()
+    journal_lines = []
+    if core.JOURNAL is not None and core.JOURNAL.exists():
+        journal_lines = [ln for ln in core.JOURNAL.read_text(encoding="utf-8").splitlines() if ln.startswith("- ")][-15:]
+    open_mistakes = [ln.strip() for ln in _md_body(core.MISTAKES).splitlines() if "[watching]" in ln]
+    p = profile or {}
+    bg = p.get("background") or {}
+    return {
+        "course": core.course_info(),
+        "next": next_step()["step"],
+        "target_status": target_status(),
+        "target": "\n".join(ln for ln in _md_body(core.TARGET).splitlines() if not ln.startswith("# ")),
+        "profile": (f"{p.get('subject', '?')}: {'; '.join(p.get('goals') or [])}. "
+                    f"{p.get('minutes_per_session', '?')} min x {p.get('sessions_per_week', '?')}/week, "
+                    f"deadline {p.get('deadline') or 'none'}, background {bg.get('level', '?')}, pace {p.get('pace', '?')}."
+                    if profile else "missing"),
+        "notes": [ln for ln in _md_body(core.NOTES).splitlines() if ln.startswith("- ")],
+        "open_mistakes": open_mistakes,
+        "journal": journal_lines,
+        "since_last_session": _since_last_session(events, mods, state),
+        "recent_units": recent_units(events),
+        "review_candidates": review_candidates(mods, events, state),
+        "flags": attention_flags(mods, events, state, cur),
+    }
+
+
+TARGET_DRAFT_MARK = "<!-- draft:"
+
+
+def target_status() -> str:
+    """missing | draft | ready. plan/target.md is ready once the draft marker line is gone (teacher/01-onboard.md)."""
+    if core.TARGET is None or not core.TARGET.exists():
+        return "missing"
+    text = core.TARGET.read_text(encoding="utf-8")
+    return "draft" if TARGET_DRAFT_MARK in text or not text.strip() else "ready"
+
+
+def next_step() -> dict:
+    """The single next thing the tutor should do. Order matters: earlier rules win."""
+    if core.DATA is None or not core.DATA.exists():
+        return _step("init", "No course yet. Run `labctl init <name>` (see AGENTS.md).")
+    profile, cur = load_profile(), load_curriculum()
+    perrs, _ = check_profile(profile)
+    tstat = target_status()
+    if perrs or profile.get("status") != "complete" or tstat != "ready":
+        problems = perrs + ([f"plan/target.md is {tstat} (the learner hasn't agreed to it yet)"] if tstat != "ready" else [])
+        return _step("onboard", "The learner profile or target is missing or not agreed yet.", problems=problems)
+    mods, state, events = core.load_raw_modules(), core.load_state(), core.read_events()
+    rows = _lesson_rows(mods, state)
+    questions = [(p.name, m) for p, m in pending_outbox() if m.get("kind") == "question"]
+    if questions:
+        return _step("answer", f"{len(questions)} question(s) from the learner are waiting.",
+                     messages=[{"file": f, **m} for f, m in questions])
+    diag = [r for r in rows if r["role"] == "diagnostic"]
+    if not profile.get("skip_diagnostic") and not diag and not core.CURRICULUM.exists():
+        return _step("diagnose", "No placement check yet. Write one before planning.")
+    diag_done = any(e.get("type") == "quiz_finished" and e.get("lesson_id") in {d["id"] for d in diag} for e in events)
+    cerrs, _ = check_curriculum(cur)
+    if cur is None and diag and not diag_done:
+        return _step("wait", f"The learner hasn't taken the placement check ({diag[0]['id']}) yet. "
+                             "Ask them to open the app and do it.", lessons=rows)
+    if cerrs or cur.get("status") != "approved":
+        return _step("plan", "The curriculum is missing, invalid, or not approved by the learner yet.", problems=cerrs)
+    ungraded = _ungraded_explains(events)
+    if ungraded:
+        return _step("grade", f"{len(ungraded)} explain-back(s) to grade.",
+                     explains=[{"lesson_id": e.get("lesson_id"), "ts": e.get("ts"), "text": e.get("text")} for e in ungraded])
+    others = [(p.name, m) for p, m in pending_outbox() if m.get("kind") != "question"]
+    last_adapt = _last_index(events, lambda e: e.get("type") == "tutor_note" and e.get("action") in ("adapt", "plan"))
+    last_finish = _last_index(events, lambda e: e.get("type") in ("part_finished", "lesson_finished", "synthesis_finished"))
+    if others or last_finish > last_adapt:
+        return _step("adapt", "New results or messages since the last adaptation.",
+                     messages=[{"file": f, **m} for f, m in others], recent_units=recent_units(events),
+                     flags=attention_flags(mods, events, state, cur))
+    upcoming = next_concepts(cur)
+    teaching = [r for r in rows if r["role"] != "diagnostic" and r["status"] != "finished"]
+    unstarted = [r for r in teaching if r["status"] == "new"]
+    being_taught = [k for k in cur.get("concepts") or [] if k.get("status") not in DONE_STATUSES]
+    if not upcoming and not teaching and being_taught:
+        return _step("author", "Everything has been taught, but some concepts haven't been shown to hold up yet. Write a "
+                               "mixed check on them (teacher/04-author.md §6), or mark the ones that already have.",
+                     concepts=[{**k, "teach_at": concept_depth(k, profile, cur)} for k in being_taught],
+                     recent_units=recent_units(events), flags=attention_flags(mods, events, state, cur),
+                     fold_in_reviews=review_candidates(mods, events, state))
+    if not upcoming and not teaching:
+        return _step("complete", "Every concept in the curriculum is done. Propose a capstone or new goals.")
+    if upcoming and (not teaching or (not unstarted and all(r["pct"] >= 50 for r in teaching))):
+        return _step("author", "Nothing new is queued. Write the next lesson.",
+                     concepts=[{**k, "teach_at": concept_depth(k, profile, cur)}
+                               for k in upcoming],
+                     recent_units=recent_units(events), flags=attention_flags(mods, events, state, cur),
+                     fold_in_reviews=review_candidates(mods, events, state))
+    return _step("wait", "The learner has work queued; nothing is required until they study. If you've decided a "
+                         "lesson is needed (a review, a fix, the next one ahead), you may still write it.",
+                 lessons=teaching, review_due=review_due(state, mods))
+
+
+def _step(step: str, reason: str, **details) -> dict:
+    return {"step": step, "playbook": PLAYBOOKS[step], "reason": reason, **details}
+
+
+def status() -> dict:
+    """Machine-readable snapshot for `labctl status --json`."""
+    if core.DATA is None or not core.DATA.exists():
+        return {"course": None, "next": next_step()}
+    profile, cur = load_profile(), load_curriculum()
+    mods, state = core.load_raw_modules(), core.load_state()
+    concepts = [k for k in (cur or {}).get("concepts") or [] if isinstance(k, dict)] if isinstance(cur, dict) else []
+    counts: dict = {}
+    for k in concepts:
+        counts[k.get("status")] = counts.get(k.get("status"), 0) + 1
+    return {
+        "course": core.course_info(),
+        "data": str(core.DATA),
+        "profile": {"status": (profile or {}).get("status"), "subject": (profile or {}).get("subject"),
+                    "pace": (profile or {}).get("pace")}
+        if isinstance(profile, dict) else None,
+        "curriculum": {"status": cur.get("status"), "concepts": len(concepts), "by_status": counts}
+        if isinstance(cur, dict) else None,
+        "lessons": _lesson_rows(mods, state),
+        "review_due": review_due(state, mods),
+        "outbox": [{"file": p.name, **m} for p, m in pending_outbox()],
+        "next": next_step(),
+    }
+

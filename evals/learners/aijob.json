@@ -1,0 +1,57 @@
+{
+  "about": "Final-year CS student in India targeting an AI engineer role at an IT services company. Knows basics, weak on DSA, new to LLM apps.",
+  "knows": [
+    "print",
+    "string",
+    "variable",
+    "if",
+    "loop",
+    "type"
+  ],
+  "rusty": [
+    "function",
+    "list",
+    "dict",
+    "class",
+    "exception",
+    "file",
+    "json"
+  ],
+  "rates": {
+    "known": 0.04,
+    "rusty": 0.35,
+    "new": 0.25,
+    "untaught": 0.55
+  },
+  "misconceptions": [
+    {
+      "match": "context",
+      "wrong": "The model remembers previous conversations on its own",
+      "rate": 0.7,
+      "explain_gap": "The model keeps the chat history itself, so we don't need to send it again?",
+      "also": [
+        "history",
+        "messages",
+        "stateless"
+      ]
+    },
+    {
+      "match": "complexity",
+      "wrong": "O(1)",
+      "rate": 0.6,
+      "explain_gap": "Checking if something is in a list is instant, right?",
+      "also": [
+        "big-o",
+        "bigo"
+      ]
+    }
+  ],
+  "speeds_up_after": 2,
+  "days_between": 1,
+  "feel": {
+    "easy_at": 0.8,
+    "hard_below": 0.6
+  },
+  "explain": "{ideas}: you use it when the input gets big, and I'd say the complexity first in an interview.",
+  "unmatched": "new"
+}
