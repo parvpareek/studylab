@@ -205,6 +205,9 @@ Vary it so ten parts don't read like a form, but keep the order: **curious first
 - **A heading every few paragraphs**, 3–5 in a part. Each says what the section tells you ("Why there is never a second
   coffee"), not a category ("Details"). Reading only the headings should tell the story.
 - **Code in small pieces**, 1–8 lines, each followed by its output and a sentence about it. Never two new things in one snippet.
+- **Label every block:** ` ```python ` for code, ` ```output ` for what it prints, ` ```error ` for an error message. The page shows
+  output as a dark screen, so nobody mistakes it for code. In an exercise, put the exact text the program must print in an
+  `output` block; the page adds "Your program must print exactly this".
 - **Trace it** when something changes step by step (a loop, a counter): walk through the first two or three turns.
 - **One small world** for the whole lesson (a café, their project), so each example adds to a scene they already know.
 - **Call back:** "it's the same problem you had with counting" ties a new idea to an old one.
@@ -288,6 +291,7 @@ prerequisites underneath (`labctl mistakes`) and teach those from a new angle. I
 **Author's self-check** (before handing over), the things validation can't catch:
 - [ ] Every fact is right; every snippet and `predict` output was actually **run**, with the Python the app uses
       (`. app/find_python.sh; "$PY" -c …`; error messages differ between versions). No invented APIs.
+- [ ] Every block is labelled `python`, `output` or `error`, and an exercise's `output` is exactly what its tests accept.
 - [ ] Briefs use only headings, paragraphs, lists, code, **bold** and *italic* (no tables, links or images).
 - [ ] MCQ wrong options are things a learner might believe; one clearly right answer; no trick wording.
       `accept` lists cover reasonable variants. Typed answers ignore big/small letters, so test those with an MCQ.

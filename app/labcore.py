@@ -636,6 +636,16 @@ def _check_flat_layout(m: dict, errs: list, warns: list):
         errs.append("a lesson needs at least one quiz question or challenge")
 
 
+def _unlabelled_blocks(x) -> int:
+    """Fenced blocks opened with a bare ``` anywhere in the lesson's text (the page then has to guess what they are)."""
+    if isinstance(x, dict):
+        return sum(_unlabelled_blocks(v) for k, v in x.items() if k not in ("template", "tests", "code"))
+    if isinstance(x, list):
+        return sum(map(_unlabelled_blocks, x))
+    fences = [ln.strip() for ln in x.splitlines() if ln.strip().startswith("```")] if isinstance(x, str) else []
+    return sum(f == "```" for f in fences[::2])
+
+
 def _check_top(m: dict, errs: list, warns: list):
     mid = m.get("id")
     if not (isinstance(mid, str) and ID_RE.match(mid)):
@@ -656,6 +666,10 @@ def _check_top(m: dict, errs: list, warns: list):
     unknown = sorted(set(k for k in m if not k.startswith("_")) - KNOWN_MODULE_KEYS)
     if unknown:
         warns.append(f"unknown top-level keys (ignored by the app): {unknown}")
+    bare = _unlabelled_blocks(m)
+    if bare:
+        warns.append(f"{bare} code block(s) without a label: open with ```python for code, ```output for what the "
+                     "program prints, ```error for an error message")
     if "parts" in m and not isinstance(m["parts"], list):
         errs.append("parts must be a list")
     elif is_parts_module(m):

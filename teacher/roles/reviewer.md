@@ -10,8 +10,8 @@ Parts marked `planned` aren't written yet: check only that their titles make a s
 Look for:
 1. **Untaught:** a question or challenge needing something neither this lesson nor an earlier one taught.
 2. **Ambiguous:** more than one defensible answer, a trick wording, or an `accept` list missing an obvious variant.
-3. **Wrong:** a fact, an output, an error message, or a tip that's false, or that contradicts the lesson's own
-   example or challenge.
+3. **Wrong:** a fact, an output, output shown as code (or the other way round), an error message, or a tip
+   that's false, or that contradicts the lesson's own example or challenge.
 4. **Unfair tests:** a hidden test that would reject a correct solution written differently. Write one such
    solution and run it: `./labctl validate` runs only the official one. Also: failure messages that wouldn't tell
    the learner what to fix.

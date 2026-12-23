@@ -47,7 +47,7 @@ A lesson is one JSON object. **Bold** fields are required.
 | **`id`** | string | `^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$`. Becomes `lessons/<id>.json`. Suggest `<track><n>`, e.g. `PY3`. |
 | **`track`** | string | A track id from `plan/curriculum.json` (or any new id together with `track_meta`). |
 | **`title`** | string | Short. |
-| **`brief`** | string | Markdown. The renderer supports `##`/`###` headings, paragraphs, `-` and `1.` lists, fenced code blocks, `` `code` ``, `**bold**` and `*italic*`. No tables, links, or images. |
+| **`brief`** | string | Markdown. The renderer supports `##`/`###` headings, paragraphs, `-` and `1.` lists, fenced code blocks, `` `code` ``, `**bold**` and `*italic*`. No tables, links, or images. **Label every code block** (see below). |
 | `subtitle` | string | One line under the title. Inline markdown. |
 | `order` | number | Position within the track (floats allowed: `2.5` sits between lessons 2 and 3). |
 | `minutes` | number | Optional and not shown to the learner. Leave it out. |
@@ -59,6 +59,18 @@ A lesson is one JSON object. **Bold** fields are required.
 | `role` | string | `lesson` (default), `diagnostic` (placement check: no review, no pass/fail), `review` (reinforcement or an answer to a question), `capstone`. |
 | `schema_version` | number | `1`. |
 | `source` | object | `{"generated_by": "<your harness>", "created_at": "<ISO-8601 UTC>", "reason": "<why this lesson, shown in the Inbox>"}`. Bump `created_at` on `--replace` to re-show the banner. |
+
+**Code block labels.** The page draws code and output differently, so say which one a block is:
+
+| Label | For | How it looks |
+|---|---|---|
+| ` ```python ` | code the learner reads or types | light box |
+| ` ```output ` | exactly what a program prints | dark screen, "On screen". In a challenge prompt: "Your program must print exactly this" |
+| ` ```error ` | an error message | dark screen, red text |
+| ` ```text ` | anything else (a request, a file) | light box |
+
+In a challenge prompt, use `output` only when the tests want exactly that text. An unlabelled block still works: after a line like
+"It prints:" it's shown as output, otherwise as code. `validate` warns about it.
 
 ### Quiz question
 

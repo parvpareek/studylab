@@ -4,274 +4,263 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>StudyLab</title>
+<script>   // before the first paint, so the page never flashes the wrong colours
+  (() => { let t; try{ t = localStorage.getItem("studylab-theme"); } catch(e){}
+    document.documentElement.dataset.theme = t || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"); })();
+</script>
 <style>
+  /* White, black and one blue. The one loud thing on the page is .screen: what a program shows. */
   :root{
-    --bg:#070b16; --panel:#0d1429; --panel2:#111a36; --line:#1d2a50; --line2:#2a3968;
-    --text:#e8ecff; --muted:#8f9bc4; --dim:#6d78a0;
-    --accent:#ffb454; --accent-ink:#1a1205; --cyan:#6ee7ff; --good:#4ade80; --bad:#fb7185;
-    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --bg:#ffffff; --soft:#f5f7fa; --line:#dfe3e9; --line2:#c3cad4;
+    --text:#14171c; --muted:#59616e;
+    --blue:#1d4ed8; --blue-hover:#1a43bb; --on-blue:#ffffff; --blue-soft:#edf2ff;
+    --good:#15703f; --good-soft:#eaf6ef; --bad:#b3261e; --bad-soft:#fdefee;
+    --screen:#12151a; --screen-line:#12151a; --screen-text:#f0f3f7; --screen-muted:#a9b2bf; --screen-bad:#ffaba3;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    color-scheme:light;
+  }
+  :root[data-theme="dark"]{
+    --bg:#181a1f; --soft:#22252c; --line:#343942; --line2:#4c535f;
+    --text:#eceef2; --muted:#a6aebb;
+    --blue:#8ab0ff; --blue-hover:#a5c2ff; --on-blue:#0d1730; --blue-soft:#232d45;
+    --good:#6fd39a; --good-soft:#1b2f25; --bad:#ff9d94; --bad-soft:#3a2323;
+    --screen:#000000; --screen-line:#4c535f;
+    color-scheme:dark;
   }
   *{box-sizing:border-box}
   html,body{margin:0;padding:0;height:100%}
-  body{
-    background:radial-gradient(1200px 600px at 80% -10%, #12204a 0%, transparent 55%), var(--bg);
-    color:var(--text);
-    font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;
-    -webkit-font-smoothing:antialiased;
-  }
-  #app{display:grid;grid-template-columns:290px minmax(0,1fr);height:100vh}
-  .sidebar{
-    background:linear-gradient(180deg,#0a1020 0%,#080d1a 100%);
-    border-right:1px solid var(--line);
-    padding:18px 14px 14px; overflow-y:auto; display:flex; flex-direction:column; gap:16px;
-  }
-  .brand{display:flex; gap:11px; align-items:center; padding:2px 6px 0}
-  .logo{
-    width:36px;height:36px;border-radius:10px;flex:0 0 auto;
-    background:linear-gradient(135deg,#ffb454,#ff7a59); color:#171008;
-    display:flex;align-items:center;justify-content:center;font-weight:900;font-size:18px;
-    box-shadow:0 0 22px rgba(255,180,84,.2);
-  }
-  .brand-name{font-weight:750; letter-spacing:.2px; font-size:16px}
-  .brand-sub{font-size:11px; color:var(--dim); letter-spacing:.8px; text-transform:uppercase}
-  .stats{display:grid; grid-template-columns:1fr 1fr; gap:8px}
-  .stat{background:#0c1326; border:1px solid var(--line); border-radius:10px; padding:9px 10px}
-  .stat b{display:block; font-size:19px; line-height:1.1}
-  .stat span{font-size:10.5px; color:var(--muted); text-transform:uppercase; letter-spacing:.7px}
-  .nav{display:flex; flex-direction:column; gap:5px}
-  .nav-btn{
-    display:flex; align-items:center; justify-content:space-between; gap:8px;
-    background:transparent; color:#c9d3f5; border:1px solid transparent;
-    border-radius:9px; padding:8px 10px; font:inherit; font-size:13.5px; cursor:pointer; text-align:left;
-  }
-  .nav-btn:hover{background:#101935}
-  .nav-btn.active{background:#131e3f; border-color:var(--line2); color:#fff}
-  .pill{background:var(--accent); color:var(--accent-ink); font-weight:800; font-size:11px; border-radius:20px; padding:1px 7px; min-width:20px; text-align:center}
-  .side-tracks{display:flex; flex-direction:column; gap:14px; flex:1}
-  .side-track-head{display:flex; align-items:center; gap:7px; padding:0 6px 5px; font-size:10.5px; letter-spacing:.9px; text-transform:uppercase; color:var(--muted)}
-  .track-dot{width:7px;height:7px;border-radius:50%;flex:0 0 auto}
-  .mod-link{
-    width:100%; display:flex; align-items:center; gap:7px; background:transparent; border:1px solid transparent;
-    color:#c4cff2; border-radius:8px; padding:6px 8px; font:inherit; font-size:12.5px; cursor:pointer; text-align:left;
-  }
-  .mod-link:hover{background:#0f1834; color:#fff}
-  .mod-link.active{background:#131e3f; border-color:var(--line2); color:#fff}
+  body{background:var(--bg); color:var(--text); font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ubuntu,sans-serif}
+  button{font:inherit; color:inherit}
+  :focus-visible{outline:3px solid var(--blue); outline-offset:2px}
+  h1,h2,h3,p{margin:0}
+  h1,h2,h3{line-height:1.25; text-wrap:balance}
+  #app{display:grid; grid-template-columns:272px minmax(0,1fr); height:100vh}
+
+  /* sidebar */
+  .sidebar{background:var(--soft); border-right:1px solid var(--line); padding:22px 14px 14px; overflow-y:auto; display:flex; flex-direction:column; gap:20px}
+  .brand{padding:0 10px}
+  .brand-name{font-weight:700; font-size:18px; line-height:1.3}
+  .brand-sub{font-size:13px; color:var(--muted)}
+  .nav{display:flex; flex-direction:column; gap:2px}
+  .nav-btn,.mod-link{display:flex; align-items:center; gap:8px; width:100%; background:none; border:0; border-radius:8px; padding:8px 10px; font-size:15px; text-align:left; cursor:pointer}
+  .nav-btn{justify-content:space-between}
+  .nav-btn:hover,.mod-link:hover{background:var(--line)}
+  .nav-btn.active,.mod-link.active{background:var(--blue-soft); color:var(--blue); font-weight:600}
+  .pill{background:var(--blue); color:var(--on-blue); font-weight:700; font-size:12px; line-height:20px; border-radius:10px; min-width:20px; padding:0 6px; text-align:center}
+  .side-tracks{display:flex; flex-direction:column; gap:16px; flex:1}
+  .side-track-head{padding:0 10px 4px; font-size:13px; font-weight:600; color:var(--muted)}
+  .mod-link{font-size:14px; padding:7px 10px}
   .mod-title{flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
-  .mod-pct{font-size:10.5px; color:var(--dim); font-family:var(--mono)}
-  .side-foot{font-size:10.5px; color:var(--dim); padding:0 6px; border-top:1px solid var(--line); padding-top:10px}
-  .main{overflow-y:auto; padding:26px 36px 80px; max-width:1040px; width:100%; margin:0 auto}
-  .crumbs{margin-bottom:10px}
-  .link{background:none; border:none; color:var(--muted); cursor:pointer; padding:0; font:inherit; font-size:13px}
-  .link:hover{color:#fff}
-  .mod-head{margin-bottom:16px}
-  .mod-meta{display:flex; align-items:center; gap:10px; margin-bottom:8px}
-  .track-pill{font-size:10.5px; letter-spacing:.7px; text-transform:uppercase; border:1px solid var(--line2); border-radius:20px; padding:2px 8px; color:var(--cyan)}
-  .mod-head h1{font-size:27px; line-height:1.15; margin:6px 0 6px; letter-spacing:-.4px}
-  .sub{color:var(--muted); margin:0; max-width:70ch}
-  .head-progress{display:flex; align-items:center; gap:10px; margin-top:12px; font-size:11.5px; color:var(--muted); font-family:var(--mono)}
-  .bar{background:#0a1022; border:1px solid var(--line); border-radius:20px; height:8px; overflow:hidden; flex:1}
-  .bar i{display:block; height:100%; background:var(--accent); border-radius:20px}
-  .bar.thin{height:4px}
-  .tabs{display:flex; gap:4px; border-bottom:1px solid var(--line); margin:6px 0 18px}
-  .tab{background:transparent; border:none; border-bottom:2px solid transparent; color:var(--muted); padding:9px 14px; font:inherit; font-size:13.5px; cursor:pointer; margin-bottom:-1px}
-  .tab:hover{color:#fff}
-  .tab.active{color:#fff; border-bottom-color:var(--accent)}
-  .card{background:linear-gradient(180deg,#0e162e 0%,#0c1328 100%); border:1px solid var(--line); border-radius:14px; padding:20px 22px}
-  .prose{max-width:none}
-  .prose h2{font-size:19px; margin:26px 0 8px; letter-spacing:-.2px}
-  .prose h2:first-child{margin-top:0}
-  .prose h3{font-size:15px; margin:20px 0 6px; color:#d8e1ff}
-  .prose p{margin:0 0 12px; color:#c8d2f1}
-  .prose ul, .prose ol{margin:0 0 14px; padding-left:22px; color:#c8d2f1}
-  .prose li{margin:4px 0}
-  .prose code, .q-prompt code, .sub code, .feedback code{background:#182444; border:1px solid #26355f; border-radius:5px; padding:1px 5px; font-family:var(--mono); font-size:.9em; color:#dbe6ff}
-  .prose pre{background:#050912; border:1px solid var(--line); border-radius:10px; padding:14px 16px; overflow-x:auto; margin:0 0 16px}
-  .prose pre code{background:none; border:none; padding:0; font-size:12.5px; line-height:1.6; color:#d6e1ff}
-  .learn-foot{margin-top:16px; display:flex; justify-content:flex-start}
-  .btn{
-    background:#111a36; color:#dfe7ff; border:1px solid var(--line2); border-radius:9px; padding:8px 13px;
-    font:inherit; font-size:13px; font-weight:600; cursor:pointer;
-  }
-  .btn:hover{background:#162247; border-color:#3a4d88}
-  .btn.primary{background:var(--accent); color:var(--accent-ink); border-color:transparent}
-  .btn.primary:hover{background:#ffc470}
-  .btn.ghost{background:transparent}
-  .btn.small{padding:5px 9px; font-size:12px}
-  .btn:disabled{opacity:.55; cursor:default}
-  .eyebrow{font-size:10.5px; letter-spacing:1px; text-transform:uppercase; color:var(--muted)}
-  .quiz-start h2{font-size:21px; margin:6px 0 8px}
-  .quiz-top{display:flex; align-items:center; justify-content:space-between; margin-bottom:8px}
-  .quiz-wrap .bar{margin-bottom:18px}
-  .q-prompt{font-size:16px; line-height:1.5; margin-bottom:12px}
-  .q-prompt p{margin:0 0 8px}
-  .q-code{background:#050912; border:1px solid var(--line); border-radius:10px; padding:13px 15px; overflow-x:auto; margin:0 0 14px}
-  .q-code code{font-family:var(--mono); font-size:12.5px; line-height:1.6; color:#d6e1ff; white-space:pre}
-  .options{display:flex; flex-direction:column; gap:8px}
-  .option{
-    display:flex; gap:10px; align-items:flex-start; text-align:left; width:100%;
-    background:#0a1227; color:#d5defa; border:1px solid var(--line); border-radius:10px; padding:10px 12px;
-    font:inherit; font-size:13.5px; cursor:pointer;
-  }
-  .option:hover{border-color:#344677; background:#0f1933}
+  .mod-pct{font-size:12px; color:var(--muted); font-weight:400}
+  .side-tools{display:flex; flex-wrap:wrap; gap:8px; padding:0 4px}
+  .side-tools .link{font-size:13px; padding:4px 6px}
+  .side-flash{font-size:13px; color:var(--blue); padding:0 10px}
+  .side-flash:empty{display:none}
+
+  /* page: one column, a comfortable line length */
+  .main{overflow-y:auto; padding:36px 40px 96px}
+  .main > *{max-width:720px; margin-left:auto; margin-right:auto}
+  .link{background:none; border:0; padding:0; color:var(--blue); cursor:pointer; font-size:14px; text-align:left}
+  .link:hover{text-decoration:underline}
+  .crumbs{margin-bottom:14px; font-size:14px}
+  .crumbs .sep{color:var(--muted); margin:0 8px}
+  .mod-head{margin-bottom:22px}
+  .mod-head h1{font-size:30px; letter-spacing:-.4px}
+  .mod-head .where{font-size:14px; color:var(--muted); margin-bottom:4px}
+  .where .ok{color:var(--good); font-weight:600}
+  .sub{color:var(--muted); font-size:15px}
+  .mod-head .sub{margin-top:6px; font-size:16px}
+  .lead-row{margin-bottom:8px}
+  .bar{background:var(--line); border-radius:4px; height:8px; overflow:hidden}
+  .bar i{display:block; height:100%; background:var(--blue); border-radius:4px; transition:width .3s}
+  .mod-progress{display:flex; align-items:center; gap:12px; margin-top:16px; font-size:14px; color:var(--muted)}
+  .mod-progress .bar{width:220px}
+
+  .card{border:1px solid var(--line); border-radius:12px; padding:22px 24px}
+  .btn{background:var(--bg); border:1px solid var(--line2); border-radius:8px; padding:9px 16px; font-size:15px; font-weight:600; line-height:1.4; cursor:pointer}
+  .btn:hover{background:var(--soft)}
+  .btn.primary{background:var(--blue); border-color:var(--blue); color:var(--on-blue)}
+  .btn.primary:hover{background:var(--blue-hover); border-color:var(--blue-hover)}
+  .btn.ghost{background:none; border-color:transparent; color:var(--blue)}
+  .btn.ghost:hover{background:var(--blue-soft)}
+  .btn.small{padding:6px 12px; font-size:14px}
+  .btn.on{border-color:var(--blue); background:var(--blue-soft); color:var(--blue)}
+  .btn:disabled{opacity:.6; cursor:default}
+  .learn-foot,.quiz-actions,.card-actions{display:flex; flex-wrap:wrap; gap:10px; align-items:center}
+  .learn-foot{margin-top:28px}
+  .quiz-actions{margin-top:20px}
+
+  /* read, quiz, code */
+  .tabs{display:flex; gap:26px; border-bottom:1px solid var(--line); margin-bottom:26px}
+  .tab{background:none; border:0; border-bottom:3px solid transparent; color:var(--muted); padding:8px 0; font-size:16px; cursor:pointer; margin-bottom:-1px}
+  .tab:hover{color:var(--text)}
+  .tab.active{color:var(--text); font-weight:600; border-bottom-color:var(--blue)}
+  .tab .ok{color:var(--good); margin-left:6px}
+
+  /* lesson text */
+  .prose{font-size:17px; line-height:1.65}
+  .prose h2{font-size:21px; margin:34px 0 8px}
+  .prose h3{font-size:17px; margin:26px 0 6px}
+  .prose h2 + pre,.prose h2 + .screen,.prose h3 + pre,.prose h3 + .screen{margin-top:14px}
+  .prose > :first-child{margin-top:0}
+  .prose p,.prose ul,.prose ol{margin:0 0 14px}
+  .prose ul,.prose ol,.goals,.hints ul{padding-left:24px}
+  .prose li{margin:5px 0; padding-left:2px}
+  .prose em{color:var(--muted)}
+  code{font-family:var(--mono); font-size:.88em; background:var(--soft); border:1px solid var(--line); border-radius:5px; padding:1px 5px; overflow-wrap:anywhere}
+
+  /* What you type. */
+  pre{margin:0 0 18px; font-family:var(--mono); font-size:15px; line-height:1.6; tab-size:4; overflow-x:auto}
+  pre code{background:none; border:0; padding:0; font-size:inherit; overflow-wrap:normal}
+  pre.code{background:var(--soft); border:1px solid var(--line); border-left:4px solid var(--blue); border-radius:8px; padding:14px 18px}
+  .hl-s{color:var(--blue)} .hl-k{font-weight:700} .hl-c{color:var(--muted)}
+
+  /* What comes out. Always a dark screen, and nothing else on the page looks like this. */
+  .screen{margin:0 0 18px; background:var(--screen); color:var(--screen-text); border:1px solid var(--screen-line); border-radius:10px; overflow:hidden}
+  .screen figcaption{padding:8px 18px; font-size:13px; font-weight:600; color:var(--screen-muted); border-bottom:1px solid rgba(255,255,255,.16)}
+  .screen pre{margin:0; padding:14px 18px 16px; white-space:pre-wrap; overflow-wrap:anywhere; max-height:320px; overflow:auto}
+  .screen.exact figcaption{color:var(--screen-text)}
+  .screen.err pre{color:var(--screen-bad)}
+  .screen textarea{display:block; width:100%; min-height:76px; resize:vertical; border:0; padding:14px 18px 16px; background:none; color:inherit; caret-color:currentColor; font:15px/1.6 var(--mono)}
+  .screen textarea::placeholder{color:var(--screen-muted)}
+  .screen textarea:focus{outline:none}
+  .screen:focus-within{box-shadow:0 0 0 3px var(--blue)}
+
+  /* quiz */
+  .quiz-start h2{font-size:22px; margin-bottom:6px}
+  .quiz-top{display:flex; justify-content:space-between; gap:12px; font-size:14px; color:var(--muted); margin-bottom:8px}
+  .quiz-wrap .bar{height:6px; margin-bottom:26px}
+  .q-prompt{font-size:19px; line-height:1.5; margin-bottom:18px}
+  .q-prompt p{margin:0 0 10px}
+  .options{display:flex; flex-direction:column; gap:10px}
+  .option{display:flex; gap:12px; align-items:flex-start; width:100%; text-align:left; background:var(--bg); border:1px solid var(--line2); border-radius:10px; padding:12px 16px; font-size:16px; line-height:1.5; cursor:pointer}
+  .option:hover:enabled{border-color:var(--blue)}
   .option:disabled{cursor:default}
-  .option .letter{font-family:var(--mono); font-size:11px; color:var(--muted); border:1px solid var(--line2); border-radius:5px; padding:1px 5px; margin-top:1px; flex:0 0 auto}
-  .option.selected{border-color:var(--accent); background:#1a1c2b}
-  .option.correct{border-color:#2f8f5b; background:#0c2217}
-  .option.correct .letter{border-color:#2f8f5b; color:var(--good)}
-  .option.wrong{border-color:#8f3045; background:#241018}
-  .option.wrong .letter{border-color:#8f3045; color:var(--bad)}
-  .answer-input, .answer-area{
-    width:100%; background:#050912; color:#e7edff; border:1px solid var(--line2); border-radius:10px;
-    padding:11px 13px; font:inherit; font-size:14px; outline:none;
-  }
-  .answer-area{min-height:86px; resize:vertical; font-family:var(--mono); font-size:13px}
-  .answer-input:focus, .answer-area:focus, #code-editor:focus{border-color:#4a5fa3; box-shadow:0 0 0 3px rgba(110,231,255,.08)}
-  .quiz-actions{display:flex; gap:10px; align-items:center; margin-top:14px}
-  .hint-error{color:var(--bad); font-size:12.5px; margin-top:8px}
-  .feedback{border-radius:10px; padding:12px 14px; margin-top:14px; border:1px solid}
-  .feedback.ok{background:#0a1f15; border-color:#235c3e}
-  .feedback.bad{background:#231018; border-color:#6b2737}
-  .feedback p{margin:5px 0 0; color:#c9d3ef; font-size:13.5px}
-  .fb-title{font-weight:750; font-size:13.5px}
-  .feedback.ok .fb-title{color:var(--good)}
-  .feedback.bad .fb-title{color:var(--bad)}
-  .fb-answer{border-top:1px solid rgba(255,255,255,.08); padding-top:8px !important}
-  .summary{text-align:left}
-  .score-big{font-size:44px; line-height:1; font-weight:800; letter-spacing:-2px; margin:8px 0 4px}
-  .wrong-list{margin-top:12px; border-top:1px solid var(--line); padding-top:12px}
-  .wrong-item{padding:9px 0; border-bottom:1px solid #141f3d; font-size:13.5px}
-  .wrong-item:last-child{border-bottom:none}
-  .wrong-item .wq{color:#e2e8ff; margin-bottom:4px}
-  .wrong-item .wa{color:var(--muted); font-size:12.5px}
-  .stream-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:14px; margin-top:16px}
-  .track-card{background:linear-gradient(180deg,#0e162e 0%,#0c1328 100%); border:1px solid var(--line); border-radius:14px; padding:17px 18px; position:relative; overflow:hidden}
-  .track-card::before{content:""; position:absolute; left:0; top:0; right:0; height:2px; background:var(--tc,var(--accent)); opacity:.85}
-  .track-card-top{display:flex; align-items:baseline; justify-content:space-between; gap:10px}
-  .track-card h3{margin:0; font-size:16px; letter-spacing:-.1px}
-  .track-count{font-size:11px; color:var(--dim); font-family:var(--mono)}
-  .blurb{color:var(--muted); font-size:12.5px; margin:6px 0 14px; min-height:18px}
-  .next-mod{border-top:1px solid var(--line); padding-top:12px; margin-bottom:13px}
-  .next-label{font-size:12px; color:#cfd9f8; margin-bottom:7px}
-  .next-label b{font-family:var(--mono); font-weight:600; color:var(--muted)}
-  .card-actions{display:flex; gap:8px; align-items:center}
-  .home-hero{display:flex; justify-content:space-between; align-items:flex-start; gap:18px; margin-bottom:18px}
-  .home-hero h1{font-size:31px; line-height:1.12; letter-spacing:-.7px; margin:7px 0 8px; max-width:16ch}
-  .streak-card{flex:0 0 auto; background:#0e162e; border:1px solid var(--line); border-radius:12px; padding:10px 14px; text-align:center; min-width:92px}
-  .streak-card b{display:block; font-size:24px; line-height:1.1}
-  .streak-card span{font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:.8px}
-  .review-strip{display:flex; align-items:center; justify-content:space-between; gap:14px; padding:13px 16px; margin-bottom:16px; border-color:#343a5f}
-  .review-strip .rs-text{font-size:13px; color:#d6dfff}
-  .review-strip .rs-sub{font-size:11.5px; color:var(--muted); margin-top:2px}
-  .how{margin-top:22px; border:1px dashed var(--line2); border-radius:12px; padding:14px 16px; color:var(--muted); font-size:12.5px}
-  .how b{color:#dfe7ff}
-  .empty{padding:28px 22px; text-align:center; color:var(--muted)}
-  .empty h2{color:#e8ecff; margin:0 0 6px; font-size:20px}
-  .chips{display:flex; flex-wrap:wrap; gap:7px; margin-bottom:14px}
-  .chip{background:#0a1227; border:1px solid var(--line); color:#c7d2f3; border-radius:20px; padding:5px 10px; font:inherit; font-size:12px; cursor:pointer}
-  .chip:hover{border-color:#344677}
-  .chip.active{background:#172241; border-color:#44599b; color:#fff}
-  .chip.done{border-color:#2b6b4a}
+  .option .letter{font-weight:600; color:var(--muted)}
+  .option.selected{border-color:var(--blue); background:var(--blue-soft); box-shadow:inset 0 0 0 1px var(--blue)}
+  .option.correct{border-color:var(--good); background:var(--good-soft)}
+  .option.wrong{border-color:var(--bad); background:var(--bad-soft)}
+  .option.correct .letter{color:var(--good)} .option.wrong .letter{color:var(--bad)}
+  .answer-input,.answer-area,#code-editor{width:100%; background:var(--bg); color:var(--text); border:1px solid var(--line2); border-radius:8px; padding:12px 14px; font-family:inherit; font-size:16px; line-height:1.5}
+  .answer-area{min-height:120px; resize:vertical}
+  .answer-input:focus,.answer-area:focus,#code-editor:focus{outline:none; border-color:var(--blue); box-shadow:0 0 0 3px var(--blue-soft)}
+  .hint-error{color:var(--bad); font-size:15px; margin-top:10px}
+  .feedback{border-radius:10px; padding:14px 18px; margin-top:18px}
+  .feedback.ok{background:var(--good-soft)} .feedback.bad{background:var(--bad-soft)}
+  .feedback p{margin-top:4px}
+  .feedback code{background:var(--bg)}
+  .feedback .screen{margin:12px 0 0}
+  .fb-title{font-weight:700}
+  .feedback.ok .fb-title{color:var(--good)} .feedback.bad .fb-title{color:var(--bad)}
+  .score-big{font-size:44px; font-weight:700; line-height:1.1; margin:4px 0 8px}
+  .score-big span{font-size:22px; color:var(--muted); font-weight:500}
+  .wrong-list{margin-top:20px}
+  .wrong-list h3{font-size:16px}
+  .wrong-item{padding:12px 0; border-bottom:1px solid var(--line)}
+  .wrong-item:last-child{border-bottom:0}
+  .wrong-item .wa{color:var(--muted); font-size:15px; white-space:pre-line}
+
+  /* code exercises */
+  .chips{display:flex; flex-wrap:wrap; gap:8px; margin-bottom:18px}
+  .chip{background:none; border:1px solid var(--line2); border-radius:16px; padding:4px 14px; font-size:14px; cursor:pointer}
+  .chip.active{border-color:var(--blue); background:var(--blue-soft); color:var(--blue); font-weight:600}
   .chip.done::after{content:" ✓"; color:var(--good)}
-  .ch-head{display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:8px}
-  .ch-head h2{margin:0; font-size:18px; letter-spacing:-.2px}
-  .kind{font-size:10px; letter-spacing:.8px; text-transform:uppercase; border:1px solid var(--line2); border-radius:20px; padding:2px 8px; color:var(--muted); flex:0 0 auto; margin-top:3px}
-  .kind.fill{color:var(--cyan); border-color:#265874}
-  .kind.fix{color:#ffb454; border-color:#6b5129}
-  .kind.write{color:#4ade80; border-color:#2b6b4a}
-  .code-card{margin-top:4px}
-  .ch-prompt{font-size:13.5px; color:#cbd5f3; margin-bottom:12px}
-  .ch-prompt p{margin:0 0 8px}
-  #code-editor{
-    width:100%; min-height:310px; resize:vertical; background:#050912; color:#dbe5ff;
-    border:1px solid var(--line2); border-radius:10px; padding:14px 15px; outline:none;
-    font-family:var(--mono); font-size:13px; line-height:1.55; tab-size:4; white-space:pre; overflow:auto;
-  }
-  .code-actions{display:flex; align-items:center; gap:9px; margin-top:11px; flex-wrap:wrap}
-  .hint-btn{background:none; border:none; color:var(--muted); cursor:pointer; font:inherit; font-size:12.5px; padding:0}
-  .hint-btn:hover{color:#fff}
-  .hints{background:#0a1226; border:1px solid var(--line); border-radius:10px; padding:10px 14px; margin:10px 0 0; font-size:12.5px; color:#c4d0f0}
-  .hints ul{margin:0; padding-left:18px}
-  .hints li{margin:4px 0}
-  .run-status{display:flex; align-items:center; justify-content:space-between; gap:10px; font-size:12.5px; font-weight:650; border-radius:8px; padding:8px 11px; margin-top:13px}
-  .run-status.ok{background:#0a1f15; border:1px solid #235c3e; color:var(--good)}
-  .run-status.bad{background:#231018; border:1px solid #6b2737; color:var(--bad)}
-  .run-status.running{background:#0c1730; border:1px solid var(--line2); color:var(--cyan)}
-  .run-status .muted{font-weight:400; font-family:var(--mono); font-size:11px}
-  .out{background:#050912; border:1px solid var(--line); border-radius:9px; padding:11px 13px; margin:8px 0 0; font-family:var(--mono); font-size:12px; line-height:1.5; color:#cfdaf7; white-space:pre-wrap; max-height:260px; overflow:auto}
-  .out.err{color:#ffb7c3; border-color:#5b2533}
-  .pass-note{display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; background:#0a1f15; border:1px solid #235c3e; color:#bdf5d5; border-radius:10px; padding:10px 13px; margin-top:12px; font-size:13px}
-  .fatal{background:#2a0f16; border:1px solid #7a2e40; color:#ffd6de; padding:16px; border-radius:10px; margin:20px}
-  .pill.zero{background:#1a2445; color:var(--dim)}
-  .side-tools{display:flex; flex-wrap:wrap; gap:6px; padding:0 4px}
-  .side-flash{font-size:11px; color:var(--cyan); padding:0 6px; min-height:15px}
-  .mod-tag{font-size:9.5px; letter-spacing:.6px; text-transform:uppercase; color:#c4b5fd; border:1px solid #4c3d7a; border-radius:10px; padding:0 5px}
-  #toast{position:fixed; right:20px; bottom:20px; z-index:20; max-width:380px; display:none}
+  .code-head{font-size:22px; margin-bottom:8px}
+  .ch-prompt{font-size:17px; margin-bottom:20px}
+  .ch-prompt p{margin:0 0 12px}
+  .field-label{display:block; font-size:14px; font-weight:600; margin-bottom:6px}
+  #code-editor{min-height:120px; resize:vertical; background:var(--soft); border-left:4px solid var(--blue); padding:14px 16px; font:15px/1.6 var(--mono); tab-size:4; white-space:pre; overflow:auto}
+  .code-actions{display:flex; align-items:center; gap:10px; margin:14px 0 20px; flex-wrap:wrap}
+  .hints{background:var(--blue-soft); border-radius:10px; padding:12px 18px; margin:0 0 20px}
+  .hints ul{margin:0} .hints li{margin:4px 0}
+  .run-status{font-weight:700; font-size:17px; margin:0 0 10px}
+  .run-status.ok{color:var(--good)} .run-status.bad{color:var(--bad)} .run-status.running{color:var(--muted)}
+  .run-why{background:var(--bad-soft); border-radius:10px; padding:12px 18px; margin:0 0 16px; white-space:pre-wrap; overflow-wrap:anywhere}
+  .pass-note{display:flex; align-items:center; gap:12px; flex-wrap:wrap; background:var(--good-soft); border-radius:10px; padding:14px 18px; margin-top:4px}
+
+  /* a lesson is a path: steps on one line */
+  .part-list{list-style:none; margin:26px auto 0; padding:0}
+  .part-card{position:relative; display:flex; gap:16px; padding:0 0 24px}
+  .part-card::before{content:""; position:absolute; left:16px; top:36px; bottom:2px; width:2px; background:var(--line)}
+  .part-card:last-child::before{display:none}
+  .part-card.complete::before{background:var(--good)}
+  .pc-num{width:34px; height:34px; border-radius:50%; border:2px solid var(--line2); display:flex; align-items:center; justify-content:center; font-weight:600; font-size:15px; color:var(--muted); flex:0 0 auto}
+  .part-card.complete .pc-num{border-color:var(--good); color:var(--good)}
+  .part-card.open .pc-num{border-color:var(--blue); background:var(--blue); color:var(--on-blue)}
+  .pc-body{flex:1; min-width:0; padding-top:4px}
+  .pc-body h3{font-size:17px}
+  .part-card.locked h3{color:var(--muted); font-weight:500}
+  .part-card.open{align-items:flex-start}
+  .part-card.now .pc-body{border:1px solid var(--blue); border-radius:12px; padding:16px 18px; margin-top:-8px}
+  .part-card.now .btn{margin-top:14px}
+  .pc-meta{font-size:14px; color:var(--muted); margin-top:2px}
+  .part-card > .link{align-self:flex-start; line-height:34px}
+  .connects{font-size:14px; color:var(--muted); margin:18px 0 0}
+  .legacy-note{font-size:14px; color:var(--muted); margin-top:12px}
+  .goals{margin:0} .goals li{margin:5px 0}
+
+  /* home, inbox */
+  .home-head{display:flex; justify-content:space-between; align-items:baseline; gap:16px; margin-bottom:22px}
+  .home-head h1{font-size:30px; letter-spacing:-.4px}
+  .up-next{border:2px solid var(--blue); padding:26px 28px}
+  .up-next h2{font-size:24px; margin:2px 0 6px}
+  .up-next .bar{margin:18px 0 20px}
+  .review-strip{display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; margin-top:16px}
+  .lesson-group{margin-top:38px}
+  .lesson-group h2{font-size:18px; margin-bottom:6px}
+  .lesson-row{display:flex; align-items:center; justify-content:space-between; gap:16px; width:100%; background:none; border:0; border-bottom:1px solid var(--line); padding:13px 4px; text-align:left; cursor:pointer}
+  .lesson-row:hover{background:var(--soft)}
+  .lesson-row span:last-child{color:var(--muted); font-size:14px; white-space:nowrap}
+  .lesson-row .ok{color:var(--good) !important}
+  .inbox-list{display:flex; flex-direction:column; gap:14px}
+  .inbox-item{display:flex; justify-content:space-between; align-items:center; gap:18px}
+  .inbox-item h3{font-size:18px; margin-bottom:2px}
+  .meta{font-size:14px; color:var(--muted); margin-top:4px}
+  .empty{text-align:center; padding:36px 24px; color:var(--muted)}
+  .empty h2{color:var(--text); font-size:21px; margin-bottom:6px}
+  .empty .quiz-actions{justify-content:center}
+
+  /* finish */
+  .wrap-grid{display:flex; flex-wrap:wrap; gap:10px 36px; margin:4px 0 12px}
+  .wrap-stat b{display:block; font-size:26px; line-height:1.2}
+  .wrap-stat span{font-size:14px; color:var(--muted)}
+  .wrap-section{border-top:1px solid var(--line); padding-top:20px; margin-top:22px}
+  .wrap-section h3{font-size:17px; margin-bottom:6px}
+  .wrap-section .quiz-actions{margin-top:12px}
+  .wrap-section .answer-area{margin-top:10px}
+  .saved{color:var(--good); font-size:15px}
+  .score-row{display:flex; justify-content:space-between; gap:14px; padding:9px 0; border-bottom:1px solid var(--line); font-size:15px}
+  .score-row:last-child{border-bottom:0}
+  .score-row .r{color:var(--muted); white-space:nowrap}
+
+  /* on top of the page */
+  #toast{position:fixed; right:20px; bottom:20px; z-index:20; max-width:400px; display:none}
   #toast.show{display:block}
-  #save-banner{position:fixed; top:0; left:0; right:0; z-index:30; display:none; padding:9px 16px; text-align:center; font-size:13px; background:#4a1d28; color:#ffe1e6; border-bottom:1px solid #8a3346}
+  .toast-card{background:var(--bg); border:1px solid var(--line2); border-radius:12px; padding:14px 16px; box-shadow:0 8px 28px rgba(0,0,0,.22); display:flex; gap:12px; align-items:center}
+  .toast-card .tt{flex:1; font-size:15px}
+  .toast-card small{display:block; color:var(--muted); font-size:13px}
+  .x-btn{background:none; border:0; color:var(--muted); cursor:pointer; font-size:20px; padding:4px 8px; line-height:1}
+  #save-banner{position:fixed; top:0; left:0; right:0; z-index:30; display:none; padding:10px 16px; text-align:center; font-size:15px; background:var(--bad-soft); border-bottom:2px solid var(--bad)}
   #save-banner.show{display:block}
-  .toast-card{background:#141d3d; border:1px solid #4c3d7a; border-radius:12px; padding:12px 14px; box-shadow:0 10px 30px rgba(0,0,0,.45); display:flex; gap:12px; align-items:center}
-  .toast-card .tt{flex:1; font-size:13px; color:#dfe7ff}
-  .toast-card .tt small{display:block; color:var(--muted); font-size:11.5px; margin-top:2px}
-  .x-btn{background:none; border:none; color:var(--muted); cursor:pointer; font-size:16px; padding:2px 4px; line-height:1}
-  .x-btn:hover{color:#fff}
-  .modal-back{position:fixed; inset:0; background:rgba(3,6,14,.6); z-index:30; display:flex; align-items:center; justify-content:center; padding:16px}
-  .modal{background:#0e162e; border:1px solid var(--line2); border-radius:14px; padding:18px 20px; width:min(520px,100%)}
-  .modal h3{margin:0 0 4px; font-size:17px}
-  .modal .answer-area{margin-top:10px; font-family:inherit; font-size:13.5px}
-  .inbox-list{display:flex; flex-direction:column; gap:10px}
-  .inbox-item{display:flex; justify-content:space-between; align-items:center; gap:14px}
-  .inbox-item h3{margin:4px 0 3px; font-size:16px}
-  .inbox-item .meta{font-size:11.5px; color:var(--dim); font-family:var(--mono)}
-  .status{font-size:10px; letter-spacing:.7px; text-transform:uppercase; border-radius:20px; padding:1px 7px; border:1px solid var(--line2); color:var(--muted)}
-  .status.new{color:#c4b5fd; border-color:#4c3d7a}
-  .status.finished{color:var(--good); border-color:#2b6b4a}
-  .wrap-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin:12px 0 18px}
-  .wrap-stat{background:#0a1227; border:1px solid var(--line); border-radius:10px; padding:10px 12px}
-  .wrap-stat b{display:block; font-size:20px}
-  .wrap-stat span{font-size:10.5px; color:var(--muted); text-transform:uppercase; letter-spacing:.7px}
-  .wrap-section{border-top:1px solid var(--line); padding-top:14px; margin-top:14px}
-  .wrap-section h3{margin:0 0 6px; font-size:14.5px}
-  .btn.on{border-color:var(--accent); color:var(--accent)}
-  .saved{color:var(--good); font-size:12.5px}
-  .crumbs .sep{color:var(--dim); margin:0 7px; font-size:12px}
-  .crumbs .here{color:#dfe7ff; font-size:13px}
-  .part-list{display:flex; flex-direction:column; gap:10px; margin-top:16px}
-  .part-card{display:flex; align-items:center; gap:14px; padding:14px 16px}
-  .pc-num{width:30px; height:30px; border-radius:50%; border:1px solid var(--line2); display:flex; align-items:center; justify-content:center; font-family:var(--mono); font-size:12.5px; color:var(--muted); flex:0 0 auto}
-  .part-card.open .pc-num{border-color:var(--accent); color:var(--accent)}
-  .part-card.complete .pc-num{border-color:#2b6b4a; color:var(--good)}
-  .part-card.locked{opacity:.62}
-  .part-card.synth{border-color:#4c3d7a}
-  .pc-body{flex:1; min-width:0}
-  .pc-body h3{margin:2px 0 1px; font-size:15px; letter-spacing:-.1px}
-  .pc-meta{font-size:12px; color:var(--muted); margin-top:4px}
-  .connects{display:flex; flex-wrap:wrap; gap:6px; margin-top:7px}
-  .connect-chip{font-size:11px; color:#c4b5fd; border:1px solid #4c3d7a; border-radius:20px; padding:1px 8px}
-  .legacy-note{font-size:12.5px; color:var(--muted); border:1px dashed var(--line2); border-radius:10px; padding:9px 12px; margin:12px 0 0}
-  .mod-progress{display:flex; align-items:center; gap:10px; margin-top:12px; font-size:12px; color:var(--muted)}
-  .mod-progress .bar{max-width:260px}
-  .goals{margin:6px 0 0; padding-left:20px; color:#c8d2f1}
-  .goals li{margin:5px 0}
-  .parts-mini{font-size:11.5px; color:var(--muted); margin-top:7px; font-family:var(--mono)}
-  .score-rows{display:flex; flex-direction:column; margin-top:6px}
-  .score-row{display:flex; justify-content:space-between; gap:12px; padding:8px 0; border-bottom:1px solid #141f3d; font-size:13px}
-  .score-row:last-child{border-bottom:none}
-  .score-row .r{font-family:var(--mono); font-size:12px; color:var(--muted); white-space:nowrap}
-  @media (max-width: 820px){
+  .modal-back{position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:30; display:flex; align-items:center; justify-content:center; padding:16px}
+  .modal{background:var(--bg); border-radius:14px; padding:24px; width:min(540px,100%)}
+  .modal h3{font-size:20px; margin-bottom:6px}
+  .modal .answer-area{margin-top:14px}
+  .fatal{background:var(--bad-soft); padding:18px; border-radius:10px; margin:20px}
+
+  @media (max-width:820px){
     #app{display:block; height:auto}
-    .sidebar{border-right:none; border-bottom:1px solid var(--line); overflow:visible; gap:10px; padding:13px 14px}
+    .sidebar{border-right:0; border-bottom:1px solid var(--line); overflow:visible; gap:10px; padding:14px}
     .side-tracks{display:none}
-    .side-foot{display:none}
-    .stats{display:none}
     .nav{flex-direction:row; flex-wrap:wrap}
-    .main{overflow:visible; padding:20px 16px 60px}
-    .home-hero h1{font-size:26px}
-    .mod-head h1{font-size:23px}
-    .review-strip{flex-direction:column; align-items:flex-start}
-    #toast{left:12px; right:12px; bottom:12px; max-width:none}
+    .nav-btn{width:auto}
+    .main{overflow:visible; padding:24px 18px 72px}
+    .mod-head h1,.home-head h1{font-size:26px}
+    .card{padding:18px}
     .inbox-item{flex-direction:column; align-items:flex-start}
-    .part-card{flex-wrap:wrap}
+    #toast{left:12px; right:12px; bottom:12px; max-width:none}
   }
+  @media (prefers-reduced-motion:reduce){ *{transition:none !important} }
 </style>
 </head>
 <body>
@@ -294,22 +283,46 @@ function inline(s){
     .replace(/(^|[\s(>])\*([^\s*](?:[^*]*[^\s*])?)\*(?=$|[\s.,;:!?)<])/g, "$1<em>$2</em>")
     .replace(/\u0000(\d+)\u0000/g, (_, n) => `<code>${code[n]}</code>`);
 }
-function md(src){
+/* What a program shows is always drawn as a dark screen; what you type never is. */
+function screenHtml(text, label, cls){
+  return `<figure class="screen ${cls || ""}"><figcaption>${label}</figcaption><pre>${esc(text)}</pre></figure>`;
+}
+const HL_WORDS = "and|as|async|await|break|class|continue|def|del|elif|else|except|finally|for|from|if|import|in|is|lambda|not|or|pass|raise|return|try|while|with|yield|True|False|None";
+const HL = new RegExp(`("""[\\s\\S]*?(?:"""|$)|"(?:[^"\\\\\\n]|\\\\.)*"?|'(?:[^'\\\\\\n]|\\\\.)*'?)|(#[^\\n]*)|\\b(${HL_WORDS})\\b`, "g");
+function hl(code){   // text in quotes, comments and Python's own words
+  let out = "", at = 0;
+  for(const m of String(code).matchAll(HL)){
+    out += esc(code.slice(at, m.index)) + `<span class="hl-${m[1] ? "s" : m[2] ? "c" : "k"}">${esc(m[0])}</span>`;
+    at = m.index + m[0].length;
+  }
+  return out + esc(code.slice(at));
+}
+function codeHtml(code){ return `<pre class="code"><code>${hl(code)}</code></pre>`; }
+/* ```output and ```error say it outright. An unmarked block after "It prints:" is output too, unless it reads like code. */
+const OUTPUT_CUE = /\b(prints?|shows?|displays?|outputs?|you see|lines)\b[^.!?]*:$/i;
+const LOOKS_LIKE_CODE = /^\s*(print\(|def |class |for |if |while |import |from |return |#|[\w.\[\]"']+ *= *[^=])/m;
+function fenceHtml(text, lang, before, task){
+  if(lang === "error") return screenHtml(text, "Error message", "err");
+  if(lang === "output" || ((!lang || lang === "text") && OUTPUT_CUE.test(before) && !LOOKS_LIKE_CODE.test(text)))
+    return task ? screenHtml(text, "Your program must print exactly this", "exact") : screenHtml(text, "On screen");
+  return lang === "text" ? `<pre class="code"><code>${esc(text)}</code></pre>` : codeHtml(text);
+}
+function md(src, task){
   const lines = String(src || "").replace(/\r/g,"").split("\n");
-  let out = "", i = 0, para = [], list = null;
-  const flushPara = () => { if(para.length){ out += `<p>${inline(para.join(" "))}</p>`; para = []; } };
+  let out = "", i = 0, para = [], list = null, before = "";
+  const flushPara = () => { if(para.length){ before = para.join(" "); out += `<p>${inline(before)}</p>`; para = []; } };
   const closeList = () => { if(list){ out += `</${list}>`; list = null; } };
   while(i < lines.length){
     const line = lines[i];
     if(line.trim().startsWith("```")){
       flushPara(); closeList();
-      const code = []; i++;
+      const code = [], lang = line.trim().slice(3).trim().toLowerCase(); i++;
       while(i < lines.length && !lines[i].trim().startsWith("```")){ code.push(lines[i]); i++; }
-      i++; out += `<pre><code>${esc(code.join("\n"))}</code></pre>`; continue;
+      i++; out += fenceHtml(code.join("\n"), lang, before, task); before = ""; continue;
     }
     const h = line.match(/^(#{1,3})\s+(.*)$/);
     if(h){
-      flushPara(); closeList();
+      flushPara(); closeList(); before = "";
       const tag = h[1].length <= 2 ? "h2" : "h3";
       out += `<${tag}>${inline(h[2])}</${tag}>`; i++; continue;
     }
@@ -619,12 +632,12 @@ function checkCompletion(u){
   if(u.kind === "part"){
     logEvent("part_finished", { lesson_id: m.id, part_id: u.id });
     const pp = partsProgress(m), next = pp.parts.find(x => !x.complete);
-    flash(next ? `Part ${u.index} complete · ${next.u.planned ? `your tutor is preparing Part ${next.u.index}` : `Part ${next.u.index} unlocked`}` : "All parts complete · Synthesis unlocked");
+    flash(next ? `Part ${u.index} done. ${next.u.planned ? "Your tutor is preparing the next one" : `Part ${next.u.index} is open`}` : "All parts done. The last step is open");
   } else {
     logEvent("synthesis_finished", { lesson_id: m.id });
     ensureModule(m.id).finishedAt = now;   // any flat-era value is preserved in .legacy
     logEvent("lesson_finished", { lesson_id: m.id });
-    flash("Synthesis passed · module complete");
+    flash("Lesson finished!");
   }
   saveState(true);
   return true;
@@ -777,7 +790,7 @@ function openPart(mid, partId, tab){
   const u = unitOf(m, partId);
   if(!u) return;
   if(!unitUnlocked(m, partId)){
-    flash(u.planned ? "Your tutor is still preparing this part" : partId === SYNTH ? "Synthesis unlocks when every part is complete" : "Locked: complete the previous step first");
+    flash(u.planned ? "Your tutor is still preparing this part" : partId === SYNTH ? "The last step opens when every part is done" : "Finish the part before this one first");
     return;
   }
   noteLessonStart(mid);
@@ -947,17 +960,13 @@ function finishQuiz(){
 
 /* ---------- lesson rendering ---------- */
 function renderLearn(u){
-  const p = unitState(u);
   if(u.kind === "synthesis"){
-    return `<article class="card prose">${md(u.brief)}</article>
-      <div class="learn-foot"><button class="btn primary" onclick="markBriefRead()">${u.quiz.length ? "Start the synthesis quiz" : "Go to code"} →</button></div>`;
+    return `<article class="prose">${md(u.brief)}</article>
+      <div class="learn-foot"><button class="btn primary" onclick="markBriefRead()">${u.quiz.length ? "Go to the quiz" : "Go to the code"}</button></div>`;
   }
-  const connects = (u.connects || []).length
-    ? `<div class="connects"><span class="eyebrow" style="margin-right:4px">Connects to</span>${u.connects.map(c => `<span class="connect-chip">${esc(c)}</span>`).join("")}</div>` : "";
-  return `<article class="card prose">${md(u.brief || "")}${connects}</article>
-    <div class="learn-foot">
-      <button class="btn primary" onclick="markBriefRead()">${p.briefRead ? "Read ✓ — go to quiz" : "I read this — take the quiz"} →</button>
-    </div>`;
+  const connects = (u.connects || []).length ? `<p class="connects">Uses what you learned in ${u.connects.map(esc).join("; ")}.</p>` : "";
+  return `<article class="prose">${md(u.brief || "")}</article>${connects}
+    <div class="learn-foot"><button class="btn primary" onclick="markBriefRead()">Go to the quiz</button></div>`;
 }
 function renderQuiz(u){
   const m = u.m, pid = u.kind === "flat" ? null : u.partId;
@@ -967,10 +976,9 @@ function renderQuiz(u){
   const pr = unitProgress(u, unitState(u)), n = u.quiz.length;
   if(!n) return `<div class="card empty"><h2>No quiz on this page</h2><p>Go to the Code tab.</p></div>`;
   return `<div class="card quiz-start">
-    <div class="eyebrow">${u.kind === "synthesis" ? "Cumulative check" : "Closed-book check"}</div>
-    <h2>${n} questions. No notes.</h2>
-    <p class="sub">Pass = ${pr.need}/${n}. Wrong answers go into spaced review (1, 3, 7, 14, 30 days).</p>
-    ${pr.best ? `<p class="sub" style="margin-top:8px">Best so far: <b>${pr.best}/${n}</b></p>` : ""}
+    <h2>${n} question${n === 1 ? "" : "s"}, without looking back</h2>
+    <p class="sub">Get ${pr.need} right to pass. If you miss one, it comes back later so you can practise it.</p>
+    ${pr.best ? `<p class="sub">Your best so far: ${pr.best} of ${n}</p>` : ""}
     <div class="quiz-actions">
       <button class="btn primary" onclick="startUnitQuiz('${m.id}', ${jsArg(pid)})">${pr.best ? "Retake quiz" : "Start quiz"}</button>
     </div>
@@ -982,7 +990,6 @@ function renderQuizShell(header, body){
 function renderQuizCard(){
   const qz = S.quiz, q = qz.questions[qz.i], n = qz.questions.length;
   const letters = LETTERS;
-  const modeLabel = qz.mode === "review" ? "Spaced review" : qz.mode === "fumble" ? "Fumble retry" : "Quiz";
   let answerArea = "";
   if(q.type === "mcq"){
     answerArea = `<div class="options">${(q.options || []).map((o, i) => {
@@ -1002,11 +1009,11 @@ function renderQuizCard(){
       // when the answer has several lines, Enter starts a new one (Ctrl/Cmd+Enter or the button submits)
       const lines = (q.accept || []).some(a => String(a).trim().includes("\n"));
       const send = lines ? "(event.metaKey || event.ctrlKey)" : "!event.shiftKey";
-      answerArea = `<textarea id="answer-input" class="answer-area" spellcheck="false" autocapitalize="off" autocorrect="off" ${dis}
-        placeholder="Type the output…" onkeydown="if(event.key==='Enter' && ${send}){event.preventDefault(); submitAnswer();}">${val}</textarea>`;
+      answerArea = `<figure class="screen"><figcaption><label for="answer-input">On screen</label></figcaption><textarea id="answer-input" spellcheck="false" autocapitalize="off" autocorrect="off" ${dis}
+        placeholder="Type what it prints" onkeydown="if(event.key==='Enter' && ${send}){event.preventDefault(); submitAnswer();}">${val}</textarea></figure>`;
     } else {
       answerArea = `<input id="answer-input" class="answer-input" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" ${dis}
-        placeholder="Type your answer…" value="${val}" onkeydown="if(event.key==='Enter'){event.preventDefault(); submitAnswer();}">`;
+        placeholder="Type your answer" aria-label="Your answer" value="${val}" onkeydown="if(event.key==='Enter'){event.preventDefault(); submitAnswer();}">`;
     }
   }
   let feedback = "";
@@ -1015,60 +1022,58 @@ function renderQuizCard(){
     let ans = "";
     if(!ok){
       if(q.type === "mcq") ans = `<p class="fb-answer">Correct answer: <b>${letters[q.answer] || ""}. ${inline((q.options || [])[q.answer] || "")}</b></p>`;
-      else ans = `<p class="fb-answer">Accepted answer: <code>${esc((q.accept || [])[0] || "")}</code></p>`;
+      else if(q.type === "predict") ans = screenHtml((q.accept || [])[0] || "", "What it prints");
+      else ans = `<p class="fb-answer">Correct answer: <code>${esc((q.accept || [])[0] || "")}</code></p>`;
     }
     feedback = `<div class="feedback ${ok ? "ok" : "bad"}">
       <div class="fb-title">${ok ? "Correct" : "Not quite"}</div>
       ${q.explanation ? `<p>${inline(q.explanation)}</p>` : ""}${ans}
     </div>`;
   }
-  const where = qz.mode !== "module"
-    ? " · " + esc(q.moduleTitle || q.moduleId || "") + (q.partTitle ? " · " + esc(q.partTitle) : "")
-    : (q.partTitle ? " · " + esc(q.partTitle) : "");
+  const where = qz.mode !== "module" ? `From ${esc(q.moduleTitle || q.moduleId || "")}` : "";
   const card = `
-    <div class="quiz-top"><span class="eyebrow">${modeLabel}${where}</span><span class="sub" style="font-family:var(--mono);font-size:11.5px">${qz.i + 1} / ${n}</span></div>
-    <div class="bar thin"><i style="width:${(qz.i / n) * 100}%"></i></div>
+    <div class="quiz-top"><span>Question ${qz.i + 1} of ${n}</span><span>${where}</span></div>
+    <div class="bar"><i style="width:${((qz.i + (qz.submitted ? 1 : 0)) / n) * 100}%"></i></div>
     <div class="q-prompt">${md(q.prompt || "")}</div>
-    ${q.code ? `<pre class="q-code"><code>${esc(q.code)}</code></pre>` : ""}
+    ${q.code ? codeHtml(q.code) : ""}
     ${answerArea}
     ${qz.error ? `<div class="hint-error">${esc(qz.error)}</div>` : ""}
     ${feedback}
     <div class="quiz-actions">
       ${qz.submitted
-        ? `<button class="btn primary" onclick="nextQuestion()">${qz.i === n - 1 ? "See results" : "Next"} →</button>`
-        : `<button class="btn primary" onclick="submitAnswer()">Submit</button>`}
+        ? `<button class="btn primary" onclick="nextQuestion()">${qz.i === n - 1 ? "See how you did" : "Next question"}</button>`
+        : `<button class="btn primary" onclick="submitAnswer()">Check my answer</button>`}
     </div>`;
   return renderQuizShell("", card);
 }
 function unitNextActions(u){
   const m = u.m, pr = unitProgress(u, unitState(u)), pp = partsProgress(m);
-  const back = `<button class="btn ghost" onclick="backToModule()">Back to module</button>`;
+  const back = `<button class="btn ghost" onclick="backToModule()">See all parts</button>`;
   const retake = `<button class="btn ghost" onclick="restartQuiz()">Retake quiz</button>`;
   if(pr.complete){   // completed units stay open for retakes
-    if(u.kind === "synthesis") return `<button class="btn primary" onclick="setTab('finish')">Module summary →</button>${retake}${back}`;
+    if(u.kind === "synthesis") return `<button class="btn primary" onclick="setTab('finish')">Lesson summary</button>${retake}${back}`;
     const next = pp.parts.find(x => x.u.index === u.index + 1);
     if(next && next.u.planned) return `<span class="sub">You've done every part that's ready. Your tutor writes the next ones from how these went.</span>
       <button class="btn primary" onclick="openRequest('${m.id}')">I'm ready for more</button>${retake}${back}`;
-    if(next) return `<button class="btn primary" onclick="openPart('${m.id}','${next.u.id}')">Next part →</button>${retake}${back}`;
-    if(pp.synth.unlocked) return `<button class="btn primary" onclick="openPart('${m.id}','${SYNTH}')">Go to Synthesis →</button>${retake}${back}`;
+    if(next) return `<button class="btn primary" onclick="openPart('${m.id}','${next.u.id}')">Next part</button>${retake}${back}`;
+    if(pp.synth.unlocked) return `<button class="btn primary" onclick="openPart('${m.id}','${SYNTH}')">Go to the last step</button>${retake}${back}`;
     return retake + back;
   }
-  if(pr.quizOk && pr.passedCh < pr.chCount) return `<button class="btn primary" onclick="setTab('code')">Code challenges →</button>${retake}${back}`;
-  if(pr.quizOk && u.needBrief && !pr.briefRead) return `<button class="btn primary" onclick="setTab('learn')">Mark the brief read →</button>${retake}${back}`;
+  if(pr.quizOk && pr.passedCh < pr.chCount) return `<button class="btn primary" onclick="setTab('code')">Go to the code</button>${retake}${back}`;
+  if(pr.quizOk && u.needBrief && !pr.briefRead) return `<button class="btn primary" onclick="setTab('learn')">Go back and read it</button>${retake}${back}`;
   return `<button class="btn primary" onclick="restartQuiz()">Retake quiz</button>${back}`;
 }
 function unitPassText(u, passed, passMark, total){
   const pr = unitProgress(u, unitState(u));
-  if(!passed) return `Need ${passMark}/${total} to pass. Retake after reviewing the misses.`;
-  if(pr.complete) return u.kind === "synthesis" ? "Passed. Synthesis complete." : `Passed. Part ${u.index} complete.`;
-  if(pr.passedCh < pr.chCount) return `Passed. Finish ${pr.chCount - pr.passedCh} code challenge(s) to complete this ${u.kind === "part" ? "part" : "synthesis"}.`;
-  return "Passed. Mark the brief as read to complete this part.";
+  if(!passed) return `You need ${passMark} of ${total} to pass. Look at the ones you missed, then try again.`;
+  if(pr.complete) return u.kind === "synthesis" ? "Passed. You finished the last step!" : `Passed. Part ${u.index} is done.`;
+  if(pr.passedCh < pr.chCount) return "Passed. Now write some code to finish this part.";
+  return "Passed. Read the lesson to finish this part.";
 }
 function isDiagnostic(mid){ const m = moduleById(mid); return !!(m && m.role === "diagnostic"); }
 function renderDiagnosticSummary(){
   const qz = S.quiz;
   return `<div class="card summary">
-    <div class="eyebrow">Placement check</div>
     <h2>Done: ${qz.score}/${qz.questions.length}</h2>
     <p class="sub">This isn't graded and nothing goes into review. Your tutor uses your answers to decide where to start and how fast to go.
       Next time it runs, it will propose a plan for you to approve.</p>
@@ -1083,15 +1088,15 @@ function renderQuizSummary(){
   const passMark = u ? needFor(total, u.passMark) : Math.ceil(total * 0.7);
   const passed = score >= passMark;
   const wrong = qz.answers.filter(a => !a.correct);
-  const wrongHtml = wrong.length ? `<div class="wrong-list"><div class="eyebrow" style="margin-bottom:6px">To revisit</div>${wrong.map(a => {
+  const wrongHtml = wrong.length ? `<div class="wrong-list"><h3>Look at these again</h3>${wrong.map(a => {
     const q = qz.questions.find(x => x.id === a.qid);
     let ans = "";
     if(q){
       if(q.type === "mcq") ans = `Correct: ${esc((q.options || [])[q.answer] || "")}`;
-      else ans = `Accepted: ${esc((q.accept || [])[0] || "")}`;
+      else ans = `Correct: ${esc((q.accept || [])[0] || "")}`;
     }
     return `<div class="wrong-item"><div class="wq">${inline(q ? q.prompt : a.qid)}</div><div class="wa">${ans}</div></div>`;
-  }).join("")}</div>` : `<p class="sub" style="margin-top:10px">Clean sweep. Nothing to revisit from this run.</p>`;
+  }).join("")}</div>` : `<p class="sub">Every answer was right.</p>`;
   let actions = "";
   if(u && u.kind !== "flat"){
     actions = `<div class="quiz-actions">${unitNextActions(u)}</div>`;
@@ -1100,8 +1105,8 @@ function renderQuizSummary(){
     const hasCh = m && (m.challenges || []).length;
     actions = `<div class="quiz-actions">
       ${hasCh
-        ? `<button class="btn primary" onclick="openModule('${qz.moduleId}','code')">Code challenges →</button>`
-        : `<button class="btn primary" onclick="finishLesson()">Finish lesson →</button>`}
+        ? `<button class="btn primary" onclick="openModule('${qz.moduleId}','code')">Go to the code</button>`
+        : `<button class="btn primary" onclick="finishLesson()">Finish lesson</button>`}
       <button class="btn ghost" onclick="restartQuiz()">Retake quiz</button>
       <button class="btn ghost" onclick="goHome()">Today</button>
     </div>`;
@@ -1112,11 +1117,10 @@ function renderQuizSummary(){
     </div>`;
   }
   return `<div class="card summary">
-    <div class="eyebrow">${qz.mode === "module" ? "Quiz complete" : qz.mode === "review" ? "Review complete" : "Fumble retry complete"}</div>
-    <div class="score-big">${score}<span style="font-size:20px;color:var(--muted);font-weight:600"> / ${total}</span></div>
+    <div class="score-big">${score} <span>of ${total} right</span></div>
     <p class="sub">${u && u.kind !== "flat" ? unitPassText(u, passed, passMark, total) : qz.mode === "module"
-      ? (passed ? "Passed. Best score saved." : `Need ${passMark}/${total} to pass. Retake after reviewing the misses.`)
-      : "Every miss goes back into the review queue."}</p>
+      ? (passed ? "Passed. Best score saved." : `You need ${passMark} of ${total} to pass. Look at the ones you missed, then try again.`)
+      : "Anything you missed comes back another day."}</p>
     ${wrongHtml}
     ${u && u.kind !== "synthesis" ? feelRow(u) : ""}
     ${actions}
@@ -1133,7 +1137,7 @@ function toggleHint(cid){
 }
 function renderCode(u){
   const chs = u.challenges;
-  if(!chs.length) return `<div class="card empty"><h2>No code here yet</h2><p>This module is conceptual. Add a challenge JSON later.</p></div>`;
+  if(!chs.length) return `<div class="card empty"><h2>No code in this lesson</h2><p>There is nothing to write here.</p></div>`;
   let ch = chs.find(c => c.id === S.challengeId) || chs[0];
   S.challengeId = ch.id;
   const p = unitState(u, true);
@@ -1141,64 +1145,59 @@ function renderCode(u){
   const code = c.code || ch.template || "";
   const out = (S.run && S.run.challengeId === ch.id) ? S.run : null;
   const nextCh = chs.find(x => x.id !== ch.id && !(p.challenges[x.id] && p.challenges[x.id].passed));
-  const chips = chs.map(x => {
+  const chips = chs.length > 1 ? `<div class="chips">${chs.map(x => {
     const done = p.challenges && p.challenges[x.id] && p.challenges[x.id].passed;
     return `<button class="chip ${x.id === ch.id ? "active" : ""} ${done ? "done" : ""}" onclick="setChallenge('${x.id}')">${esc(x.title)}</button>`;
-  }).join("");
+  }).join("")}</div>` : "";
   const hintsOpen = !!S.hintOpen[ch.id];
-  let output = "";
-  if(out && out.running){
-    output = `<div class="run-status running"><span>Running tests…</span><span class="muted">⌘/Ctrl+Enter · timeout enforced</span></div>`;
-  } else if(out && out.output){
-    const r = out.output;
-    if(r.error){
-      output = `<div class="run-status bad"><span>${esc(r.error)}</span></div>`;
-    } else {
-      const ok = !!r.passed;
-      const status = ok ? "Tests passed" : (r.timed_out ? "Timed out" : "Tests failed");
-      output = `<div class="run-status ${ok ? "ok" : "bad"}">
-          <span>${status}</span><span class="muted">${r.elapsed_ms != null ? r.elapsed_ms + " ms" : ""}${r.exit_code != null && r.exit_code !== 0 ? " · exit " + r.exit_code : ""}</span>
-        </div>
-        ${r.stdout ? `<pre class="out">${esc(r.stdout)}</pre>` : ""}
-        ${r.stderr ? `<pre class="out err">${esc(friendlyError(r.stderr))}</pre>` : ""}`;
-    }
-  }
-  return `
-    <div class="chips">${chips}</div>
-    <div class="card code-card">
-      <div class="ch-head"><h2>${esc(ch.title)}</h2><span class="kind ${esc(ch.kind || "write")}">${esc(ch.kind || "write")}</span></div>
-      <div class="ch-prompt">${md(ch.prompt || "")}</div>
-      <textarea id="code-editor" spellcheck="false" autocapitalize="off" autocorrect="off" oninput="onCodeInput(this.value)" onkeydown="codeKey(event)">${esc(code)}</textarea>
+  return `${chips}
+    <div class="code-card">
+      <h2 class="code-head">${esc(ch.title)}</h2>
+      <div class="ch-prompt">${md(ch.prompt || "", true)}</div>
+      <label class="field-label" for="code-editor">Your code</label>
+      <textarea id="code-editor" rows="${Math.min(22, Math.max(4, code.split("\n").length + 2))}" spellcheck="false" autocapitalize="off" autocorrect="off" oninput="onCodeInput(this.value)" onkeydown="codeKey(event)">${esc(code)}</textarea>
       <div class="code-actions">
-        <button class="btn primary" onclick="runCode()" ${out && out.running ? "disabled" : ""}>${out && out.running ? "Running…" : "Run tests"}</button>
-        <button class="btn ghost" onclick="resetCode()">Reset</button>
-        <span style="flex:1"></span>
-        <button class="hint-btn" onclick="toggleHint('${ch.id}')">${hintsOpen ? "Hide hint" : "Need a hint?"}</button>
+        <button class="btn primary" onclick="runCode()" ${out && out.running ? "disabled" : ""}>${out && out.running ? "Running…" : "Run my code"}</button>
+        ${(ch.hints || []).length ? `<button class="btn ghost" onclick="toggleHint('${ch.id}')">${hintsOpen ? "Hide hint" : "Need a hint?"}</button>` : ""}
+        <button class="btn ghost" onclick="resetCode()">Start over</button>
       </div>
       ${hintsOpen && (ch.hints || []).length ? `<div class="hints"><ul>${ch.hints.map(h => `<li>${inline(h)}</li>`).join("")}</ul></div>` : ""}
-      ${output}
+      ${runResultHtml(out)}
       ${out && out.output && out.output.passed ? `<div class="pass-note">
-          <span>Challenge passed.${nextCh ? ` Up next: ${esc(nextCh.title)}` : " All code challenges done."}</span>
+          <span>${nextCh ? `Next: ${esc(nextCh.title)}` : "You finished the code for this part."}</span>
           ${nextCh
-            ? `<button class="btn primary small" onclick="setChallenge('${nextCh.id}')">Next challenge →</button>`
-            : u.kind === "flat" ? `<button class="btn primary small" onclick="finishLesson()">Finish lesson →</button>`
+            ? `<button class="btn primary small" onclick="setChallenge('${nextCh.id}')">Next exercise</button>`
+            : u.kind === "flat" ? `<button class="btn primary small" onclick="finishLesson()">Finish lesson</button>`
             : codeDoneActions(u)}
         </div>` : ""}
     </div>
-    <div class="learn-foot">${u.kind === "flat"
-      ? `<button class="btn ghost" onclick="finishLesson()">Finish lesson →</button>`
-      : `<button class="btn ghost" onclick="backToModule()">Back to module</button>`}</div>`;
+    ${u.kind === "flat" ? `<div class="learn-foot"><button class="btn ghost" onclick="finishLesson()">Finish lesson</button></div>` : ""}`;
 }
-function friendlyError(err){   // a failed check: show its message, not the traceback through the hidden tests
-  const m = String(err).match(/(?:^|\n)AssertionError: ([\s\S]+)$/);
-  return m ? m[1].trim() : err;
+/* One line on how it went, why it failed in plain words, then the learner's own output on a screen. */
+function runResultHtml(out){
+  if(!out) return "";
+  if(out.running) return `<p class="run-status running" role="status">Running your code…</p>`;
+  const r = out.output;
+  if(!r) return "";
+  if(r.error) return `<p class="run-status bad" role="status">${esc(r.error)}</p>`;
+  const printed = String(r.stdout || "").split("\n").filter(l => l.trim() !== "TESTS PASSED").join("\n").replace(/\s+$/, "");
+  const why = r.passed ? null : failedCheck(r.stderr);
+  const status = r.passed ? "It works!" : r.timed_out ? "Your code ran for too long, so it was stopped" : why ? "Not yet" : "Python stopped with an error";
+  return `<p class="run-status ${r.passed ? "ok" : "bad"}" role="status">${status}</p>
+    ${why ? `<p class="run-why">${esc(why)}</p>` : ""}
+    ${printed ? screenHtml(printed, "Your program printed") : ""}
+    ${!r.passed && !why && r.stderr ? screenHtml(r.stderr.trimEnd(), "Error message", "err") : ""}`;
+}
+function failedCheck(err){   // a failed check has a message of its own; no traceback through the hidden tests
+  const m = String(err || "").match(/(?:^|\n)AssertionError: ([\s\S]+)$/);
+  return m ? m[1].trim() : null;
 }
 function codeDoneActions(u){
   const pr = unitProgress(u, unitState(u));
   if(pr.complete) return unitNextActions(u).replace(/class="btn primary"/, 'class="btn primary small"').replace(/class="btn ghost"/g, 'class="btn ghost small"');
   return pr.quizOk
-    ? `<button class="btn primary small" onclick="setTab('learn')">Mark the brief read →</button>`
-    : `<button class="btn primary small" onclick="setTab('quiz')">Take the quiz →</button>`;
+    ? `<button class="btn primary small" onclick="setTab('learn')">Go back and read it</button>`
+    : `<button class="btn primary small" onclick="setTab('quiz')">Go to the quiz</button>`;
 }
 function onCodeInput(v){
   const u = curUnit();
@@ -1285,7 +1284,7 @@ function feelRow(u){
   const cur = unitState(u).feel, pid = u.kind === "flat" ? null : (u.kind === "synthesis" ? SYNTH : u.id);
   return `<div class="wrap-section feel-row">
       <h3>How did that feel?</h3>
-      <div class="quiz-actions" style="margin-top:6px">${FEELS.map(([k, label]) =>
+      <div class="quiz-actions">${FEELS.map(([k, label]) =>
         `<button class="btn ${cur === k ? "on" : ""}" onclick="sendFeel('${u.m.id}', ${jsArg(pid)}, '${k}')">${label}</button>`).join("")}
       </div>
     </div>`;
@@ -1294,32 +1293,30 @@ function renderFinish(m){
   const st = stats(m), p = S.state.modules[m.id] || {};
   const draft = S.explainDraft[m.id] != null ? S.explainDraft[m.id] : (p.explain || "");
   const levelNote = st.complete
-    ? "Every step earned. This lesson is at level 4."
-    : `Level ${st.level}/4. Unfinished steps still count against it: ${[
-        !st.briefRead && "brief", st.quizCount && st.quizBest < st.quizPass && `quiz (${st.quizPass}/${st.quizCount} to pass)`,
-        st.passedCh < st.chCount && `${st.chCount - st.passedCh} challenge(s)`].filter(Boolean).join(", ")}.`;
+    ? "You finished every step of this lesson."
+    : `Still to do: ${[
+        !st.briefRead && "reading", st.quizCount && st.quizBest < st.quizPass && "the quiz",
+        st.passedCh < st.chCount && "the code"].filter(Boolean).join(", ")}.`;
   return `<div class="card">
-    <div class="eyebrow">Lesson wrap-up</div>
     <div class="wrap-grid">
-      <div class="wrap-stat"><b>${st.quizBest}/${st.quizCount}</b><span>best quiz</span></div>
-      <div class="wrap-stat"><b>${st.passedCh}/${st.chCount}</b><span>challenges</span></div>
-      <div class="wrap-stat"><b>L${st.level}</b><span>level · ${st.pct}%</span></div>
+      <div class="wrap-stat"><b>${st.quizBest} of ${st.quizCount}</b><span>right in the quiz</span></div>
+      <div class="wrap-stat"><b>${st.passedCh} of ${st.chCount}</b><span>code exercises done</span></div>
     </div>
     <p class="sub">${levelNote}</p>
     <div class="wrap-section">
-      <h3>Explain-back</h3>
-      <p class="sub" style="margin-bottom:8px">${inline(m.explain_prompt || DEFAULT_EXPLAIN)}</p>
-      <textarea id="explain-input" class="answer-area" style="font-family:inherit;font-size:13.5px;min-height:120px"
+      <h3>Explain it in your own words</h3>
+      <p class="sub">${inline(m.explain_prompt || DEFAULT_EXPLAIN)}</p>
+      <textarea id="explain-input" class="answer-area" style="min-height:120px"
         placeholder="In your own words…" oninput="onExplainInput('${m.id}', this.value)">${esc(draft)}</textarea>
       <div class="quiz-actions">
-        <button class="btn primary" onclick="saveExplain('${m.id}')">Save explain-back</button>
-        ${p.explainedAt ? `<span class="saved">Saved ✓ your tutor sees it in the report</span>` : ""}
+        <button class="btn primary" onclick="saveExplain('${m.id}')">Save</button>
+        ${p.explainedAt ? `<span class="saved">Saved ✓ Your tutor will read it</span>` : ""}
       </div>
     </div>
     ${feelRow(unitOf(m, null))}
     <div class="wrap-section">
       <h3>Next</h3>
-      <div class="quiz-actions" style="margin-top:6px">
+      <div class="quiz-actions">
         <button class="btn primary" onclick="openRequest('${m.id}')">Request next</button>
         <button class="btn" onclick="copyReport()">Copy report</button>
         <button class="btn ghost" onclick="goHome()">Today</button>
@@ -1330,10 +1327,8 @@ function renderFinish(m){
 
 /* ---------- parts module pages ---------- */
 function crumbsHtml(m, here){
-  const t = trackById(m.track);
-  return `<div class="crumbs"><button class="link" onclick="goHome()">${esc(t.name)}</button><span class="sep">/</span>`
-    + (here ? `<button class="link" onclick="backToModule()">${esc(m.id)} ${esc(m.title)}</button><span class="sep">/</span><span class="here">${here}</span>`
-            : `<span class="here">${esc(m.id)} ${esc(m.title)}</span>`) + `</div>`;
+  return `<div class="crumbs"><button class="link" onclick="goHome()">Today</button>`
+    + (here ? `<span class="sep">/</span><button class="link" onclick="backToModule()">${esc(m.title)}</button>` : "") + `</div>`;
 }
 function fmtDate(iso){ return iso ? esc(String(iso).slice(0, 10)) : ""; }
 function legacyNoteHtml(pp){
@@ -1346,84 +1341,72 @@ function legacyNoteHtml(pp){
 }
 function partCardHtml(m, x, pp){
   const u = x.u, st = x.complete ? "complete" : x.unlocked ? "open" : "locked";
-  const lockText = u.index === 1 ? "Read the intro to unlock" : `Complete Part ${u.index - 1} to unlock`;
-  const meta = x.complete ? `✓ Completed ${fmtDate(x.completedAt)} · quiz ${x.best}/${x.qn}${x.chCount ? ` · code ${x.passedCh}/${x.chCount}` : ""}`
-    : x.unlocked ? `Quiz best ${x.best}/${x.qn} · pass ${x.need}${x.chCount ? ` · code ${x.passedCh}/${x.chCount}` : ""}${x.briefRead ? "" : " · brief unread"}`
-    : u.planned ? "Your tutor is preparing this part" : `🔒 ${lockText}`;
-  const btn = st === "locked" ? `<button class="btn small" disabled>${u.planned ? "Coming" : "Locked"}</button>`
-    : st === "complete" ? `<button class="btn small" onclick="openPart('${m.id}','${u.id}')">Open again</button>`
-    : `<button class="btn primary small" onclick="openPart('${m.id}','${u.id}')">${x.best || x.briefRead ? "Continue" : "Start"}</button>`;
-  const connects = (u.connects || []).length
-    ? `<div class="connects">${u.connects.map(c => `<span class="connect-chip">↔ ${esc(c)}</span>`).join("")}</div>` : "";
-  return `<div class="card part-card ${st}">
-    <div class="pc-num">${x.complete ? "✓" : u.index}</div>
-    <div class="pc-body"><div class="eyebrow">Part ${u.index}</div><h3>${esc(u.title)}</h3>
-      ${u.subtitle ? `<div class="sub" style="font-size:12.5px">${inline(u.subtitle)}</div>` : ""}
-      <div class="pc-meta">${meta}</div>${connects}</div>
-    ${btn}
-  </div>`;
+  const now = st === "open" && x === pp.parts.find(y => y.unlocked && !y.complete);
+  const begun = x.best || x.briefRead;
+  const meta = x.complete ? "" : u.planned ? "Your tutor is preparing this part"
+    : begun ? [x.quizOk ? "Quiz passed" : `Quiz: ${x.need} of ${x.qn} needed to pass`, x.chCount && x.passedCh < x.chCount ? "code to write" : ""].filter(Boolean).join(", ")
+    : "";
+  const open = `openPart('${m.id}','${u.id}')`;
+  return `<li class="part-card ${st} ${now ? "now" : ""}">
+    <div class="pc-num" aria-hidden="true">${x.complete ? "✓" : u.index}</div>
+    <div class="pc-body"><h3>${esc(u.title)}</h3>
+      ${u.subtitle && st !== "complete" ? `<div class="pc-meta">${inline(u.subtitle)}</div>` : ""}
+      ${meta ? `<div class="pc-meta">${meta}</div>` : ""}
+      ${now ? `<button class="btn primary" onclick="${open}">${begun ? "Continue" : `Start part ${u.index}`}</button>` : ""}</div>
+    ${st !== "locked" && !now ? `<button class="link" onclick="${open}" aria-label="Open ${escAttr(u.title)}">${x.complete ? "Read again" : "Open"}</button>` : ""}
+  </li>`;
 }
 function synthCardHtml(m, pp){
   const s = pp.synth, u = s.u, st = s.complete && s.unlocked ? "complete" : s.unlocked ? "open" : "locked";
-  const meta = s.complete && !s.unlocked
-    ? `🔒 Passed earlier (${fmtDate(s.completedAt)}); this module gained parts since. Complete them to reopen (${pp.partsDone}/${pp.partsTotal} done)`
-    : s.complete ? `✓ Completed ${fmtDate(s.completedAt)} · quiz ${s.best}/${s.qn}${s.chCount ? ` · code ${s.passedCh}/${s.chCount}` : ""}`
-    : s.unlocked ? `${s.qn} questions · ${s.chCount} code challenge${s.chCount === 1 ? "" : "s"} · pass ${s.need}/${s.qn}${s.best ? ` · best ${s.best}` : ""}`
-    : !m.synthesis ? "Your tutor writes this last"
-    : `🔒 Complete all ${pp.partsTotal} parts to unlock (${pp.partsDone}/${pp.partsTotal} done)`;
-  const btn = st === "locked" ? `<button class="btn small" disabled>Locked</button>`
-    : `<button class="btn ${st === "open" ? "primary " : ""}small" onclick="openPart('${m.id}','${SYNTH}')">${st === "complete" ? "Open again" : "Start"}</button>`;
-  return `<div class="card part-card synth ${st}">
-    <div class="pc-num">${s.complete ? "✓" : "Σ"}</div>
-    <div class="pc-body"><div class="eyebrow">Synthesis</div><h3>Synthesis — connect the parts</h3>
-      <div class="sub" style="font-size:12.5px">${esc(u.title)}</div><div class="pc-meta">${meta}</div></div>
-    ${btn}
-  </div>`;
+  const meta = s.complete && !s.unlocked ? "You passed this before. Finish the new parts to open it again."
+    : s.complete ? "" : s.unlocked ? "Everything from this lesson, somewhere new"
+    : !m.synthesis ? "Your tutor writes this last" : "Opens when every part is done";
+  const open = `openPart('${m.id}','${SYNTH}')`;
+  return `<li class="part-card synth ${st} ${st === "open" ? "now" : ""}">
+    <div class="pc-num" aria-hidden="true">${st === "complete" ? "✓" : "★"}</div>
+    <div class="pc-body"><h3>${esc((m.synthesis || {}).title || "Put it all together")}</h3>
+      ${meta ? `<div class="pc-meta">${meta}</div>` : ""}
+      ${st === "open" ? `<button class="btn primary" onclick="${open}">${s.best ? "Continue" : "Start the last step"}</button>` : ""}</div>
+    ${st === "complete" ? `<button class="link" onclick="${open}">Open again</button>` : ""}
+  </li>`;
 }
 function renderModuleOverview(m){
-  const t = trackById(m.track), pp = partsProgress(m);
-  const synthLabel = pp.synth.complete ? (pp.synth.unlocked ? "complete" : "passed earlier") : pp.synth.unlocked ? "open" : "locked";
-  const intro = m.intro && typeof m.intro === "object" ? `<div class="card part-card ${pp.introRead ? "complete" : "open"}">
-      <div class="pc-num">${pp.introRead ? "✓" : "★"}</div>
-      <div class="pc-body"><div class="eyebrow">Why this module</div><h3>${esc(m.intro.title || "Intro")}</h3>
-        <div class="pc-meta">${pp.introRead ? "✓ Read" : "Start here: it unlocks Part 1"}</div></div>
-      <button class="btn ${pp.introRead ? "" : "primary "}small" onclick="openPart('${m.id}','${INTRO}')">${pp.introRead ? "Why this module" : "Start"}</button>
-    </div>` : "";
-  return `<div class="crumbs"><button class="link" onclick="goHome()">← Today</button></div>
+  const pp = partsProgress(m);
+  return `${crumbsHtml(m)}
     <header class="mod-head">
-      <div class="mod-meta"><span class="track-pill" style="color:${t.color};border-color:${t.color}">${esc(t.name)} · ${esc(m.id)}</span>${m.inbox ? `<span class="mod-tag">from tutor</span>` : ""}</div>
       <h1>${esc(m.title)}</h1>
       <p class="sub">${inline(m.subtitle || "")}</p>
-      <div class="mod-progress"><div class="bar"><i style="width:${pp.pct}%;background:${t.color}"></i></div>
-        <span>${pp.partsDone}/${pp.partsTotal} parts · Synthesis ${synthLabel}${pp.complete ? " · finished ✓" : ""}</span></div>
+      <div class="mod-progress"><div class="bar"><i style="width:${pp.pct}%"></i></div>
+        <span>${pp.complete ? "Lesson finished ✓" : `${pp.partsDone} of ${pp.partsTotal} parts done`}</span></div>
       ${legacyNoteHtml(pp)}
     </header>
-    <div class="part-list">${intro}${pp.parts.map(x => partCardHtml(m, x, pp)).join("")}${synthCardHtml(m, pp)}</div>
-    ${pp.complete ? `<div class="learn-foot"><button class="btn" onclick="openPart('${m.id}','${SYNTH}','finish')">Module summary</button></div>` : ""}`;
+    ${pp.hasIntro && !pp.introRead ? `<div class="learn-foot"><button class="btn primary" onclick="openPart('${m.id}','${INTRO}')">Start here</button></div>` : ""}
+    <ol class="part-list">${pp.parts.map(x => partCardHtml(m, x, pp)).join("")}${synthCardHtml(m, pp)}</ol>
+    ${pp.hasIntro && pp.introRead ? `<button class="link" style="display:block" onclick="openPart('${m.id}','${INTRO}')">Read the introduction again</button>` : ""}
+    ${pp.complete ? `<div class="learn-foot"><button class="btn" onclick="openPart('${m.id}','${SYNTH}','finish')">Lesson summary</button></div>` : ""}`;
 }
 function renderIntro(m){
   const it = m.intro || {}, goals = Array.isArray(it.goals) ? it.goals : [];
   const first = orderedParts(m)[0];
   return `${crumbsHtml(m, "Intro")}
-    <header class="mod-head"><div class="eyebrow">Why this module</div>
-      <h1>${esc(it.title || m.title)}</h1>${it.subtitle ? `<p class="sub">${inline(it.subtitle)}</p>` : ""}</header>
-    <article class="card prose">${md(it.brief || "")}
-      ${goals.length ? `<h3>What you'll learn</h3><ul class="goals">${goals.map(g => `<li>${inline(g)}</li>`).join("")}</ul>` : ""}
+    <header class="mod-head"><h1>${esc(it.title || m.title)}</h1>${it.subtitle ? `<p class="sub">${inline(it.subtitle)}</p>` : ""}</header>
+    <article class="prose">${md(it.brief || "")}
+      ${goals.length ? `<h2>What you'll learn</h2><ul class="goals">${goals.map(g => `<li>${inline(g)}</li>`).join("")}</ul>` : ""}
     </article>
-    <div class="learn-foot" style="gap:10px">
-      ${first ? `<button class="btn primary" onclick="finishIntro('${m.id}')">Start Part 1 →</button>` : ""}
-      <button class="btn ghost" onclick="backToModule()">Module overview</button>
+    <div class="learn-foot">
+      ${first ? `<button class="btn primary" onclick="finishIntro('${m.id}')">Start part 1</button>` : ""}
+      <button class="btn ghost" onclick="backToModule()">See all parts</button>
     </div>`;
 }
 function renderUnitPage(m, partId){
   const u = unitOf(m, partId);
-  if(!u) return `${crumbsHtml(m, "Missing part")}<div class="card empty"><h2>This part no longer exists</h2>
-    <p>Your tutor restructured this module. Your old progress is kept.</p><button class="btn primary" onclick="backToModule()">Module overview</button></div>`;
-  if(!unitUnlocked(m, partId)) return `${crumbsHtml(m, esc(u.kind === "part" ? `Part ${u.index}` : "Synthesis"))}
-    <div class="card empty"><h2>${u.planned ? "Not ready yet" : "🔒 Locked"}</h2><p>${u.planned ? "Your tutor is preparing this part." : u.kind === "part" ? (u.index === 1 ? "Read the intro first." : `Complete Part ${u.index - 1} first.`) : "Complete every part to unlock the synthesis."}</p>
-    <button class="btn primary" onclick="backToModule()">Module overview</button></div>`;
+  if(!u) return `${crumbsHtml(m, "Missing part")}<div class="card empty"><h2>This part is gone</h2>
+    <p>Your tutor changed this lesson. Your progress is kept.</p><div class="quiz-actions"><button class="btn primary" onclick="backToModule()">See all parts</button></div></div>`;
+  if(!unitUnlocked(m, partId)) return `${crumbsHtml(m, esc(u.title))}
+    <div class="card empty"><h2>${u.planned ? "Not ready yet" : "Not open yet"}</h2><p>${u.planned ? "Your tutor is preparing this part." : u.kind === "part" ? (u.index === 1 ? "Read the introduction first." : `Finish part ${u.index - 1} first.`) : "Finish every part to open the last step."}</p>
+    <div class="quiz-actions"><button class="btn primary" onclick="backToModule()">See all parts</button></div></div>`;
   const pr = unitProgress(u, unitState(u)), total = orderedParts(m).length;
-  const here = u.kind === "part" ? `Part ${u.index} — ${esc(u.title)}` : "Synthesis";
+  const here = u.title;
   if(S.tab === "learn" && !u.brief) S.tab = defaultTab(u);
   if(S.tab === "finish" && !(u.kind === "synthesis" && pr.complete)) S.tab = defaultTab(u);
   const tabs = [
@@ -1434,45 +1417,43 @@ function renderUnitPage(m, partId){
     : S.tab === "finish" ? renderSynthesisSummary(m) : renderCode(u);
   return `${crumbsHtml(m, here)}
     <header class="mod-head">
-      <div class="eyebrow">${u.kind === "part" ? `Part ${u.index} of ${total}` : "Synthesis"}${pr.complete ? ` · <span style="color:var(--good)">complete ✓</span>` : ""}</div>
+      <div class="where">${u.kind === "part" ? `Part ${u.index} of ${total}` : "Last step"}${pr.complete ? ` <span class="ok">Done ✓</span>` : ""}</div>
       <h1>${esc(u.title)}</h1>
       ${u.subtitle ? `<p class="sub">${inline(u.subtitle)}</p>` : ""}
     </header>
-    <div class="tabs">${tabs.map(([k, label]) => `<button class="tab ${S.tab === k ? "active" : ""}" onclick="setTab('${k}')">${label}</button>`).join("")}</div>
+    <div class="tabs">${tabs.map(([k, label]) => `<button class="tab ${S.tab === k ? "active" : ""}" onclick="setTab('${k}')">${label}${(k === "learn" && pr.briefRead) || (k === "quiz" && pr.quizOk) || (k === "code" && pr.passedCh === pr.chCount) ? `<span class="ok" aria-label="done">✓</span>` : ""}</button>`).join("")}</div>
     <section class="tab-body">${body}</section>`;
 }
 function renderSynthesisSummary(m){
   const pp = partsProgress(m), su = pp.synth.u, ss = unitState(su), ms = S.state.modules[m.id] || {};
   const draft = S.explainDraft[m.id] != null ? S.explainDraft[m.id] : (ss.explain || "");
-  const rows = pp.parts.map(x => `<div class="score-row"><span>Part ${x.u.index} — ${esc(x.u.title)}</span>
-      <span class="r">quiz ${x.best}/${x.qn}${x.chCount ? ` · code ${x.passedCh}/${x.chCount}` : ""} ${x.complete ? "✓" : ""}</span></div>`).join("")
-    + `<div class="score-row"><span><b>Synthesis</b></span><span class="r">quiz ${pp.synth.best}/${pp.synth.qn}${pp.synth.chCount ? ` · code ${pp.synth.passedCh}/${pp.synth.chCount}` : ""} ${pp.synth.complete ? "✓" : ""}</span></div>`;
+  const rows = pp.parts.map(x => `<div class="score-row"><span>${x.u.index}. ${esc(x.u.title)}</span>
+      <span class="r">${x.best} of ${x.qn}${x.complete ? " ✓" : ""}</span></div>`).join("")
+    + `<div class="score-row"><span>Last step</span><span class="r">${pp.synth.best} of ${pp.synth.qn}${pp.synth.complete ? " ✓" : ""}</span></div>`;
   const explain = su.explain_prompt ? `<div class="wrap-section">
-      <h3>Explain-back</h3>
-      <p class="sub" style="margin-bottom:8px">${inline(su.explain_prompt)}</p>
-      <textarea id="explain-input" class="answer-area" style="font-family:inherit;font-size:13.5px;min-height:120px"
+      <h3>Explain it in your own words</h3>
+      <p class="sub">${inline(su.explain_prompt)}</p>
+      <textarea id="explain-input" class="answer-area" style="min-height:120px"
         placeholder="In your own words…" oninput="onExplainInput('${m.id}', this.value)">${esc(draft)}</textarea>
       <div class="quiz-actions">
-        <button class="btn primary" onclick="saveExplain('${m.id}')">Save explain-back</button>
-        ${ss.explainedAt ? `<span class="saved">Saved ✓ your tutor sees it in the report</span>` : ""}
+        <button class="btn primary" onclick="saveExplain('${m.id}')">Save</button>
+        ${ss.explainedAt ? `<span class="saved">Saved ✓ Your tutor will read it</span>` : ""}
       </div>
     </div>` : "";
-  return `<div class="card" style="margin-top:14px">
-    <div class="eyebrow">${pp.complete ? "Module complete" : "Module progress"}</div>
+  return `<div class="card">
     <div class="wrap-grid">
-      <div class="wrap-stat"><b>${pp.partsDone}/${pp.partsTotal}</b><span>parts</span></div>
-      <div class="wrap-stat"><b>${pp.synth.best}/${pp.synth.qn}</b><span>synthesis quiz</span></div>
-      <div class="wrap-stat"><b>L${pp.level}</b><span>level · ${pp.pct}%</span></div>
+      <div class="wrap-stat"><b>${pp.partsDone} of ${pp.partsTotal}</b><span>parts done</span></div>
+      <div class="wrap-stat"><b>${pp.synth.best} of ${pp.synth.qn}</b><span>right in the last quiz</span></div>
     </div>
     <div class="score-rows">${rows}</div>
     ${explain}
     ${feelRow(su)}
     <div class="wrap-section">
       <h3>Next</h3>
-      <div class="quiz-actions" style="margin-top:6px">
+      <div class="quiz-actions">
         <button class="btn primary" onclick="openRequest('${m.id}')">Request next</button>
         <button class="btn" onclick="copyReport()">Copy report</button>
-        <button class="btn ghost" onclick="backToModule()">Back to module</button>
+        <button class="btn ghost" onclick="backToModule()">See all parts</button>
       </div>
     </div>
   </div>`;
@@ -1499,14 +1480,13 @@ function openMessage(kind, ctx){
   const ask = kind === "question";
   const where = ["lesson_id", "part_id", "question_id", "challenge_id"].filter(k => ctx[k]).map(k => esc(ctx[k])).join(" / ");
   el.innerHTML = `<div class="modal-back" onclick="closeModal()"><div class="modal" onclick="event.stopPropagation()">
-    <h3>${ask ? "Ask your tutor" : "Request next lesson"}</h3>
+    <h3>${ask ? "Ask your tutor" : "What would you like next?"}</h3>
     <p class="sub">${ask
-      ? "Stuck or curious? Your tutor answers the next time it runs (the answer arrives as a short lesson or a note)."
-      : "A note for your tutor: what to cover, what felt shaky."} Saved to outbox/ and the event log.</p>
-    ${where ? `<p class="sub" style="font-family:var(--mono);font-size:12px;margin-top:6px">About: ${where}</p>` : ""}
+      ? "Stuck or curious? Your tutor answers the next time it runs."
+      : "Tell your tutor what to teach next, or what still feels unclear. You can leave this empty."}</p>
     <textarea id="request-note" class="answer-area" placeholder="${ask
-      ? "e.g. Why does the event loop not run my callback until I await something?"
-      : "e.g. More on cancellation, I keep mixing up gather and TaskGroup"}"
+      ? "For example: why do I need quotes here?"
+      : "For example: more practice with loops"}"
       onkeydown="if((event.metaKey||event.ctrlKey)&&event.key==='Enter'){event.preventDefault();sendRequest();}"></textarea>
     <div class="quiz-actions">
       <button class="btn primary" onclick="sendRequest()">${ask ? "Send question" : "Send request"}</button>
@@ -1549,165 +1529,144 @@ async function copyReport(){
 function renderInbox(){
   const mods = inboxModules().slice().sort((a, b) =>
     String((b.source || {}).created_at || "").localeCompare(String((a.source || {}).created_at || "")));
-  const head = `<div class="crumbs"><button class="link" onclick="goHome()">← Today</button></div>
-    <header class="mod-head"><div class="eyebrow">From your tutor</div><h1>Inbox</h1>
-    <p class="sub">Lessons your tutor wrote for you. They stay here after you finish them.</p></header>`;
+  const head = `<div class="crumbs"><button class="link" onclick="goHome()">Today</button></div>
+    <header class="mod-head"><h1>Inbox</h1>
+    <p class="sub">Lessons your tutor wrote for you, newest first.</p></header>`;
   if(!mods.length){
-    return `${head}<div class="card empty"><h2>No lessons yet</h2><p>Ask your tutor for one, or send a note with Request next.</p>
-      <div class="quiz-actions" style="justify-content:center"><button class="btn primary" onclick="openRequest()">Request next</button></div></div>`;
+    return `${head}<div class="card empty"><h2>No lessons yet</h2><p>Tell your tutor what you'd like to learn.</p>
+      <div class="quiz-actions"><button class="btn primary" onclick="openRequest()">Request next</button></div></div>`;
   }
   return head + `<div class="inbox-list">${mods.map(m => {
-    const t = trackById(m.track), status = inboxStatus(m), src = m.source || {}, st = stats(m);
+    const status = inboxStatus(m), src = m.source || {};
     return `<div class="card inbox-item">
       <div>
-        <div class="mod-meta"><span class="track-pill" style="color:${t.color};border-color:${t.color}">${esc(t.name)} · ${esc(m.id)}</span><span class="status ${status}">${status}</span></div>
         <h3>${esc(m.title)}</h3>
-        ${src.reason ? `<p class="sub" style="font-size:13px">${inline(src.reason)}</p>` : ""}
-        <div class="meta">${isParts(m)
-          ? `${st.parts.partsTotal} parts + synthesis · ${st.parts.partsDone}/${st.parts.partsTotal} parts done`
-          : `${(m.quiz || []).length} questions · ${(m.challenges || []).length} challenges`} · ${st.pct}%${src.created_at ? " · " + esc(src.created_at) : ""}</div>
+        ${src.reason ? `<p class="sub">${inline(src.reason)}</p>` : ""}
+        <div class="meta">${lessonStatus(m)}</div>
       </div>
-      <button class="btn ${status === "finished" ? "" : "primary"}" onclick="startInbox('${m.id}')">${status === "new" ? "Start" : "Open"}</button>
+      <button class="btn ${status === "finished" ? "" : "primary"}" onclick="startInbox('${m.id}')">${status === "new" ? "Start" : status === "finished" ? "Open" : "Continue"}</button>
     </div>`;
   }).join("")}</div>`;
 }
 
 /* ---------- review / fumble views ---------- */
 function viewHeader(title, sub){
-  return `<div class="crumbs"><button class="link" onclick="goHome()">← Today</button></div>
-    <header class="mod-head"><div class="eyebrow">Spaced review</div><h1>${esc(title)}</h1><p class="sub">${sub}</p></header>`;
+  return `<div class="crumbs"><button class="link" onclick="goHome()">Today</button></div>
+    <header class="mod-head"><h1>${esc(title)}</h1><p class="sub">${sub}</p></header>`;
 }
 function renderReview(){
   if(!S.quiz){
-    return `${viewHeader("Nothing due", "You're clear for today. Go learn something new, or come back tomorrow.")}
-      <div class="card empty"><h2>Review queue is empty</h2><p>Questions you answer will appear here on the 1 → 3 → 7 → 14 → 30 day schedule.</p>
-      <div class="quiz-actions" style="justify-content:center"><button class="btn primary" onclick="goHome()">Today</button></div></div>`;
+    return `${viewHeader("Reviews", "Questions come back after a few days, so you remember them for good.")}
+      <div class="card empty"><h2>Nothing to review today</h2><p>Questions you've answered will show up here when it's time.</p>
+      <div class="quiz-actions"><button class="btn primary" onclick="goHome()">Back to Today</button></div></div>`;
   }
-  if(S.quiz.done) return `${viewHeader("Review complete", "Marks updated.")}${renderQuizSummary()}`;
-  return `${viewHeader("Due today", `${S.quiz.questions.length} question${S.quiz.questions.length === 1 ? "" : "s"} from across your tracks.`)}${renderQuizCard()}`;
+  if(S.quiz.done) return `${viewHeader("Review done", "See you when the next ones are ready.")}${renderQuizSummary()}`;
+  return `${viewHeader("Reviews", "Do you still remember these?")}${renderQuizCard()}`;
 }
 function renderFumble(){
   if(!S.quiz){
-    return `${viewHeader("Fumbles", "Nothing to retry.")}
-      <div class="card empty"><h2>No open fumbles</h2><p>Wrong answers from quizzes land here until you clear them.</p>
-      <div class="quiz-actions" style="justify-content:center"><button class="btn primary" onclick="goHome()">Today</button></div></div>`;
+    return `${viewHeader("Try again", "Questions you got wrong wait here until you get them right.")}
+      <div class="card empty"><h2>Nothing to try again</h2><p>You've cleared them all.</p>
+      <div class="quiz-actions"><button class="btn primary" onclick="goHome()">Back to Today</button></div></div>`;
   }
-  if(S.quiz.done) return `${viewHeader("Fumble retry complete", "Marks updated.")}${renderQuizSummary()}`;
-  return `${viewHeader("Fumble retry", `${S.quiz.questions.length} question${S.quiz.questions.length === 1 ? "" : "s"} you previously missed.`)}${renderQuizCard()}`;
+  if(S.quiz.done) return `${viewHeader("Done", "The ones you got right are cleared.")}${renderQuizSummary()}`;
+  return `${viewHeader("Try again", "You missed these before. You know more now.")}${renderQuizCard()}`;
 }
 
 /* ---------- home ---------- */
 function courseInfo(){ return (S.content && S.content.course) || { title: "StudyLab", subject: "" }; }
 function renderEmptyCourse(){
-  return `<div class="home-hero"><div>
-      <div class="eyebrow">${esc(courseInfo().title)}</div>
-      <h1>No lessons yet</h1>
-      <p class="sub">Your tutor writes them. In a terminal in this repo, open your agent (Claude Code, Hermes, …) and say:</p>
-    </div></div>
-    <div class="card prose"><pre><code>Read AGENTS.md and start teaching me.</code></pre>
-      <p>It will interview you about your goals, give you a short placement check, propose a plan for you to approve, and then add lessons here. This page refreshes by itself.</p></div>`;
+  return `<div class="home-head"><h1>${esc(courseInfo().title)}</h1></div>
+    <div class="prose"><h2>No lessons yet</h2>
+      <p>Your tutor writes them for you. Go to your agent (Claude Code, Hermes or another one), open it in the StudyLab folder, and say:</p>
+      <pre class="code"><code>I want to start learning</code></pre>
+      <p>It will ask what you want to learn. Your first lesson then appears here by itself.</p></div>`;
+}
+/* The lesson to go on with: the one started last, else the first unfinished one in course order. */
+function currentLesson(){
+  const todo = tracksWithModules().flatMap(t => t.modules).filter(m => !stats(m).complete && !moduleFinished(m));
+  const at = m => (S.state.modules[m.id] || {}).startedAt || "";
+  const begun = todo.filter(at).sort((a, b) => at(b).localeCompare(at(a)));
+  return begun[0] || todo[0] || null;
+}
+function lessonStatus(m){
+  const st = stats(m);
+  if(st.complete || moduleFinished(m)) return `<span class="ok">Finished ✓</span>`;
+  if(!(S.state.modules[m.id] || {}).startedAt) return "Not started";
+  return st.parts ? `${st.parts.partsDone} of ${st.parts.partsTotal} parts done` : "Started";
+}
+function upNextHtml(m){
+  if(!m) return `<section class="card up-next"><h2>You've finished every lesson</h2>
+    <p class="sub">Tell your tutor what you'd like next.</p>
+    <div class="quiz-actions"><button class="btn primary" onclick="openRequest()">Request next</button></div></section>`;
+  const st = stats(m), pp = st.parts, begun = !!(S.state.modules[m.id] || {}).startedAt;
+  const part = pp && pp.parts.find(x => !x.complete);
+  const waiting = part && part.u.planned;
+  const line = !pp ? inline(m.subtitle || "") : !begun ? inline(m.subtitle || "")
+    : waiting ? "You've done every part that's ready. Your tutor is preparing the next one."
+    : part ? `Part ${part.u.index} of ${pp.partsTotal}: ${esc(part.u.title)}` : "Last step: put it all together";
+  return `<section class="card up-next">
+    <h2>${esc(m.title)}</h2><p class="sub">${line}</p>
+    ${pp ? `<div class="bar" role="img" aria-label="${pp.partsDone} of ${pp.partsTotal} parts done"><i style="width:${st.pct}%"></i></div>` : `<div class="quiz-actions"></div>`}
+    <div class="card-actions">${waiting
+      ? `<button class="btn primary" onclick="openRequest('${m.id}')">I'm ready for more</button><button class="btn ghost" onclick="openModule('${m.id}')">See all parts</button>`
+      : `<button class="btn primary" onclick="${pp && begun ? "continueModule" : "openModule"}('${m.id}')">${begun ? "Continue" : "Start"}</button>`}</div>
+  </section>`;
 }
 function renderHome(){
   if(!(S.content.modules || []).length) return renderEmptyCourse();
-  const streams = tracksWithModules();
-  const streak = S.state.streak.count || 0;
-  const due = dueCount(), fumbles = fumbleCount();
-  const reviewStrip = (due || fumbles) ? `<div class="card review-strip">
-      <div><div class="rs-text">${due ? `<b>${due}</b> question${due === 1 ? "" : "s"} due for review` : "No reviews due"}${fumbles ? ` · <b>${fumbles}</b> fumble${fumbles === 1 ? "" : "s"} to retry` : ""}</div>
-      <div class="rs-sub">Spaced repetition: 1 → 3 → 7 → 14 → 30 days. Do these before new material.</div></div>
+  const streak = S.state.streak.count || 0, due = dueCount(), fumbles = fumbleCount();
+  const s = n => n === 1 ? "" : "s";
+  const reviews = (due || fumbles) ? `<section class="card review-strip">
+      <span>${[due ? `<b>${due}</b> question${s(due)} to review` : "", fumbles ? `<b>${fumbles}</b>${due ? "" : ` question${s(fumbles)}`} to try again` : ""].filter(Boolean).join(" and ")}</span>
       <div class="card-actions">
-        ${due ? `<button class="btn primary" onclick="startReview()">Review due</button>` : ""}
-        ${fumbles ? `<button class="btn ghost" onclick="startFumble()">Retry fumbles</button>` : ""}
+        ${due ? `<button class="btn small" onclick="startReview()">Review</button>` : ""}
+        ${fumbles ? `<button class="btn small" onclick="startFumble()">Try again</button>` : ""}
       </div>
-    </div>` : "";
-  const pend = pendingInbox();
-  const inboxStrip = pend.length ? `<div class="card review-strip" style="border-color:#4c3d7a">
-      <div><div class="rs-text"><b>${pend.length}</b> lesson${pend.length === 1 ? "" : "s"} from your tutor in your inbox</div>
-      <div class="rs-sub">Newest: ${esc(pend[pend.length - 1].title)}</div></div>
-      <div class="card-actions"><button class="btn primary" onclick="goInbox()">Inbox</button></div>
-    </div>` : "";
-  const cards = streams.map(t => {
-    const mods = t.modules;
-    const completeCount = mods.filter(m => stats(m).complete).length;
-    const next = mods.find(m => !stats(m).complete) || mods[mods.length - 1];
-    const st = stats(next);
-    const avg = Math.round(mods.reduce((a, m) => a + stats(m).pct, 0) / mods.length);
-    return `<div class="track-card" style="--tc:${t.color}">
-      <div class="track-card-top"><h3>${esc(t.name)}</h3><span class="track-count">${completeCount}/${mods.length} done</span></div>
-      <div class="blurb">${esc(t.blurb || "")}</div>
-      <div class="next-mod">
-        <div class="next-label">${st.complete ? "Revisit" : "Next"}: <b>${esc(next.id)}</b> ${esc(next.title)}</div>
-        <div class="bar"><i style="width:${avg}%;background:${t.color}"></i></div>
-        ${st.parts ? `<div class="parts-mini">${st.parts.partsDone}/${st.parts.partsTotal} parts · Synthesis ${st.parts.synth.unlocked ? (st.parts.synth.complete ? "✓" : "open") : "🔒"} · L${st.parts.level}</div>` : ""}
-      </div>
-      <div class="card-actions">
-        <button class="btn primary" onclick="openModule('${next.id}','learn')">Open</button>
-        ${st.parts ? `<button class="btn ghost" onclick="continueModule('${next.id}')">Continue</button>`
-                   : `<button class="btn ghost" onclick="startModuleQuiz('${next.id}')">Quiz</button>`}
-      </div>
-    </div>`;
-  }).join("");
+    </section>` : "";
   return `
-    <div class="home-hero">
-      <div>
-        <div class="eyebrow">${esc(courseInfo().title)}</div>
-        <h1>Pick a stream. Switch when bored.</h1>
-        <p class="sub">Short brief → closed-book quiz → code that runs against hidden tests. Wrong answers come back on a spaced schedule.</p>
-      </div>
-      <div class="streak-card"><b>${streak}</b><span>day streak</span></div>
-    </div>
-    ${reviewStrip}
-    ${inboxStrip}
-    <div class="stream-grid">${cards}</div>
-    <div class="how">
-      <b>How it works:</b> your tutor (an AI agent in your terminal) writes lessons for you: a brief, a closed-book quiz, and code that runs on this machine against hidden tests. Quizzes schedule spaced reviews. New lessons land in the Inbox. Use <b>Ask tutor</b> when stuck and <b>Request next</b> to steer; your tutor reads both the next time it runs.
-    </div>`;
+    <header class="home-head"><h1>${esc(courseInfo().title)}</h1>${streak > 1 ? `<span class="sub">${streak} days in a row</span>` : ""}</header>
+    ${upNextHtml(currentLesson())}
+    ${reviews}
+    ${tracksWithModules().map(t => `<section class="lesson-group"><h2>${esc(t.name)}</h2>${t.modules.map(m =>
+      `<button class="lesson-row" onclick="openModule('${m.id}','learn')"><span>${esc(m.title)}</span><span>${lessonStatus(m)}</span></button>`).join("")}</section>`).join("")}`;
 }
 
 /* ---------- app chrome ---------- */
+function setTheme(name){
+  document.documentElement.dataset.theme = name;
+  try{ localStorage.setItem("studylab-theme", name); } catch(e){}
+  renderChrome();
+}
 function sidebarHtml(){
-  const streams = tracksWithModules();
-  const tracksHtml = streams.map(t => {
-    const links = t.modules.map(m => {
-      const st = stats(m);
-      const tag = m.inbox && inboxStatus(m) !== "finished" ? `<span class="mod-tag">${inboxStatus(m) === "new" ? "new" : "inbox"}</span>` : "";
-      return `<button class="mod-link ${S.view === "module" && S.moduleId === m.id ? "active" : ""}" onclick="openModule('${m.id}','learn')">
-        <span class="track-dot" style="background:${t.color}"></span>
-        <span class="mod-title">${esc(m.id)} · ${esc(m.title)}</span>
-        ${tag}<span class="mod-pct">${st.parts ? `${st.parts.partsDone}/${st.parts.partsTotal}` : st.pct + "%"}</span>
-      </button>`;
-    }).join("");
-    return `<div class="track-group">
-      <div class="side-track-head"><span class="track-dot" style="background:${t.color}"></span>${esc(t.name)}</div>
-      ${links}
-    </div>`;
-  }).join("");
-  const due = dueCount(), fumbles = fumbleCount(), inbox = pendingInbox().length;
-  const pill = n => `<span class="pill ${n ? "" : "zero"}">${n}</span>`;
+  const tracksHtml = tracksWithModules().map(t => `<div>
+      <div class="side-track-head">${esc(t.name)}</div>
+      ${t.modules.map(m => {
+        const st = stats(m), done = st.complete || moduleFinished(m);
+        return `<button class="mod-link ${S.view === "module" && S.moduleId === m.id ? "active" : ""}" title="${escAttr(m.title)}" onclick="openModule('${m.id}','learn')">
+        <span class="mod-title">${esc(m.title)}</span>
+        <span class="mod-pct">${done ? "✓" : inboxStatus(m) === "new" ? "new" : st.parts ? `${st.parts.partsDone}/${st.parts.partsTotal}` : ""}</span>
+      </button>`; }).join("")}
+    </div>`).join("");
+  const nav = (view, go, label, n) => `<button class="nav-btn ${S.view === view ? "active" : ""}" onclick="${go}()">${label}${n ? `<span class="pill">${n}</span>` : ""}</button>`;
+  const dark = document.documentElement.dataset.theme === "dark";
   return `
-    <div class="brand">
-      <div class="logo">▚</div>
-      <div><div class="brand-name">${esc(courseInfo().title)}</div><div class="brand-sub">StudyLab${courseInfo().subject ? " · " + esc(courseInfo().subject) : ""}</div></div>
-    </div>
-    <div class="stats">
-      <div class="stat"><b>${S.state.streak.count || 0}</b><span>day streak</span></div>
-      <div class="stat"><b>${due + fumbles}</b><span>in queue</span></div>
-    </div>
+    <div class="brand"><div class="brand-name">${esc(courseInfo().title)}</div><div class="brand-sub">StudyLab</div></div>
     <nav class="nav">
-      <button class="nav-btn ${S.view === "home" ? "active" : ""}" onclick="goHome()">Today</button>
-      <button class="nav-btn ${S.view === "inbox" ? "active" : ""}" onclick="goInbox()">Inbox ${pill(inbox)}</button>
-      <button class="nav-btn ${S.view === "review" ? "active" : ""}" onclick="startReview()">Review due ${pill(due)}</button>
-      <button class="nav-btn ${S.view === "fumble" ? "active" : ""}" onclick="startFumble()">Fumbles ${pill(fumbles)}</button>
+      ${nav("home", "goHome", "Today")}
+      ${nav("inbox", "goInbox", "Inbox", pendingInbox().length)}
+      ${nav("review", "startReview", "Reviews", dueCount())}
+      ${nav("fumble", "startFumble", "Try again", fumbleCount())}
     </nav>
+    <div class="side-tracks">${tracksHtml}</div>
+    <div class="side-flash" role="status">${esc(S.flash)}</div>
     <div class="side-tools">
       <button class="btn small" onclick="openAsk()">Ask tutor</button>
       <button class="btn small" onclick="openRequest(S.view === 'module' ? S.moduleId : '')">Request next</button>
-      <button class="btn small" onclick="copyReport()">Copy report</button>
-      <button class="btn small ghost" onclick="pollContent(true)" title="Check for new lessons">Refresh</button>
-    </div>
-    <div class="side-flash">${esc(S.flash)}</div>
-    <div class="side-tracks">${tracksHtml}</div>
-    <div class="side-foot">State saved locally · ${todayStr()}</div>`;
+      <button class="link" onclick="copyReport()">Copy report</button>
+      <button class="link" onclick="pollContent(true)">Refresh</button>
+      <button class="link" onclick="setTheme('${dark ? "light" : "dark"}')">${dark ? "Light mode" : "Dark mode"}</button>
+    </div>`;
 }
 function mainHtml(){
   if(S.view === "home") return renderHome();
@@ -1722,15 +1681,14 @@ function mainHtml(){
       if(S.partId) return renderUnitPage(m, S.partId);
       return renderModuleOverview(m);
     }
-    const t = trackById(m.track), fu = unitOf(m, null);
-    return `<div class="crumbs"><button class="link" onclick="goHome()">← Today</button></div>
+    const fu = unitOf(m, null);
+    return `<div class="crumbs"><button class="link" onclick="goHome()">Today</button></div>
       <header class="mod-head">
-        <div class="mod-meta"><span class="track-pill" style="color:${t.color};border-color:${t.color}">${esc(t.name)} · ${esc(m.id)}</span>${m.inbox ? `<span class="mod-tag">from tutor</span>` : ""}</div>
         <h1>${esc(m.title)}</h1>
         <p class="sub">${inline(m.subtitle || "")}</p>
       </header>
       <div class="tabs">
-        <button class="tab ${S.tab === "learn" ? "active" : ""}" onclick="setTab('learn')">Brief</button>
+        <button class="tab ${S.tab === "learn" ? "active" : ""}" onclick="setTab('learn')">Learn</button>
         <button class="tab ${S.tab === "quiz" ? "active" : ""}" onclick="setTab('quiz')">Quiz</button>
         ${(m.challenges || []).length ? `<button class="tab ${S.tab === "code" ? "active" : ""}" onclick="setTab('code')">Code</button>` : ""}
       </div>
@@ -1764,7 +1722,7 @@ function renderToast(){
   el.className = "show";
   el.innerHTML = `<div class="toast-card" role="status">
     <div class="tt">New lesson from your tutor: <b>${esc(m.title)}</b>
-      <small>${esc(trackById(m.track).name)} · ${esc(m.id)}${queue.length > 1 ? ` · +${queue.length - 1} more in Inbox` : ""}</small></div>
+      ${queue.length > 1 ? `<small>and ${queue.length - 1} more in your Inbox</small>` : ""}</div>
     <button class="btn primary small" onclick="startInbox('${m.id}')">Start</button>
     <button class="x-btn" title="Later (stays in Inbox)" onclick="markSeen('${m.id}'); renderChrome();">×</button>
   </div>`;

@@ -334,7 +334,7 @@
         "fnd.print"
       ],
       "passMark": 0.6,
-      "brief": "Let's make the computer say something. Here is a whole program. It has only one line:\n\n```\nprint(\"Hello!\")\n```\n\nWhen you run it, you see this:\n\n```\nHello!\n```\n\nYou wrote a step, and the computer did it.\n\n## What does `print` mean?\n\n`print` means \"show this on the screen\". It doesn't use paper.\n\n## Look at the small marks\n\nThe line has three pieces:\n\n1. The word `print`.\n2. Round brackets: `(` and `)`. What you want to show goes between them.\n3. Quotes: `\"` and `\"`. Your text goes between them.\n\nThe quotes tell Python where your text starts and where it ends. They don't show on the screen.\n\n**Remember:** `print(\"your text\")`\n\n*One line shows one thing. What if you want to say two things?*",
+      "brief": "Let's make the computer say something. Here is a whole program. It has only one line:\n\n```python\nprint(\"Hello!\")\n```\n\nWhen you run it, you see this:\n\n```output\nHello!\n```\n\nYou wrote a step, and the computer did it.\n\n## What does `print` mean?\n\n`print` means \"show this on the screen\". It doesn't use paper.\n\n## Look at the small marks\n\nThe line has three pieces:\n\n1. The word `print`.\n2. Round brackets: `(` and `)`. What you want to show goes between them.\n3. Quotes: `\"` and `\"`. Your text goes between them.\n\nThe quotes tell Python where your text starts and where it ends. They don't show on the screen.\n\n**Remember:** `print(\"your text\")`\n\n*One line shows one thing. What if you want to say two things?*",
       "quiz": [
         {
           "id": "FND1-p7-q1",
@@ -376,7 +376,7 @@
           "id": "FND1-p7-c1",
           "kind": "fill",
           "title": "Say hello",
-          "prompt": "Make the program show this:\n\n```\nHello, world!\n```\n\nChange only the three dots. Then press **Run tests**. The button runs your program and checks it.",
+          "prompt": "Make the program show this:\n\n```output\nHello, world!\n```\n\nChange only the three dots. Then press **Run tests**. The button runs your program and checks it.",
           "template": "print(\"...\")\n",
           "solution": "print(\"Hello, world!\")\n",
           "hints": [
@@ -396,7 +396,7 @@
         "fnd.print"
       ],
       "passMark": 0.6,
-      "brief": "You can make the computer say one thing. Now let's make it say two.\n\n```\nprint(\"Water on\")\nprint(\"Pasta in\")\n```\n\nWhat do you think it shows? Guess first, then look:\n\n```\nWater on\nPasta in\n```\n\n## Why in that order?\n\nPython reads the top line first and does it. Then it goes to the next line.\n\nIt's the same as a recipe: step 1, then step 2.\n\n## What if you change the order?\n\n```\nprint(\"Pasta in\")\nprint(\"Water on\")\n```\n\nNow it shows:\n\n```\nPasta in\nWater on\n```\n\nThat's a bad way to make pasta! But Python doesn't know that. It does what you wrote, in the order you wrote it.\n\n**Remember:** one `print`, one line on the screen, from top to bottom.\n\n*So far, everything has worked. What happens when you make a mistake?*",
+      "brief": "You can make the computer say one thing. Now let's make it say two.\n\n```python\nprint(\"Water on\")\nprint(\"Pasta in\")\n```\n\nWhat do you think it shows? Guess first, then look:\n\n```output\nWater on\nPasta in\n```\n\n## Why in that order?\n\nPython reads the top line first and does it. Then it goes to the next line.\n\nIt's the same as a recipe: step 1, then step 2.\n\n## What if you change the order?\n\n```python\nprint(\"Pasta in\")\nprint(\"Water on\")\n```\n\nNow it shows:\n\n```output\nPasta in\nWater on\n```\n\nThat's a bad way to make pasta! But Python doesn't know that. It does what you wrote, in the order you wrote it.\n\n**Remember:** one `print`, one line on the screen, from top to bottom.\n\n*So far, everything has worked. What happens when you make a mistake?*",
       "quiz": [
         {
           "id": "FND1-p8-q1",
@@ -439,7 +439,7 @@
           "id": "FND1-p8-c1",
           "kind": "write",
           "title": "Morning steps",
-          "prompt": "Make the program show these two lines, in this order:\n\n```\nWake up\nDrink water\n```\n\nThe first line is ready. You write the second one.",
+          "prompt": "Make the program show these two lines, in this order:\n\n```output\nWake up\nDrink water\n```\n\nThe first line is ready. You write the second one.",
           "template": "print(\"Wake up\")\n# write your line here\n",
           "solution": "print(\"Wake up\")\nprint(\"Drink water\")\n",
           "hints": [
@@ -459,7 +459,7 @@
         "fnd.errors"
       ],
       "passMark": 0.6,
-      "brief": "Everyone makes mistakes when they write code. People who have done it for twenty years make them every day.\n\nSo what does Python do when it finds one? Look closely at this line:\n\n```\nprint(\"Hello)\n```\n\nCan you see what is missing?\n\n## Python stops and tells you\n\n```\n  File \"main.py\", line 1\n    print(\"Hello)\n          ^\nSyntaxError: unterminated string literal (detected at line 1)\n```\n\nThis is an **error message**. It looks scary, but you need only two pieces of it.\n\n## Piece one: where?\n\n`main.py` is the name of the file with your code. `line 1` tells you which line to look at.\n\n## Piece two: what?\n\nRead the **last line**. `SyntaxError` means \"I can't read this\". The words after it are hard. They mean \"you opened a quote, but you didn't close it\".\n\nSo the answer is one small mark:\n\n```\nprint(\"Hello\")\n```\n\n## The cook is asking for help\n\nPython checks all the marks before it starts. So here, nothing runs until you fix the line.\n\nNothing is broken, and you did nothing bad. The cook is only saying, \"I don't understand this step.\"\n\n**Remember:** find the line number, then read the last line.\n\n*Python found a missing mark. Can it also find a wrong word?*",
+      "brief": "Everyone makes mistakes when they write code. People who have done it for twenty years make them every day.\n\nSo what does Python do when it finds one? Look closely at this line:\n\n```python\nprint(\"Hello)\n```\n\nCan you see what is missing?\n\n## Python stops and tells you\n\n```error\n  File \"main.py\", line 1\n    print(\"Hello)\n          ^\nSyntaxError: unterminated string literal (detected at line 1)\n```\n\nThis is an **error message**. It looks scary, but you need only two pieces of it.\n\n## Piece one: where?\n\n`main.py` is the name of the file with your code. `line 1` tells you which line to look at.\n\n## Piece two: what?\n\nRead the **last line**. `SyntaxError` means \"I can't read this\". The words after it are hard. They mean \"you opened a quote, but you didn't close it\".\n\nSo the answer is one small mark:\n\n```python\nprint(\"Hello\")\n```\n\n## The cook is asking for help\n\nPython checks all the marks before it starts. So here, nothing runs until you fix the line.\n\nNothing is broken, and you did nothing bad. The cook is only saying, \"I don't understand this step.\"\n\n**Remember:** find the line number, then read the last line.\n\n*Python found a missing mark. Can it also find a wrong word?*",
       "quiz": [
         {
           "id": "FND1-p9-q1",
@@ -503,7 +503,7 @@
           "id": "FND1-p9-c1",
           "kind": "fix",
           "title": "Find the missing mark",
-          "prompt": "This program should show:\n\n```\nGood night\n```\n\nPress **Run tests** first and read the message. Then fix the line.",
+          "prompt": "This program should show:\n\n```output\nGood night\n```\n\nPress **Run my code** first and read the message. Then fix the line.",
           "template": "print(\"Good night)\n",
           "solution": "print(\"Good night\")\n",
           "hints": [
@@ -523,7 +523,7 @@
         "fnd.errors"
       ],
       "passMark": 0.6,
-      "brief": "A friend writes to you: \"Helo, my friend!\" The word \"Hello\" is wrong, but you still understand.\n\nDoes Python understand small spelling mistakes too?\n\n```\nPrint(\"Hello\")\n```\n\nLook at the first letter. It's a big `P`.\n\n## Python doesn't know this word\n\n```\nNameError: name 'Print' is not defined. Did you mean: 'print'?\n```\n\nYou will see a few more lines above this one. You can skip them. Read the last line slowly:\n\n- `NameError` means \"I don't know this name\".\n- `'Print'` is the name it doesn't know.\n- `Did you mean: 'print'?` is Python trying to help you.\n\n## Big and small letters are different\n\nTo you, `Print` and `print` are the same word. To Python, they are two different words, and it knows only the small one.\n\nIt's the cook again. The cook never guesses, not even about one letter.\n\n**Remember:** when you see `NameError`, check your spelling, and check for big letters.\n\n*You know enough for a real program now. Now you'll use all of it.*",
+      "brief": "A friend writes to you: \"Helo, my friend!\" The word \"Hello\" is wrong, but you still understand.\n\nDoes Python understand small spelling mistakes too?\n\n```python\nPrint(\"Hello\")\n```\n\nLook at the first letter. It's a big `P`.\n\n## Python doesn't know this word\n\n```error\nNameError: name 'Print' is not defined. Did you mean: 'print'?\n```\n\nYou will see a few more lines above this one. You can skip them. Read the last line slowly:\n\n- `NameError` means \"I don't know this name\".\n- `'Print'` is the name it doesn't know.\n- `Did you mean: 'print'?` is Python trying to help you.\n\n## Big and small letters are different\n\nTo you, `Print` and `print` are the same word. To Python, they are two different words, and it knows only the small one.\n\nIt's the cook again. The cook never guesses, not even about one letter.\n\n**Remember:** when you see `NameError`, check your spelling, and check for big letters.\n\n*You know enough for a real program now. Now you'll use all of it.*",
       "quiz": [
         {
           "id": "FND1-p10-q1",
@@ -567,7 +567,7 @@
           "id": "FND1-p10-c1",
           "kind": "fix",
           "title": "Fix one letter",
-          "prompt": "This program should show:\n\n```\nThe kitchen is open\nCome in\n```\n\nPress **Run tests**, read the last line of the message, and fix the mistake.",
+          "prompt": "This program should show:\n\n```output\nThe kitchen is open\nCome in\n```\n\nPress **Run my code**, read the last line of the message, and fix the mistake.",
           "template": "print(\"The kitchen is open\")\nPrint(\"Come in\")\n",
           "solution": "print(\"The kitchen is open\")\nprint(\"Come in\")\n",
           "hints": [
@@ -662,7 +662,7 @@
         "id": "FND1-s-c1",
         "kind": "write",
         "title": "A recipe card",
-        "prompt": "Write a program that shows these three lines:\n\n```\nToast\n1. Put bread in the toaster\n2. Wait\n```\n\nThis time you start from an empty page. You can do it.",
+        "prompt": "Write a program that shows these three lines:\n\n```output\nToast\n1. Put bread in the toaster\n2. Wait\n```\n\nThis time you start from an empty page. You can do it.",
         "template": "# write your three lines here\n",
         "solution": "print(\"Toast\")\nprint(\"1. Put bread in the toaster\")\nprint(\"2. Wait\")\n",
         "hints": [

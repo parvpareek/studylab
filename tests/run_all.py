@@ -468,9 +468,12 @@ def templates():
     texts = [re.sub(r"```.*?```", "", p["brief"], flags=re.S) for p in first["parts"]]
     longest = max(len(s.split()) for t in texts for s in re.split(r"(?<=[.!?:])\s+|\n+", t))
     check(max(len(t.split()) for t in texts) <= 230 and longest <= 20, f"the first lesson stays short and simple (longest sentence {longest} words)")
+    import labcore as core  # noqa: E402
+    bare = json.loads(json.dumps(first).replace("```output", "```"))
+    count = lambda m: sum("without a label" in w for w in core.validate_module(m, run_code=False)[1])
+    check(count(first) == 0 and count(bare) == 1, "code blocks without a label (python/output/error) get a warning")
     example = json.loads((REPO / "teacher" / "templates" / "example-lesson.json").read_text())
     r = labctl("validate", "--strict", str(REPO / "teacher" / "templates" / "example-lesson.json"))
-    import labcore as core  # noqa: E402
     core.configure(None)
     _, warns = core.validate_module(example, run_code=False)
     check(r.returncode == 0 and not warns, f"teacher/templates/example-lesson.json validates cleanly {warns or ''}")
