@@ -47,10 +47,10 @@ A lesson is one JSON object. **Bold** fields are required.
 | **`id`** | string | `^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$`. Becomes `lessons/<id>.json`. Suggest `<track><n>`, e.g. `PY3`. |
 | **`track`** | string | A track id from `plan/curriculum.json` (or any new id together with `track_meta`). |
 | **`title`** | string | Short. |
-| **`brief`** | string | Markdown, read in ~5 min. The renderer supports `##`/`###` headings, paragraphs, `-` and `1.` lists, fenced code blocks, `` `code` ``, `**bold**` and `*italic*`. No tables, links, or images. |
+| **`brief`** | string | Markdown. The renderer supports `##`/`###` headings, paragraphs, `-` and `1.` lists, fenced code blocks, `` `code` ``, `**bold**` and `*italic*`. No tables, links, or images. |
 | `subtitle` | string | One line under the title. Inline markdown. |
 | `order` | number | Position within the track (floats allowed: `2.5` sits between lessons 2 and 3). |
-| `minutes` | number | Shown as the time estimate. Default 30. |
+| `minutes` | number | Optional and not shown to the learner. Leave it out. |
 | `quiz` | array | Question objects (below). A lesson needs ≥1 question or ≥1 challenge. Aim for 5–8 questions. |
 | `challenges` | array | Challenge objects (below). Aim for 1–2. |
 | `track_meta` | object | `{"name": "Articulation", "color": "#38bdf8", "blurb": "optional"}`. Creates the track if `track` is unknown. `color` must be `#rgb` or `#rrggbb`. |
@@ -117,7 +117,7 @@ brief + quiz + optional challenges), and a required **synthesis** that tests eve
 A lesson with a `parts` array is a parts module; without one it is a flat lesson and works exactly as
 above. The number of parts is free: 2 or 12 both work.
 
-In a parts module the top level keeps `id`, `track`, `title`, `subtitle`, `order`, `minutes`,
+In a parts module the top level keeps `id`, `track`, `title`, `subtitle`, `order`,
 `explain_prompt`, `track_meta`, `source`, and an optional `passMark`. It must **not** have top-level
 `brief`, `quiz`, or `challenges`; that content goes in the parts.
 
@@ -125,7 +125,6 @@ In a parts module the top level keeps `id`, `track`, `title`, `subtitle`, `order
 |---|---|---|---|
 | `intro` (optional) | **`title`**, **`brief`** | string | The "why this module" page. Markdown brief. |
 | | `subtitle` | string | |
-| | `minutes` | number | Default 3. |
 | | `goals` | string[] | Shown as "What you'll learn". Warning if missing. No quiz or challenges. |
 | `parts[]` | **`id`** | string | Same id rules as a lesson. Unique within the lesson and across lessons. |
 | | **`title`**, **`brief`** | string | |
@@ -133,13 +132,11 @@ In a parts module the top level keeps `id`, `track`, `title`, `subtitle`, `order
 | | `challenges` | array | Optional, same shape as flat challenges. |
 | | `order` | number | Sort key; defaults to array position. Decimals are fine: `3.5` adds a part between 3 and 4. |
 | | `subtitle` | string | |
-| | `minutes` | number | Default 10. |
 | | `passMark` | number | Fraction in (0, 1]. Default 0.8. Pass = `ceil(total × passMark)`. |
 | | `connects` | string[] | Free-text labels shown as "Connects to" chips, e.g. `"C1 — lost ack after a successful write"`. |
 | `synthesis` (required) | `quiz`, `challenges` | arrays | Needs ≥1 question or challenge. 5–20 questions and 1–4 challenges accepted (warnings outside); the teaching limit is smaller, see `teacher/04-author.md` §3. |
 | | `title` | string | Default `<module title> — Synthesis`. |
 | | `brief`, `subtitle` | string | |
-| | `minutes` | number | Default 20. |
 | | `passMark` | number | Default 0.8. |
 | | `explain_prompt` | string | Falls back to the module's `explain_prompt`. |
 

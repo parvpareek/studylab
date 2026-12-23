@@ -91,9 +91,6 @@ def check_profile(p) -> tuple[list, list]:
         errs.append("goals must be a non-empty list of strings")
     if not _str(p.get("why")):
         warns.append("no 'why': the reason behind the goal shapes examples and projects")
-    for key in ("minutes_per_session", "sessions_per_week"):
-        if not (_num(p.get(key)) and p[key] > 0):
-            errs.append(f"{key} must be a positive number")
     bg = p.get("background")
     if not (isinstance(bg, dict) and bg.get("level") in LEVELS):
         errs.append(f"background.level must be one of {LEVELS}")
@@ -652,8 +649,8 @@ def brief() -> dict:
         "target_status": target_status(),
         "target": "\n".join(ln for ln in _md_body(core.TARGET).splitlines() if not ln.startswith("# ")),
         "profile": (f"{p.get('subject', '?')}: {'; '.join(p.get('goals') or [])}. "
-                    f"{p.get('minutes_per_session', '?')} min x {p.get('sessions_per_week', '?')}/week, "
-                    f"deadline {p.get('deadline') or 'none'}, background {bg.get('level', '?')}, pace {p.get('pace', '?')}."
+                    f"{('deadline ' + str(p['deadline']) + ', ') if p.get('deadline') else ''}"
+                    f"Background {bg.get('level', '?')}, pace {p.get('pace', '?')}."
                     if profile else "missing"),
         "notes": [ln for ln in _md_body(core.NOTES).splitlines() if ln.startswith("- ")],
         "open_mistakes": open_mistakes,

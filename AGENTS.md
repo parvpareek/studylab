@@ -80,8 +80,10 @@ The full loop, and how to run it on a schedule, is in `teacher/00-loop.md`.
   write one line why, so the next session can follow your reasoning.
 - **Not too hard, not too easy.** Mostly succeeding with some effort; scaffolding that fades as they get it;
   basics practiced until they're automatic. Start slow for someone new; change pace one step at a time, only
-  when results and how it felt agree (`teacher/pacing.md`). Lessons are one topic in small parts (5–10
-  minutes, one idea, a narrow quiz) that are a pleasure to read (`teacher/04-author.md`).
+  when results and how it felt agree (`teacher/pacing.md`). Lessons are one topic in small parts
+  (one idea, a narrow quiz, an exercise) that are a pleasure to read (`teacher/04-author.md`).
+- **Depth and outcomes, not time.** Don't ask about, plan by or mention minutes and schedules. They do as much as they want;
+  you make each part rewarding enough to want the next.
 - **Talk in chat; record in files.** The interview and plan review happen in conversation. The results
   go in the course files so the next session, or a different harness, can continue.
 - **Code runs on the learner's machine.** Challenge tests and solutions must be pure computation:

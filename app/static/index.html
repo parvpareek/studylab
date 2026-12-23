@@ -519,14 +519,14 @@ function unitOf(m, partId){
     const s = m.synthesis || {};
     return { kind: "synthesis", m, partId: SYNTH, id: SYNTH, title: s.title || `${m.title} — Synthesis`,
       subtitle: s.subtitle || "", brief: s.brief || "", quiz: s.quiz || [], challenges: s.challenges || [],
-      passMark: numOr(s.passMark, 0.8), needBrief: false, minutes: numOr(s.minutes, 20),
+      passMark: numOr(s.passMark, 0.8), needBrief: false,
       explain_prompt: s.explain_prompt || m.explain_prompt || "" };
   }
   const parts = orderedParts(m), p = parts.find(x => x.id === partId);
   if(!p) return null;
   return { kind: "part", m, partId: p.id, id: p.id, index: parts.indexOf(p) + 1, title: p.title || p.id,
     subtitle: p.subtitle || "", brief: p.brief || "", quiz: p.quiz || [], challenges: p.challenges || [],
-    passMark: numOr(p.passMark, 0.8), needBrief: true, minutes: numOr(p.minutes, 10),
+    passMark: numOr(p.passMark, 0.8), needBrief: true,
     connects: Array.isArray(p.connects) ? p.connects : [] };
 }
 function curUnit(){
@@ -1353,7 +1353,7 @@ function partCardHtml(m, x, pp){
     ? `<div class="connects">${u.connects.map(c => `<span class="connect-chip">↔ ${esc(c)}</span>`).join("")}</div>` : "";
   return `<div class="card part-card ${st}">
     <div class="pc-num">${x.complete ? "✓" : u.index}</div>
-    <div class="pc-body"><div class="eyebrow">Part ${u.index} · ${u.minutes} min</div><h3>${esc(u.title)}</h3>
+    <div class="pc-body"><div class="eyebrow">Part ${u.index}</div><h3>${esc(u.title)}</h3>
       ${u.subtitle ? `<div class="sub" style="font-size:12.5px">${inline(u.subtitle)}</div>` : ""}
       <div class="pc-meta">${meta}</div>${connects}</div>
     ${btn}
@@ -1370,7 +1370,7 @@ function synthCardHtml(m, pp){
     : `<button class="btn ${st === "open" ? "primary " : ""}small" onclick="openPart('${m.id}','${SYNTH}')">${st === "complete" ? "Open again" : "Start"}</button>`;
   return `<div class="card part-card synth ${st}">
     <div class="pc-num">${s.complete ? "✓" : "Σ"}</div>
-    <div class="pc-body"><div class="eyebrow">Synthesis · ${u.minutes} min</div><h3>Synthesis — connect the parts</h3>
+    <div class="pc-body"><div class="eyebrow">Synthesis</div><h3>Synthesis — connect the parts</h3>
       <div class="sub" style="font-size:12.5px">${esc(u.title)}</div><div class="pc-meta">${meta}</div></div>
     ${btn}
   </div>`;
@@ -1380,13 +1380,13 @@ function renderModuleOverview(m){
   const synthLabel = pp.synth.complete ? (pp.synth.unlocked ? "complete" : "passed earlier") : pp.synth.unlocked ? "open" : "locked";
   const intro = m.intro && typeof m.intro === "object" ? `<div class="card part-card ${pp.introRead ? "complete" : "open"}">
       <div class="pc-num">${pp.introRead ? "✓" : "★"}</div>
-      <div class="pc-body"><div class="eyebrow">Why this module · ${numOr(m.intro.minutes, 3)} min</div><h3>${esc(m.intro.title || "Intro")}</h3>
+      <div class="pc-body"><div class="eyebrow">Why this module</div><h3>${esc(m.intro.title || "Intro")}</h3>
         <div class="pc-meta">${pp.introRead ? "✓ Read" : "Start here: it unlocks Part 1"}</div></div>
       <button class="btn ${pp.introRead ? "" : "primary "}small" onclick="openPart('${m.id}','${INTRO}')">${pp.introRead ? "Why this module" : "Start"}</button>
     </div>` : "";
   return `<div class="crumbs"><button class="link" onclick="goHome()">← Today</button></div>
     <header class="mod-head">
-      <div class="mod-meta"><span class="track-pill" style="color:${t.color};border-color:${t.color}">${esc(t.name)} · ${esc(m.id)}</span><span class="sub" style="font-size:12px">${m.minutes || 30} min</span>${m.inbox ? `<span class="mod-tag">from tutor</span>` : ""}</div>
+      <div class="mod-meta"><span class="track-pill" style="color:${t.color};border-color:${t.color}">${esc(t.name)} · ${esc(m.id)}</span>${m.inbox ? `<span class="mod-tag">from tutor</span>` : ""}</div>
       <h1>${esc(m.title)}</h1>
       <p class="sub">${inline(m.subtitle || "")}</p>
       <div class="mod-progress"><div class="bar"><i style="width:${pp.pct}%;background:${t.color}"></i></div>
@@ -1400,7 +1400,7 @@ function renderIntro(m){
   const it = m.intro || {}, goals = Array.isArray(it.goals) ? it.goals : [];
   const first = orderedParts(m)[0];
   return `${crumbsHtml(m, "Intro")}
-    <header class="mod-head"><div class="eyebrow">Why this module · ${numOr(it.minutes, 3)} min</div>
+    <header class="mod-head"><div class="eyebrow">Why this module</div>
       <h1>${esc(it.title || m.title)}</h1>${it.subtitle ? `<p class="sub">${inline(it.subtitle)}</p>` : ""}</header>
     <article class="card prose">${md(it.brief || "")}
       ${goals.length ? `<h3>What you'll learn</h3><ul class="goals">${goals.map(g => `<li>${inline(g)}</li>`).join("")}</ul>` : ""}
@@ -1429,7 +1429,7 @@ function renderUnitPage(m, partId){
     : S.tab === "finish" ? renderSynthesisSummary(m) : renderCode(u);
   return `${crumbsHtml(m, here)}
     <header class="mod-head">
-      <div class="eyebrow">${u.kind === "part" ? `Part ${u.index} of ${total}` : "Synthesis"} · ${u.minutes} min${pr.complete ? ` · <span style="color:var(--good)">complete ✓</span>` : ""}</div>
+      <div class="eyebrow">${u.kind === "part" ? `Part ${u.index} of ${total}` : "Synthesis"}${pr.complete ? ` · <span style="color:var(--good)">complete ✓</span>` : ""}</div>
       <h1>${esc(u.title)}</h1>
       ${u.subtitle ? `<p class="sub">${inline(u.subtitle)}</p>` : ""}
     </header>
@@ -1720,7 +1720,7 @@ function mainHtml(){
     const t = trackById(m.track), fu = unitOf(m, null);
     return `<div class="crumbs"><button class="link" onclick="goHome()">← Today</button></div>
       <header class="mod-head">
-        <div class="mod-meta"><span class="track-pill" style="color:${t.color};border-color:${t.color}">${esc(t.name)} · ${esc(m.id)}</span><span class="sub" style="font-size:12px">${m.minutes || 30} min</span>${m.inbox ? `<span class="mod-tag">from tutor</span>` : ""}</div>
+        <div class="mod-meta"><span class="track-pill" style="color:${t.color};border-color:${t.color}">${esc(t.name)} · ${esc(m.id)}</span>${m.inbox ? `<span class="mod-tag">from tutor</span>` : ""}</div>
         <h1>${esc(m.title)}</h1>
         <p class="sub">${inline(m.subtitle || "")}</p>
       </header>

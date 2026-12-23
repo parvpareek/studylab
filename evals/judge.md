@@ -28,7 +28,7 @@ result). Be concrete; no general praise.
    ones and reused; support fades as they get it; their mistakes were caught and fixed, not just recorded.
 3. **Correct?** Facts, code and explanations are right; questions are unambiguous; nothing tested that wasn't taught.
 4. **Fits this learner?** Their goal and the depth they chose; their background (no re-teaching what they know,
-   no skipping what they don't); their examples and world; their time per sitting.
+   no skipping what they don't); their examples and world.
 5. **Kept adjusting?** As results came in, did the tutor change what it should (pace, depth, re-explaining,
    fixing a misconception) without overreacting to one result? Compare what the learner's hidden behaviour says
    (e.g. "speeds up after 3 sittings", the misconceptions) with what the tutor did and when.
@@ -44,5 +44,5 @@ Write `judgment.md` in the run folder: the six answers and a one-line verdict.
 You get one folder with two runs for the same learner, `X` and `Y`. The order is random and tells you nothing. Read
 both, then answer: **which would you rather have learned from, X, Y or tie, and why** (3–5 sentences, concrete), how sure
 you are (**clear** or **slight**), plus the six questions answered briefly for each. Longer or more polished isn't better:
-a lesson that overruns the learner's sitting is a fault. Say "tie" when you'd be happy with either. Write `compare.md`
+ask which one leaves them able to do it without help, and wanting the next part. Say "tie" when you'd be happy with either. Write `compare.md`
 in that folder.

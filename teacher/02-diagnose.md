@@ -6,7 +6,7 @@ skips what they don't. Self-reported background is a starting guess; this is the
 
 ## Design
 
-- **12–20 questions, about 10–15 minutes.** No brief needed (a one-paragraph "what this is" is fine).
+- **12–20 questions.** No brief needed (a one-paragraph "what this is" is fine).
   Keep code challenges small (see below).
 - **Span the range** of the goal, from fundamentals to the hardest thing the goal needs. Roughly a third
   easy, a third medium, a third hard.
@@ -29,9 +29,8 @@ Lesson skeleton (flat lesson; see `docs/PROTOCOL.md` for every field):
   "track_meta": {"name": "Start here", "color": "#38bdf8"},
   "role": "diagnostic",
   "title": "Placement check",
-  "subtitle": "15 minutes. Not graded; it decides where we start.",
+  "subtitle": "Not graded; it decides where we start.",
   "brief": "This tells your tutor where to start. Answer honestly and pick **I don't know yet** whenever that's true; it helps more than a guess.",
-  "minutes": 15,
   "quiz": [ { "id": "PY0-q1", "type": "mcq", "concepts": ["py.basics.types"], "prompt": "…",
               "options": ["…", "…", "…", "I don't know yet"], "answer": 1, "explanation": "…" } ],
   "explain_prompt": "Anything about your experience you want your tutor to know?",
@@ -47,6 +46,6 @@ A complete, valid example is in `teacher/templates/diagnostic-lesson.json`.
 2. Write the lesson; check it against `04-author.md` §8.
 3. `./labctl validate --strict <file>` then `./labctl push <file>`.
 4. `./labctl journal diagnose "placement check <id>: <n> questions over <concepts…>"`
-5. Tell the learner it's waiting in the app (about 15 minutes, not graded).
+5. Tell the learner it's waiting in the app (not graded).
 
 `next` will say `wait` until they take it, then `plan`.

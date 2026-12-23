@@ -11,7 +11,6 @@
   },
   "title": "How your computer runs code",
   "subtitle": "A small kitchen, and your first lines of Python",
-  "minutes": 45,
   "concepts": [
     "fnd.how-code-runs",
     "fnd.print",
@@ -24,7 +23,6 @@
   },
   "intro": {
     "title": "Hello! Let's start slowly",
-    "minutes": 2,
     "brief": "You use computers every day. You tap, and things happen.\n\nBut who tells the computer what to do? Someone writes the steps.\n\nSoon, that person will be you.\n\n## You don't need to know anything yet\n\nWe'll start from zero. Each part is very short. It teaches one small thing, then asks you a few easy questions.\n\nIf you get a question wrong, that's fine. You can read the part again and try again.\n\nYou can stop after any part. Your place is saved.",
     "goals": [
       "Know the main parts inside a computer",
@@ -38,7 +36,6 @@
       "order": 1,
       "title": "What is inside a computer?",
       "subtitle": "Three names to meet",
-      "minutes": 3,
       "concepts": [
         "fnd.how-code-runs"
       ],
@@ -88,7 +85,6 @@
       "order": 2,
       "title": "A small kitchen",
       "subtitle": "A story with no computers in it",
-      "minutes": 3,
       "concepts": [
         "fnd.how-code-runs"
       ],
@@ -138,7 +134,6 @@
       "order": 3,
       "title": "Your computer is a kitchen",
       "subtitle": "Match each part to the story",
-      "minutes": 4,
       "concepts": [
         "fnd.how-code-runs"
       ],
@@ -188,7 +183,6 @@
       "order": 4,
       "title": "What happens when you switch it off?",
       "subtitle": "Why we save our work",
-      "minutes": 3,
       "concepts": [
         "fnd.how-code-runs"
       ],
@@ -238,7 +232,6 @@
       "order": 5,
       "title": "A program is a recipe",
       "subtitle": "The computer does what the steps say",
-      "minutes": 3,
       "concepts": [
         "fnd.how-code-runs"
       ],
@@ -288,7 +281,6 @@
       "order": 6,
       "title": "What does Python do?",
       "subtitle": "A helper between you and the computer",
-      "minutes": 3,
       "concepts": [
         "fnd.how-code-runs"
       ],
@@ -338,7 +330,6 @@
       "order": 7,
       "title": "Your first line of Python",
       "subtitle": "Make the computer say hello",
-      "minutes": 4,
       "concepts": [
         "fnd.print"
       ],
@@ -401,7 +392,6 @@
       "order": 8,
       "title": "Two lines, two steps",
       "subtitle": "Python reads from top to bottom",
-      "minutes": 4,
       "concepts": [
         "fnd.print"
       ],
@@ -465,7 +455,6 @@
       "order": 9,
       "title": "When something goes wrong",
       "subtitle": "Your first error message",
-      "minutes": 4,
       "concepts": [
         "fnd.errors"
       ],
@@ -530,7 +519,6 @@
       "order": 10,
       "title": "One wrong letter",
       "subtitle": "Python reads every letter",
-      "minutes": 4,
       "concepts": [
         "fnd.errors"
       ],
@@ -593,8 +581,7 @@
   ],
   "synthesis": {
     "title": "Your first recipe",
-    "minutes": 8,
-    "brief": "Look at what you know now:\n\n- The **CPU** works, the **RAM** holds what is in use now, and the **disk** keeps.\n- A **program** is a list of steps.\n- **Python** reads your steps, from top to bottom.\n- `print` shows text on the screen.\n- An **error message** tells you where to look.\n\nAn hour ago, maybe none of this made sense.\n\n## Where does your code live?\n\nYou type your code in a box on this page. But the box is only for practice.\n\nWhen you press the button, your code goes into a **file** named `main.py`, on your own computer. Then Python runs that file.\n\nReal programs are files too. A small one is one file. A big app is many files, and people work on them together.\n\n## Now it's your turn\n\nHere are a few questions about all of it. Then you'll write a small program by yourself.\n\n*Next, your tutor will help you make your own file and run it, with no box and no website.*",
+    "brief": "Look at what you know now:\n\n- The **CPU** works, the **RAM** holds what is in use now, and the **disk** keeps.\n- A **program** is a list of steps.\n- **Python** reads your steps, from top to bottom.\n- `print` shows text on the screen.\n- An **error message** tells you where to look.\n\nAt the start, these were only strange words.\n\n## Where does your code live?\n\nYou type your code in a box on this page. But the box is only for practice.\n\nWhen you press the button, your code goes into a **file** named `main.py`, on your own computer. Then Python runs that file.\n\nReal programs are files too. A small one is one file. A big app is many files, and people work on them together.\n\n## Now it's your turn\n\nHere are a few questions about all of it. Then you'll write a small program by yourself.\n\n*Next, your tutor will help you make your own file and run it, with no box and no website.*",
     "explain_prompt": "Tell a friend what happens when you run a small Python program. Use the kitchen if it helps. Simple words are good.",
     "quiz": [
       {

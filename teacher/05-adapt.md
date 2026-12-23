@@ -35,7 +35,7 @@ One line each in `learner/mistakes.md`:
 - [watching] `input()` gives text, so `input() + 1` fails. Seen: PY3-p2-q4 answered "6"; PY3-p2-c1 TypeError x3. Fix: PY4 warm-up.
 ```
 
-`watching` → `fixed` once they get it right twice, in different later sittings, on items they hadn't seen (say where).
+`watching` → `fixed` once they get it right twice, on different days or in later lessons, on items they hadn't seen (say where).
 Don't build a misconception from one odd answer either: wait for the same wrong idea twice. The next lesson
 addresses every `watching` line: a short *"Watch out"* note in the brief and one question that targets it.
 
@@ -46,8 +46,8 @@ Read the facts (first try, latest answers, review results, runs, explain grade, 
 **Lesson still in progress?** Adjust the parts they haven't started: add, merge or remove (`04-author.md` §7), and update
 `plan/outlines.md`.
 
-- **Got it** → `./labctl concept <id> --status mastered`, but only when it **held up later**: right in a later
-  sitting (a review, or a later lesson using it), on questions or code they hadn't just seen, without a struggle.
+- **Got it** → `./labctl concept <id> --status mastered`, but only when it **held up later**: right again later
+  (a review, or a later lesson using it), on questions or code they hadn't just seen, without a struggle.
   Doing well on the day it was taught means "getting there", not mastered. A retake of the same questions
   doesn't count. Chat replies you didn't actually receive never count.
 - **Getting there** → leave it `active`; reviews and later lessons will firm it up.

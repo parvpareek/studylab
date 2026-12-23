@@ -62,7 +62,7 @@ Check the outline before going on:
 
 **Keep the outlines in `plan/outlines.md`:** this lesson's, plus a first draft for the next two, so you always plan ahead.
 Write and push the whole lesson at once, so the learner can see every step on the path. The outline is a plan, not a promise:
-**after each sitting, change the parts they haven't started** (§7).
+**as results come in, change the parts they haven't started** (§7).
 
 ### The lesson brief (what you hand the author)
 
@@ -71,7 +71,7 @@ Short, in plain words. Everything the author needs and nothing else:
 Lesson id and track:        PY3 (track PY)
 Concepts and depth:         py.dicts at "get things done" (from next --json teach_at)
 Outline:                    the list above
-The learner in two lines:   total beginner, 30 minutes a day, book-club tracker project
+The learner in two lines:   total beginner, book-club tracker project
 Builds on (taught already): FND1 print/errors, PY1 strings/variables, PY2 lists/loops
 Mistakes to target:         [watching] input() is text (Watch out + one question)
 Fold in from reviews:       fnd.errors (fold_in_reviews)
@@ -92,7 +92,7 @@ Draft file:                 drafts/PY3.json
 helps with none. Go faster by opening each part with a small "what would this print?", keeping what they know short, and
 getting them writing code sooner. If they pass a part easily, the next one can carry more.
 
-A part takes 5–10 minutes. A lesson can span several sittings: they stop after any part and their place is kept.
+They can stop after any part, and their place is kept. Don't plan a lesson around time: the topic and its depth decide.
 
 ## 3. Size it: pace and depth
 
@@ -131,21 +131,49 @@ anything deeper is marked optional ("Going deeper: …").
 | why it's built this way | the problem, the constraints, the alternatives | "why does it…", "what breaks if…" | make the trade-off visible | "why this design, and what does it cost?" |
 | building it | a spec for a minimal version | edge cases, complexity | the mini-implementation, in steps | "what rule does your version rely on?" |
 
-## 4. The learning cycle
+## 4. Scaffold it, then make it automatic
 
-Each concept goes through this, across parts and lessons:
+Two jobs, in this order: help them do it at all, then help them do it without thinking.
 
-1. **Why**: one or two lines on how it serves *their* goal (`plan/target.md`).
-2. **One narrow skill, fast**: a worked example, then practice within minutes.
-3. **Connect**: a later part or the synthesis combines it with earlier concepts and **says so** ("this uses the
-   loop from FND2"); set `connects` on the part.
-4. **Fluent through use**: later lessons use it again on purpose (layering), so the basics become automatic.
-5. **Light review** only for what isn't being used: fold one or two `fold_in_reviews` concepts into this lesson
-   (a question, or a challenge that needs them), tagged with the concept. It's empty when everything due was
-   practiced in the last few days; the app's own review covers the rest.
+### Scaffold: one step up at a time
 
-A **running project** (optional, agreed in onboarding) does the layering for you: each lesson's last challenge
-adds a piece to it.
+| Step | They… | For example |
+|---|---|---|
+| 1 | **watch** it done | a worked example with its real output |
+| 2 | **guess** what it does | "what does this print?" |
+| 3 | **finish** it | one gap to fill |
+| 4 | **fix** it | one mistake to find |
+| 5 | **write** it with the steps given | the plan is there in plain words |
+| 6 | **write** it alone | an empty box |
+| 7 | **choose** it | a new problem, and nobody says which tool |
+
+A part covers two or three of these steps for its one idea; the lesson climbs to 6 in the mix parts and to 7 in the synthesis.
+- **Move up when it's easy:** right the first time, without a hint. Then take one support away, not all of them.
+- **Stuck? Go down one step**, not back to the start, and not to an easier topic.
+- Change **one thing at a time**: a new idea with familiar code, or a harder exercise with a familiar idea. Never both.
+- Hints go from a nudge, to a question, to the first line. Never the whole answer.
+
+### Automatic: use it again, and again, somewhere new
+
+Understanding comes from the explanation. Automatic comes from **pulling it out of memory many times**. Plan for each core skill to
+come back at least five times:
+1. in its own part (quiz and exercise),
+2. inside the exercise of a later part, without a reminder,
+3. in a mix part,
+4. in the synthesis, or in their own file,
+5. in the next lessons, as an ordinary piece of something bigger; and in the app's reviews if it isn't used there.
+
+- **Same skill, new clothes.** Change the names, the data and the story each time, so they recall the idea and not the answer.
+- **Small and often.** Ten one-line exercises build more than one long one.
+- **Spread it out.** Again after a gap beats again right now. Remembering it on another day is the real proof.
+- **It's automatic when** they write it from an empty box, first try, no hint, and it's no longer the part they think about.
+- **Not automatic yet? Don't build on it.** Add a practice part with no new idea, only more turns with fresh examples.
+
+### And around both
+- **Why**: one line on how this serves *their* goal (`plan/target.md`).
+- **Connect, and say so** ("this uses the loop from FND2"); set `connects` on the part.
+- **Reviews**: fold one or two `fold_in_reviews` concepts into this lesson, tagged. It's empty when everything due was used lately.
+- **A running project** (optional, agreed in onboarding) does much of this for you: each lesson adds a piece to it.
 
 ## 5. Write it
 
@@ -219,7 +247,7 @@ small challenge combining two or three concepts, and one tiny "write it from scr
 
 ## 7. Add or remove parts as they go
 
-After each sitting, look at how the finished parts went, then fix the ones they haven't started:
+Whenever new results are in, look at how the finished parts went, then fix the ones they haven't started:
 - **Not clear yet:** add a part (below).
 - **Easy, and they say so too:** remove or merge the next steps they clearly know already. Keep the mix parts: they prove it.
 - **Going well:** change nothing. Good quiz results on small steps are the plan working, not a sign that it's too easy.
@@ -270,4 +298,4 @@ round is normal. A substantial rework later (a new part, a new set of questions)
 ./labctl journal author "<lesson id>: <concepts>, <depth>, <pace> pace, <n> parts; <why now>"
 ```
 `push` links the lesson to its tagged concepts in the curriculum and marks `todo` ones `active`. Then tell the
-learner in one line what's new and roughly how long it takes.
+learner in one line what they'll be able to do after it.

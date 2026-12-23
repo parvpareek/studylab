@@ -16,4 +16,4 @@
 <the one proof that the goal is reached: a project they build alone, or a readiness test shaped like the real thing>
 
 ## Re-check
-When their situation changes, at each milestone, when the evidence says the plan is off, or by <date ~4 weeks out>.
+When their situation changes, at each milestone, when the evidence says the plan is off.

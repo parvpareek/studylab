@@ -38,6 +38,7 @@
     }
   ],
   "speeds_up_after": 2,
+  "stamina_minutes": 45,
   "days_between": 1,
   "feel": {
     "easy_at": 0.8,

@@ -7,9 +7,6 @@
     "Read and review my team's Python code confidently"
   ],
   "why": "Joined a team whose tooling is all Python; I'm a JavaScript developer.",
-  "deadline": null,
-  "minutes_per_session": 30,
-  "sessions_per_week": 5,
   "background": {
     "level": "some",
     "notes": "3 years of JavaScript. Did a Python tutorial once. Comfortable with git and the terminal."
@@ -25,6 +22,6 @@
     ]
   },
   "skip_diagnostic": false,
-  "notes": "Prefers evenings. Gets frustrated by long theory before code.",
+  "notes": "Gets frustrated by long theory before code.",
   "created_at": "2026-01-05T18:00:00Z"
 }

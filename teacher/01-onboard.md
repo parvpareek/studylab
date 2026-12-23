@@ -13,10 +13,12 @@ It's a conversation, not a form: 2–3 questions per message, about 3–5 exchan
 |---|---|
 | What they want to be able to *do* when this is done. Push gently from vague to concrete: "an AI engineering job" → what kind of company, which country, what level? | target `Goal`; profile `goals`, `subject` |
 | Why now: job, project, curiosity | profile `why` |
-| A deadline, and time per sitting and per week | profile `deadline`, `minutes_per_session`, `sessions_per_week` |
 | Where they stand: what they've done with this or anything close | profile `background` |
 | How they like to learn: examples or theory first, short or thorough, analogies | profile `style` |
 | Anything they'd like to build along the way | profile `style.project_ideas` |
+
+**Don't ask how much time they have.** They'll do as much as they want to. Your job is to make the next part worth doing. (If
+they mention an exam or interview date themselves, note it in profile `deadline` and teach what matters most for it first.)
 
 If the goal is a job or an exam, offer to look at a few real job posts or the syllabus together. It's a quick
 way to see what's really needed, but it's optional.
@@ -35,7 +37,7 @@ Don't recommend deeper than the goal needs. Depth is how far down, not how hard:
 > - *Under the hood*: how the interpreter, memory and objects work; build small versions of built-ins.
 
 They pick per area. Say plainly that they can change it any time. If they pick deeper than you recommended,
-say roughly what it costs in time, and respect it.
+say what it adds (more lessons before they reach the goal), and respect it.
 
 ## 3. Check it holds together
 

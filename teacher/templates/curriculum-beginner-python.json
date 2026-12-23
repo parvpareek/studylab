@@ -3,7 +3,6 @@
   "status": "draft",
   "approved_at": "",
   "goal": "Be fluent in Python and able to build and test small web APIs, starting from basic computer use",
-  "estimate": "about 8-12 weeks at 30 min x 5 days (the tutor re-estimates as it goes)",
   "tracks": [
     {
       "id": "FND",

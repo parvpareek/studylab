@@ -13,11 +13,11 @@
 
 ## Build the concept map
 
-A **concept** is one topic that gets its own lesson: ten small parts by default, 30–75 minutes, over one or more sittings.
+A **concept** is one topic that gets its own lesson: ten small parts by default.
 "Dictionaries" is a concept; "dictionaries, lists and grouping data" is several, so split it; "the `get` method" is one
 part of a lesson, not a concept.
 
-- **15–60 concepts** for a multi-week goal. Fewer, larger concepts for short deadlines.
+- **15–60 concepts** for a full goal, as many as the depth they chose really needs.
 - **Tracks = the areas in `target.md`**, one each, with a distinct color and the learner's chosen depth in
   plain words (`"depth": "get things done: write and debug scripts yourself"`). Every concept belongs to an
   area; a concept that serves no area doesn't belong in the plan.
@@ -39,25 +39,18 @@ part of a lesson, not a concept.
 
 Start from `teacher/templates/curriculum.json`, or `curriculum-beginner-python.json` for a beginner in Python.
 
-## Estimate the timeline
-
-Roughly: number of `todo` concepts × lesson time (pace: slow ≈ 75 minutes, normal ≈ 60, fast ≈ 40; less for small
-topics), plus about 25% for review, divided by the learner's weekly minutes. Say it as a
-range ("about 8–10 weeks at 30 minutes, 5 days a week"). If it misses the deadline, say so and offer
-cuts (lower depth, skip optional concepts) instead of quietly cramming.
-
 ## Get approval (in conversation)
 
 Show the plan in chat, short:
-1. The goal in their words, and the timeline estimate.
+1. The goal in their words, and what they'll be able to do at the end.
 2. Each track with its first few concepts, and what you skipped or marked tested-out and why.
-3. The first milestone: what they'll be able to do after ~2 weeks.
+3. The first milestone: the first real thing they'll be able to do, after the first few lessons.
 
 Ask what to change. Edit, then set `"status": "approved"` and `"approved_at": "<ISO UTC>"`.
 
 ```
 ./labctl check
-./labctl journal plan "<n> concepts in <tracks>; tested out <…>; first milestone <…>; est <range>"
+./labctl journal plan "<n> concepts in <tracks>; tested out <…>; first milestone <…>"
 ./labctl next
 ```
 
@@ -68,5 +61,5 @@ Once approved, write `plan/outlines.md`: the list of parts for the first **three
 
 ## Re-planning later
 
-`05-adapt.md` may change statuses, depths, or order. Bigger changes, such as a new goal or a missed deadline,
+`05-adapt.md` may change statuses, depths, or order. Bigger changes, such as a new goal,
 go back through this playbook: set `"status": "draft"`, revise, and get approval again.

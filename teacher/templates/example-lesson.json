@@ -11,7 +11,6 @@
   },
   "title": "Dictionaries: finding things by name",
   "subtitle": "Run a small café, one little idea at a time",
-  "minutes": 82,
   "concepts": [
     "py.dicts"
   ],
@@ -23,7 +22,6 @@
   },
   "intro": {
     "title": "How does your phone find Mum?",
-    "minutes": 2,
     "brief": "You tap a name, and your phone calls the right number. It doesn't read out every number you've saved and ask, \"Is it this one?\" You give it a name, and it gives you the number.\n\nPython can do that too, with something called a **dictionary**. It's one of the most useful things in the language. Contacts, menus, shopping carts, game scores and the data behind most websites are stored this way.\n\n## How this lesson works\n\nThere are ten short parts. Each one teaches a single idea, then asks a few questions about that idea only. The first eight give you the pieces. The last two put them together, and then you finish with a program of your own.\n\nStop after any part. Your place is saved.\n\nYou'll need lists, `for` loops, `if` and f-strings. Functions come in near the end.",
     "goals": [
       "Look things up by name instead of by position",
@@ -38,7 +36,6 @@
       "order": 1,
       "title": "Finding a price without searching",
       "subtitle": "What a dictionary is, and how to read from it",
-      "minutes": 6,
       "concepts": [
         "py.dicts"
       ],
@@ -113,7 +110,6 @@
       "order": 2,
       "title": "Changing the menu",
       "subtitle": "Add a new pair, or update an old one",
-      "minutes": 6,
       "concepts": [
         "py.dicts"
       ],
@@ -186,7 +182,6 @@
       "order": 3,
       "title": "When the key isn't there",
       "subtitle": "Read a KeyError, and check before you look",
-      "minutes": 6,
       "concepts": [
         "py.dicts"
       ],
@@ -260,7 +255,6 @@
       "order": 4,
       "title": "Asking with a backup answer",
       "subtitle": "Use get when a missing key is normal",
-      "minutes": 5,
       "concepts": [
         "py.dicts"
       ],
@@ -334,7 +328,6 @@
       "order": 5,
       "title": "Printing the whole menu",
       "subtitle": "Go through every pair with a loop",
-      "minutes": 6,
       "concepts": [
         "py.dicts"
       ],
@@ -410,7 +403,6 @@
       "order": 6,
       "title": "Counting things",
       "subtitle": "Let the dictionary fill itself in",
-      "minutes": 7,
       "concepts": [
         "py.dicts"
       ],
@@ -484,7 +476,6 @@
       "order": 7,
       "title": "One name, many things",
       "subtitle": "Store a list as the value",
-      "minutes": 7,
       "concepts": [
         "py.dicts"
       ],
@@ -559,7 +550,6 @@
       "order": 8,
       "title": "One order, all its details",
       "subtitle": "A dictionary can describe a single thing",
-      "minutes": 6,
       "concepts": [
         "py.dicts"
       ],
@@ -634,7 +624,6 @@
       "order": 9,
       "title": "Mix it: the bill",
       "subtitle": "Look up, loop and handle what's missing, all at once",
-      "minutes": 8,
       "concepts": [
         "py.dicts"
       ],
@@ -715,7 +704,6 @@
       "order": 10,
       "title": "Mix it: sorting orders by table",
       "subtitle": "Turn a list of records into groups",
-      "minutes": 8,
       "concepts": [
         "py.dicts"
       ],
@@ -794,7 +782,6 @@
   ],
   "synthesis": {
     "title": "A day at the library",
-    "minutes": 15,
     "passMark": 0.8,
     "subtitle": "New place, new data. You choose the tool.",
     "brief": "You've left the café. A small library has asked for your help, and this time nobody will tell you which part to use.\n\nWhen you're stuck, go back to three questions:\n\n1. **What do I start from?** That's the key you look up.\n2. **What do I want back?** One value, a count, or a list of things.\n3. **Could it be missing?** If that's normal, plan for it. If it's a mistake, let Python tell you.\n\nThe questions come from every part, in mixed order. Then there's one bigger program to write.",

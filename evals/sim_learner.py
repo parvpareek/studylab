@@ -15,7 +15,7 @@ What the learner model does (simple on purpose):
   never on luck or on what the ids are called.
 - `speeds_up_after`: after that many sittings, everything new gets easier (the learner found their feet), and it feels
   too easy until the tutor raises the pace.
-- A sitting lasts `minutes_per_session` (from the profile the tutor wrote). Reading, questions, code and failed runs all
+- A sitting lasts `stamina_minutes` (from the learner's own file; the tutor doesn't plan by time). Reading, questions, code and failed runs all
   take time, so long lessons mean less progress.
 - Due reviews come first (at most 8, like the app). Between sittings the review deck ages `days_between` days.
 """
@@ -347,7 +347,7 @@ class Learner:
             if isinstance(s, dict) and s.get("due"):
                 s["due"] = (date.fromisoformat(s["due"]) - timedelta(days=days)).isoformat()
         self.reviews()
-        budget = self.profile.get("minutes_per_session") or 30
+        budget = self.p.get("stamina_minutes") or 30
         done = 0
         for m, ukey, unit in list(self.next_units()):
             if done and self.used + minutes(unit) > budget:          # always at least one, even if it runs over

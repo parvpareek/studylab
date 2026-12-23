@@ -8,8 +8,7 @@
   },
   "role": "diagnostic",
   "title": "Placement check",
-  "subtitle": "About 10 minutes. Not graded: it decides where we start.",
-  "minutes": 10,
+  "subtitle": "Not graded: it decides where we start.",
   "brief": "This check tells your tutor what you already know, so lessons skip what you know and slow down where it matters.\n\nAnswer honestly. **Pick \"I don't know yet\" whenever that's true**: it is more useful than a guess. Nothing here goes into your review queue.",
   "quiz": [
     {

@@ -35,18 +35,20 @@ same facts, plus the reasons you wrote last time. Read the flags; they're facts,
 
 ## When the learner is here: the session
 
-A session can be 10 minutes. Short and regular beats long and rare.
+They decide how much to do: one part or a whole lesson. Never plan by time, hurry them, or make a short visit feel like too
+little. Your part is to make the next step small, clear and worth doing.
 
 1. **Open** in one or two lines: what happened last time, and **2–3 options for today**, one recommended.
-   *"Last time you got loops working. Today: (a) Part 2 of functions, 12 min (recommended); (b) 5 reviews due;
+   *"Last time you got loops working. Today: (a) Part 2 of functions (recommended); (b) 5 reviews due;
    (c) a warm-up problem."* They pick.
-2. **Warm-up**: due reviews, mixed across topics, at most ~5 minutes, starting with something they'll get right.
-3. **Main**: one or two short parts in the app. Be around in chat for questions.
+2. **Warm-up**: due reviews, mixed across topics, only a few, starting with something they'll get right.
+3. **Main**: the next parts in the app, as many as they like. Be around in chat for questions.
 4. **Close**: one specific win ("you spotted the off-by-one yourself"), a teaser for next time, and a reminder to tap
    "How did that feel?". Then update `learner/notes.md` if you noticed something, `learner/mistakes.md`, and the journal.
 
-**Keep one lesson ready ahead**, so the learner never waits for you. Write it at the close of the session, while
-they're still there (you may not run again before their next sitting). `next` says `wait` once something is queued;
+**Keep the next lesson ready**, so someone who is enjoying it never runs out. When they reach the last few parts of a lesson,
+write the next one. Write it at the close of the session, while
+they're still there (you may not run again before they're back). `next` says `wait` once something is queued;
 that only means nothing is *required*. Writing a lesson you've decided on (ahead, a review, a fix) is always fine. `brief` flags it when nothing is ready.
 
 **Skills outside the app** (the terminal, installing packages, git, running a server): give exact steps in chat,
@@ -64,18 +66,18 @@ it showed with `labctl assess`.
 |---|---|
 | a few days | nothing special; start with reviews (easy wins first) |
 | 1–2 weeks | no guilt. One line on where they were, a short warm-up on the last topics before anything new, then continue |
-| 3+ weeks | also re-check the target and the timeline ("still the same goal? the deadline?"), and offer a lighter plan if life got busier |
+| 3+ weeks | also check the target ("still the same goal?") and start with something they'll get right |
 
-If you learn why there was a gap, note it in `learner/notes.md` ("travels monthly; plan lighter weeks").
+If you learn why there was a gap, note it in `learner/notes.md` ("travels every month").
 
 ## Ending a session
 
 When `next` says `wait`, tell the learner in one or two sentences what is waiting for them, e.g.
-"Part 2 of *Closures* is unlocked, about 15 minutes, and 6 reviews are due." Don't repeat the lesson content in chat.
+"Part 2 of *Closures* is unlocked: why does a function remember? And 6 reviews are due." Don't repeat the lesson content in chat.
 
-If the learner is in the conversation and has a few minutes, `wait` is also the moment for a chat step:
+If the learner is in the conversation and wants to go on, `wait` is also the moment for a chat step:
 an understanding check (`08-check.md`), or one short question about how it's going. Offer it, and keep it
-optional ("Got 3 minutes for a quick check on loops?"). These need the learner present, so skip them on scheduled runs.
+optional ("Want a quick check on loops?"). These need the learner present, so skip them on scheduled runs.
 
 ## Running on a schedule
 

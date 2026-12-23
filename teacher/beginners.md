@@ -43,7 +43,7 @@ profile) and stay with it.
 4. **The web** (WEB): what HTTP is (a waiter taking orders between kitchens), JSON, calling an API, building a
    tiny API with the standard library, then with a framework, then a small project.
 
-Make the goal visible, but not on day one: the first lesson shows no code they can't read yet. After a week or so, show the
+Make the goal visible, but not on day one: the first lesson shows no code they can't read yet. After the first few lessons, show the
 finish line (a 10-line API answering a request) and say "you'll write this yourself". Then come back to it at each milestone
 ("you now know 3 of the 5 pieces in that file").
 
@@ -60,7 +60,7 @@ and wait for each answer:
 4. Change the text, save, run again. Then forget to save once, on purpose, and see what happens.
 5. Say it plainly: "That's what programmers do all day: change a file, run it, read what it says, change it again."
 
-**After that, every lesson ends with a "for real" step** of about five minutes: they write that lesson's last program, or the
+**After that, every lesson ends with a "for real" step** (small): they write that lesson's last program, or the
 next piece of their project, in their own file and run it. Read their file if you can, and say one specific good thing and
 one thing to try. Never edit it for them.
 
@@ -81,7 +81,7 @@ whose first language isn't English: warm and simple, never babyish. `teacher/tem
 5. **Use it.** A question about daily life: "The power goes out. Where is your letter?"
 
 **Keep the density low:**
-- 100–200 words in a part, and 2–4 minutes. If a part feels full, split it.
+- 100–200 words in a part. If a part feels full, split it.
 - At most **one new idea** in a part. Meeting names (step 1) counts as one idea.
 - Short sentences: mostly under 12 words, never over 20. One thought in each.
 - Common words. If a ten-year-old wouldn't know it, use another word or explain it right there. No idioms, no wordplay.
