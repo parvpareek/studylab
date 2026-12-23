@@ -48,7 +48,8 @@ Read the facts (first try, latest answers, review results, runs, explain grade, 
   Doing well on the day it was taught means "getting there", not mastered. A retake of the same questions
   doesn't count. Chat replies you didn't actually receive never count.
 - **Getting there** → leave it `active`; reviews and later lessons will firm it up.
-- **Not landing** → keep it `active` and plan a short `review` lesson that explains it **from a different angle**
+- **Not landing** → keep it `active`. Still inside the lesson: add a small part right after the one that didn't land
+  (`04-author.md` §7). Lesson already finished: a short `review` lesson. Either way, explain it **from a different angle**
   (new example, new analogy) with fresh questions. If something coming next relies on it, do this first.
 - **Not sure?** Ask one question in chat, or run a short check (`08-check.md`).
 

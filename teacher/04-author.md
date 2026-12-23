@@ -1,7 +1,8 @@
 # 04 · Author: write the next lesson
 
 Everything about writing a lesson is in this file. The JSON format is in `docs/PROTOCOL.md`;
-`packs/example/lessons/ex1.json` is a complete example.
+**`teacher/templates/example-lesson.json` is the standard to match**:
+ten small parts on dictionaries for a beginner. Read two or three of its parts before you write.
 
 **Goal:** one lesson that is not too hard and not too easy for this learner, at the depth they chose.
 **Output:** the lesson pushed, a journal line, and a one-line heads-up to the learner.
@@ -10,13 +11,13 @@ Everything about writing a lesson is in this file. The JSON format is in `docs/P
 
 | Role | Does | Reads |
 |---|---|---|
-| **tutor** (you) | decides what to teach, writes the lesson brief (§1), pushes and journals (§8) | §1 and §8 |
+| **tutor** (you) | decides what to teach, outlines it, writes the lesson brief (§1), pushes and journals (§8) | §1 and §8 |
 | **author** | writes the lesson from the brief, self-checks, validates | §2–7, `roles/author.md` |
 | **reviewer** | takes the finished lesson cold, as the learner would, and lists problems | `roles/reviewer.md` |
 
 - **Always use a fresh reviewer** (a subagent that didn't write the lesson). It catches what the writer can't see.
-- **Write the lesson yourself** by default (then you read §2–7 too). Start an author subagent for a big one (3 parts,
-  a capstone), or when you're already holding a lot.
+- **Write the lesson yourself** by default (then you read §2–7 too). Start an author subagent for a big one (more than
+  6 parts, a capstone), or when you're already holding a lot.
 - No subagents? Play each role yourself in turn, and review as a separate pass.
 
 ## 1. Decide what to teach
@@ -24,29 +25,50 @@ Everything about writing a lesson is in this file. The JSON format is in `docs/P
 Read `./labctl next --json` (the next concepts, each with `teach_at` = its depth; recent units; flags;
 `fold_in_reviews`), `learner/mistakes.md`, and the last ~10 journal lines (did you promise anything?).
 
-Priorities, in order (your judgment, not a formula):
+**One lesson = one topic, taught all the way through** ("dictionaries", not "dictionaries and functions"): usually one
+concept, or two that can't be taught apart. Priorities, in order (your judgment, not a formula):
 1. **Fix what blocks**: an open mistake, or a concept that isn't landing and that the next topic builds on.
    (`next` offers concepts whose prerequisites are done *or being taught*; holding back is your call.)
-2. **Something new**: the next concept(s) whose prerequisites are done. Group 2–3 related concepts into one
-   module when they fit together. Rotate areas across lessons (Python, then DSA, then Python).
+2. **Something new**: the next concept(s) whose prerequisites are done. Rotate areas across lessons (Python, then DSA, then Python).
    **Get to what they came for early** (by the second or third lesson): if they want APIs, don't hold them in
-   prerequisites; carry refreshers as warm-ups inside the lessons they're excited about.
+   prerequisites; fold small refreshers into the lessons they're excited about.
 3. **Every few lessons, a mixed check** (section 6).
 4. **At a milestone**, a bigger proof: a capstone, or the "Done when" check (`08-check.md`).
 
+### Outline the whole lesson first
+
+Before writing any part, list all of them. Each part answers **one question**, and its answer raises the next one:
+```
+1  How do I find a price without searching?     key, value, d[key]        [new]
+2  How do I add juice? Change a price?          d[key] = value            [new]
+3  What if the key isn't there?                 KeyError, in              [new]
+4  Is there a shorter way to say "or 0"?        get with a backup         [new]
+...
+9  What does the whole order cost?              uses 1, 4, 5              [mix]
+10 Which drinks go to which table?              uses 3, 7, 8              [mix]
+S  A new place, new data: which tool?           all of it                 [synthesis]
+```
+Check the outline before going on:
+- Read only the questions, top to bottom. Does each one follow from the last, like a conversation?
+- Does a part need the word "and" to describe it? Split it.
+- Does a part use something no earlier part (or lesson) taught? Move it or add a part.
+- Are the last 1–3 parts a **mix** that adds nothing new and only combines?
+
+Then look one step further: which lesson comes after this one, and what will it need from here? Put it in the journal line.
+
 ### The lesson brief (what you hand the author)
 
-Short, in plain words, about 10 lines. Everything the author needs and nothing else:
+Short, in plain words. Everything the author needs and nothing else:
 ```
 Lesson id and track:        PY3 (track PY)
-Concepts and depth:         py.loops, py.range at "understand how it works" (from next --json teach_at)
-Shape and size limit:       parts module, 2 parts + synthesis, pace slow; at most 18 questions, 3 challenges
-The learner in two lines:   total beginner, book-club tracker project, likes the why, kitchen analogy
-Builds on (taught already): FND1 print/errors, PY1 strings/variables, PY2 input/int
+Concepts and depth:         py.dicts at "get things done" (from next --json teach_at)
+Outline:                    the list above
+The learner in two lines:   total beginner, 30 minutes a day, book-club tracker project
+Builds on (taught already): FND1 print/errors, PY1 strings/variables, PY2 lists/loops
 Mistakes to target:         [watching] input() is text (Watch out + one question)
-Traps to probe:             range end excluded
 Fold in from reviews:       fnd.errors (fold_in_reviews)
-Promised:                   PY2's teaser: "next, repeat things without copying lines"
+Promised:                   PY2's teaser: "next, find things by name"
+Next lesson:                files, which needs looping over items()
 Draft file:                 drafts/PY3.json
 ```
 
@@ -54,35 +76,41 @@ Draft file:                 drafts/PY3.json
 
 | Shape | Use it for |
 |---|---|
-| **Parts module** (intro → parts → synthesis) | the normal case. One part per concept; split a dense concept into two parts at `slow` pace. |
-| **Flat lesson** | one small concept, an answer to a question (`07-answer.md`), or a review (`"role": "review"`). |
-| **Refresher** (flat, `"role": "review"`) | a rusty learner's half-remembered concepts: a 3-line reminder, then questions and a small challenge **first**, each with a short explanation. Several concepts at once. |
+| **Parts module** (intro → small parts → mix parts → synthesis) | the normal case, for new topics **and** for relearning one. |
+| **Flat lesson** | an answer to a question (`07-answer.md`) or a review of things already taught (`"role": "review"`). Never for teaching a topic. |
 | **Capstone** (`"role": "capstone"`) | a small project at a milestone that combines areas. Mostly challenges. |
 
-A part fits in **one sitting** (`minutes_per_session`).
+**Rusty learners get the same small parts**, not a summary page: they half-remember ten things, and a page listing all ten
+helps with none. Go faster by opening each part with a small "what would this print?", keeping what they know short, and
+getting them writing code sooner. If they pass a part easily, the next one can carry more.
+
+A part takes 5–10 minutes. A lesson can span several sittings: they stop after any part and their place is kept.
 
 ## 3. Size it: pace and depth
 
-**Pace** (`profile.pace`) sets the step size and the scaffolding. Keep the default pass marks (0.8 for parts, 0.7 for flat lessons);
+**Pace** (`profile.pace`) sets the step size and the scaffolding. Keep the pass marks where they are;
 go faster by covering more per step, not by asking easier questions.
 
 | | slow (new to the subject) | normal | fast |
 |---|---|---|---|
-| per part | 1 idea, 150–250 words | 1–2 ideas, 250–450 words | 2–3 ideas |
-| worked examples | 2+, before any exercise | 1 | 0–1 |
-| questions per part | 5–6, mostly recall and predict | 5–6 | 5, application and edge cases |
-| challenges | `fill`, then `fix`; scaffolded templates | `fix` / `write` | `write`, little scaffolding |
-| synthesis | 5–6 questions, 1 challenge | 6–8, 1–2 | 8–10, 2 incl. one open `write` |
+| parts | 8–10 | 6–10 | 4–7 |
+| per part | 1 idea, 180–280 words | 1 idea, 180–320 words | 1–2 ideas, up to 350 words |
+| worked examples | 2+, each with its output explained | 1–2 | 1 |
+| questions per part | 4, on this part's idea only | 4 | 4, more edge cases |
+| challenge per part | tiny (1–5 lines); `fill`, then `fix`, then `write` | tiny `write` / `fix` | `write` |
+| mix parts | 2 | 2–3 | 1–2 |
+| synthesis | 5 questions, 1 challenge | 5–6, 1 | 6–8, 1–2 open `write` |
+
+A smaller topic needs fewer parts: the outline decides, not the table. Don't pad.
 
 Scaffolding fades: when they pass without hints (`mastery` shows hints used), give less next time. By the second
 lesson in an area, at least one challenge starts from a blank file, with hints that nudge rather than give the answer.
 At `fast` and still finding it easy: offer a short test to skip ahead, rather than more of the same.
 
-**Size limit.** One part (or the synthesis) takes about 15 minutes, so a 30-minute sitting is two of them, less when
-reviews are due. At most **6 questions and 1 challenge per part**, and **3 parts per lesson** (2 at `slow`; the ready-made
-first lesson is the exception). The synthesis follows the table. A flat lesson has at most 8 questions (a mixed check,
-§6, up to 12). More to teach means another lesson, not a longer one. Put the limit in the brief; going over it is a
-*must fix*.
+**Size limit.** At most **5 questions and 1 challenge per part**, **10 parts plus the synthesis**, and 350 words in a part.
+Set `"passMark": 0.75` on parts with 4 questions, so one miss still passes. A topic that needs more than 10 parts is two
+lessons. If a part is too long, split it; don't squeeze it into bullet points. Going over is a *must fix*. A flat review has at
+most 8 questions (a mixed check, §6, up to 12). The ready-made first lesson is an exception.
 
 **Depth** (`teach_at`, the learner's choice for the area) sets how far down you explain. Never go below it;
 anything deeper is marked optional ("Going deeper: …").
@@ -112,19 +140,43 @@ adds a piece to it.
 
 ## 5. Write it
 
-**Every part has the same short arc:**
-1. **Hook** (first line of the brief): a question, a surprise, or what they'll be able to do.
-   *"Your computer does a billion steps a second. So why does it need you to tell it every one?"*
-2. **One idea**, in plain words. For a first-time learner, use the course analogy (`beginners.md`).
-3. **Worked example** they could type in, with the real output.
-4. **Quick check**: the first question an easy win, then harder. Every question tests something the brief
-   taught. Each `explanation` says why the right answer is right *and* why the tempting wrong one is wrong.
-5. **Something that works** at the end: a challenge whose result does something visible.
-6. **Teaser** (last line): what the next part unlocks. *"Right now your program says the same thing every time. Next: make it listen."*
+**It should feel good to read.** Someone tired at the end of the day should be able to follow a part without rereading a line.
+
+**The flow of a part:**
+1. **A situation with a problem in it** (2–4 lines): something concrete that what they know so far can't quite do.
+   End on a real question. *"Which one is the tea? The list can't tell you."*
+2. **The answer, shown first:** the smallest example that solves it, with its real output.
+3. **What just happened**, in plain words. Point at pieces of the example. Name the new thing *after* they've seen it work.
+4. **The next thing they'd ask:** why it works this way, what if it's missing, which one to use when.
+5. **"Watch out"**, if there's a mistake people really make here. Show it.
+6. **"Remember"**: one line they could repeat to a friend.
+7. **The question that leads to the next part**, in italics. *"But what happens when the key isn't there?"*
+
+Vary it so ten parts don't read like a form, but keep the order: **curious first, then the answer, then the name for it.**
+
+**How it reads:**
+- **Explain; don't list.** "`get` gives a default" is a note for someone who already knows it. Say what it's for, show it,
+  say what happened, say when you'd choose it. Bullets are for real lists, never for teaching an idea.
+- **One idea per paragraph**, 1–4 short sentences. Everyday words. Introduce a term only when you need it, and explain it there.
+- **A heading every few paragraphs**, 3–5 in a part. Each says what the section tells you ("Why there is never a second
+  coffee"), not a category ("Details"). Reading only the headings should tell the story.
+- **Code in small pieces**, 1–8 lines, each followed by its output and a sentence about it. Never two new things in one snippet.
+- **Trace it** when something changes step by step (a loop, a counter): walk through the first two or three turns.
+- **One small world** for the whole lesson (a café, their project), so each example adds to a scene they already know.
+- **Call back:** "it's the same problem you had with counting" ties a new idea to an old one.
+- **Hooks are honest questions**, not slogans. "Get this automatic and half of every endpoint writes itself" sells; it
+  doesn't make anyone curious.
+
+**The quiz tests this part, narrowly.** First question an easy win; then the idea from another side; then the mistake people
+make. Nothing from later parts, and nothing the part didn't say. Each `explanation` says why the right answer is right *and* why
+the tempting wrong one is wrong. The small challenge uses the same idea on different data.
+
+**Mix parts and the synthesis:** a mix part says the plan in plain words, matches each step to the part that taught it, then
+writes the code. Set `connects`. The synthesis is a new setting, where nobody says which tool to use.
 
 Also:
 - **Mistakes:** every `watching` line in `learner/mistakes.md` gets a short "Watch out" note and one question
-  that targets it. A concept that isn't landing gets a warm-up.
+  that targets it. A concept that isn't landing gets an extra part (§7).
 - **Probe the traps for their background** before they bite: the classic mistakes someone like this learner makes
   (a JavaScript developer: mutable default arguments, shallow copies; someone rusty: slice end included, `is` vs `==`;
   a beginner: `input()` gives text). One question each, early, so you find out.
@@ -151,7 +203,15 @@ Every few lessons, a flat lesson with `"role": "review"`: 8–12 **new** questio
 mixed order (they must recognize *which* idea applies), mostly solid material plus a few shaky or due ones, one
 small challenge combining two or three concepts, and one tiny "write it from scratch" task on an old basic.
 
-## 7. When a part fails twice
+## 7. When something isn't clear: add a part
+
+If they say a part was confusing, the wrong answers show one shared wrong idea, or a part failed twice, **add a small part
+right after it**: the same idea from another angle (a new scene, a slower trace, the mistake itself), with fresh questions.
+Give it its own id and an `order` in between (`PY3-p3b`, `"order": 3.5`), bump `source.created_at`, and
+`push --replace`: everything they've finished stays finished. Keep the other parts' ids as they are. Fix the original
+part too if its explanation was the problem.
+
+### When a part fails twice
 
 The flags show it. Replace its questions with fresh ones (`push --replace`), so a retake isn't just memory of the
 last one. Suggest switching to something unrelated and coming back later. If it fails again, check the
@@ -171,6 +231,8 @@ prerequisites underneath (`labctl mistakes`) and teach those from a new angle. I
 - [ ] The synthesis mixes the parts; it isn't the part questions again, and its challenges are **new problems**,
       not the brief's worked examples, so a pass shows they can transfer it.
 - [ ] Positions of the right MCQ answer vary.
+- [ ] Read one part aloud. Anything you stumble on, or that sounds like reference notes, gets rewritten.
+- [ ] Read all the headings and closing questions in order: they tell one story.
 
 Then `./labctl validate --strict <file>` until it passes.
 

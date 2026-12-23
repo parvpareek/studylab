@@ -461,6 +461,29 @@ def runner_input():
 def templates():
     r = labctl("validate", "--strict", str(REPO / "teacher" / "templates" / "first-lesson.json"))
     check(r.returncode == 0, "teacher/templates/first-lesson.json validates and its challenges run")
+    example = json.loads((REPO / "teacher" / "templates" / "example-lesson.json").read_text())
+    r = labctl("validate", "--strict", str(REPO / "teacher" / "templates" / "example-lesson.json"))
+    import labcore as core  # noqa: E402
+    core.configure(None)
+    _, warns = core.validate_module(example, run_code=False)
+    check(r.returncode == 0 and not warns, f"teacher/templates/example-lesson.json validates cleanly {warns or ''}")
+    for q in (q for _, _, _, q in core.iter_questions(example) if q["type"] == "predict"):
+        got = " ".join(core.run_python(q["code"])["stdout"].split())
+        if got not in q["accept"]:
+            check(False, f"{q['id']}: the code prints {got!r}, which isn't accepted")
+    # "If something isn't clear, add a part": in between, without losing what's done
+    pids = [p["id"] for p in example["parts"]]
+    done = {"completedAt": "2026-12-23", "briefRead": True}
+    state = {"modules": {example["id"]: {"introRead": True, "parts": {p: dict(done) for p in pids[:4]}, "synthesis": {}}}}
+    example["parts"].append(dict(example["parts"][2], id="DICT-p3b", order=3.5))
+    prog = core.module_progress(example, state)
+    open_now = [p["id"] for p in prog["parts"] if p["unlocked"] and not p["complete"]]
+    check([p["id"] for p in prog["parts"]][2:5] == ["DICT-p3", "DICT-p3b", "DICT-p4"] and prog["parts_done"] == 4
+          and open_now[0] == "DICT-p3b", "a part added in between is offered first and finished parts stay finished")
+    strict = dict(example["parts"][0], passMark=0.8)
+    warns = []
+    core._check_part(strict, 0, [], warns)
+    check(any("one wrong answer fails" in w for w in warns), "validate warns when a small quiz allows no miss")
     import labplan  # noqa: E402
     for name in ("curriculum.json", "curriculum-beginner-python.json"):
         errs, _ = labplan.check_curriculum(json.loads((REPO / "teacher" / "templates" / name).read_text()))

@@ -128,9 +128,9 @@ In a parts module the top level keeps `id`, `track`, `title`, `subtitle`, `order
 | | `goals` | string[] | Shown as "What you'll learn". Warning if missing. No quiz or challenges. |
 | `parts[]` | **`id`** | string | Same id rules as a lesson. Unique within the lesson and across lessons. |
 | | **`title`**, **`brief`** | string | |
-| | **`quiz`** | array | ≥1 question. 4–8 accepted (warning outside that range). With the 0.8 pass mark, use at least 5 so one miss still passes; 5–6 for a beginner micro-lesson. |
+| | **`quiz`** | array | ≥1 question. 3–8 accepted (warning outside that range). With 4 questions, set `passMark` to 0.75 so one miss still passes (a warning says so if you don't). |
 | | `challenges` | array | Optional, same shape as flat challenges. |
-| | `order` | number | Sort key; defaults to array position. |
+| | `order` | number | Sort key; defaults to array position. Decimals are fine: `3.5` adds a part between 3 and 4. |
 | | `subtitle` | string | |
 | | `minutes` | number | Default 10. |
 | | `passMark` | number | Fraction in (0, 1]. Default 0.8. Pass = `ceil(total × passMark)`. |
@@ -144,7 +144,7 @@ In a parts module the top level keeps `id`, `track`, `title`, `subtitle`, `order
 
 Every question and challenge id must be unique across the **whole** lesson (all parts and the
 synthesis) and across every other lesson. Part ids follow the same rule. A full working example that
-passes `validate --strict` is `packs/example/lessons/ex1.json`.
+passes `validate --strict` is `teacher/templates/example-lesson.json` (also the standard for how a part should read).
 
 ### Unlock rules (what the learner sees)
 

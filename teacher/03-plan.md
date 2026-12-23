@@ -13,9 +13,9 @@
 
 ## Build the concept map
 
-A **concept** is one teachable idea: something a single part of a lesson (10–20 minutes) can teach,
-and a handful of questions can test. "Closures" is a concept; "functions" is too big; "the `nonlocal`
-keyword" may be too small (fold it into closures).
+A **concept** is one topic that gets its own lesson: 4–10 small parts, 30–75 minutes, over one or more sittings.
+"Dictionaries" is a concept; "dictionaries, lists and grouping data" is several, so split it; "the `get` method" is one
+part of a lesson, not a concept.
 
 - **15–60 concepts** for a multi-week goal. Fewer, larger concepts for short deadlines.
 - **Tracks = the areas in `target.md`**, one each, with a distinct color and the learner's chosen depth in
@@ -28,8 +28,8 @@ keyword" may be too small (fold it into closures).
 - **Status from the placement check**:
   - `tested_out`: strong evidence they know it, e.g. all its placement questions right and no "I don't know".
     For programming, they must also have **written** it (a placement challenge), not only picked the right answer.
-  - **Rusty learners:** concepts they recognized but couldn't write fluently stay `todo`, but get a **refresher**
-    (`04-author.md`), not a full lesson. Also list what has changed since they learned it (e.g. f-strings, venv)
+  - **Rusty learners:** concepts they recognized but couldn't write fluently stay `todo`, but the lesson
+    goes faster (`04-author.md` §2). Also list what has changed since they learned it (e.g. f-strings, venv)
     as new concepts, and put old habits in `learner/mistakes.md` as things to unlearn, with the modern way.
     Be conservative: one right answer is not enough.
   - `todo`: everything else.
@@ -41,8 +41,8 @@ Start from `teacher/templates/curriculum.json`, or `curriculum-beginner-python.j
 
 ## Estimate the timeline
 
-Roughly: number of `todo` concepts × parts per concept (pace: slow ≈ 1.5, normal ≈ 1, fast ≈ 0.7) ×
-20 minutes, plus about 25% for synthesis and review, divided by the learner's weekly minutes. Say it as a
+Roughly: number of `todo` concepts × lesson time (pace: slow ≈ 75 minutes, normal ≈ 60, fast ≈ 40; less for small
+topics), plus about 25% for review, divided by the learner's weekly minutes. Say it as a
 range ("about 8–10 weeks at 30 minutes, 5 days a week"). If it misses the deadline, say so and offer
 cuts (lower depth, skip optional concepts) instead of quietly cramming.
 

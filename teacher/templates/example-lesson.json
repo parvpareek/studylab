@@ -1,0 +1,894 @@
+{
+  "id": "PY-DICTS",
+  "track": "PY",
+  "order": 10,
+  "schema_version": 1,
+  "role": "lesson",
+  "track_meta": {
+    "name": "Core Python",
+    "color": "#38bdf8",
+    "blurb": "Values, decisions, loops, functions, data"
+  },
+  "title": "Dictionaries: finding things by name",
+  "subtitle": "Run a small café, one little idea at a time",
+  "minutes": 82,
+  "concepts": [
+    "py.dicts"
+  ],
+  "explain_prompt": "A friend knows lists but not dictionaries. Explain when they should use a dictionary instead, with an example of your own.",
+  "source": {
+    "generated_by": "studylab template",
+    "created_at": "2026-12-23T00:00:00Z",
+    "reason": "You can keep things in a list. Now learn to find them by name."
+  },
+  "intro": {
+    "title": "How does your phone find Mum?",
+    "minutes": 2,
+    "brief": "You tap a name, and your phone calls the right number. It doesn't read out every number you've saved and ask, \"Is it this one?\" You give it a name, and it gives you the number.\n\nPython can do that too, with something called a **dictionary**. It's one of the most useful things in the language. Contacts, menus, shopping carts, game scores and the data behind most websites are stored this way.\n\n## How this lesson works\n\nThere are ten short parts. Each one teaches a single idea, then asks a few questions about that idea only. The first eight give you the pieces. The last two put them together, and then you finish with a program of your own.\n\nStop after any part. Your place is saved.\n\nYou'll need lists, `for` loops, `if` and f-strings. Functions come in near the end.",
+    "goals": [
+      "Look things up by name instead of by position",
+      "Add, change and check things without crashing",
+      "Count and group a pile of data",
+      "Read the kind of data that real apps send around"
+    ]
+  },
+  "parts": [
+    {
+      "id": "DICT-p1",
+      "order": 1,
+      "title": "Finding a price without searching",
+      "subtitle": "What a dictionary is, and how to read from it",
+      "minutes": 6,
+      "concepts": [
+        "py.dicts"
+      ],
+      "passMark": 0.75,
+      "brief": "You run a small café. A customer asks, \"How much is the tea?\" You have the prices in a list:\n\n```\nprices = [3, 4, 2]\n```\n\nWhich one is the tea? The list can't tell you. It only knows positions: 0, 1, 2. You would have to remember that tea sits at position 2.\n\nWhat if you could just ask for `\"tea\"`?\n\n## A dictionary finds things by name\n\n```\nmenu = {\"coffee\": 3, \"cake\": 4, \"tea\": 2}\nprint(menu[\"tea\"])\n```\n\nIt prints:\n\n```\n2\n```\n\nNo counting and no remembering positions. You gave Python a name, and it gave you the price.\n\n## The two halves: key and value\n\nLook at one piece of that dictionary: `\"tea\": 2`.\n\n- `\"tea\"` is the **key**. It's what you look up.\n- `2` is the **value**. It's what you get back.\n\nA paper dictionary works the same way: you look up a word (the key) and read its meaning (the value). That's where the name comes from.\n\n## How to write one\n\nCurly brackets go around the whole thing. A colon joins each key to its value. Commas separate the pairs.\n\nTo read a value, use square brackets with the key inside: `menu[\"tea\"]`. The quotes matter. `\"tea\"` is text, while `tea` without quotes would be a variable.\n\n**Remember:** a list answers \"what is in position 2?\" A dictionary answers \"what belongs to this name?\"\n\n*Your menu works. But tomorrow you start selling juice. Do you have to write the whole menu again?*",
+      "quiz": [
+        {
+          "id": "DICT-p1-q1",
+          "type": "predict",
+          "prompt": "What does this print?",
+          "code": "menu = {\"coffee\": 3, \"cake\": 4, \"tea\": 2}\nprint(menu[\"cake\"])",
+          "accept": [
+            "4"
+          ],
+          "explanation": "The key `\"cake\"` is joined to the value `4`, so that's what you get back."
+        },
+        {
+          "id": "DICT-p1-q2",
+          "type": "mcq",
+          "prompt": "In `{\"juice\": 5}`, which part is the key?",
+          "options": [
+            "`5`",
+            "`\"juice\"`",
+            "`{\"juice\": 5}`"
+          ],
+          "answer": 1,
+          "explanation": "The key comes before the colon. It's what you look up. `5` is the value, which is what you get back."
+        },
+        {
+          "id": "DICT-p1-q3",
+          "type": "mcq",
+          "prompt": "Which line reads the price of coffee?",
+          "options": [
+            "`menu(\"coffee\")`",
+            "`menu[coffee]`",
+            "`menu[\"coffee\"]`"
+          ],
+          "answer": 2,
+          "explanation": "Square brackets, with the key in quotes. Without quotes, Python looks for a variable called `coffee`. Round brackets would try to call `menu` like a function."
+        },
+        {
+          "id": "DICT-p1-q4",
+          "type": "mcq",
+          "prompt": "You want to find a phone number from a person's name. What fits best?",
+          "options": [
+            "A dictionary: the name is the key, the number is the value",
+            "A list of phone numbers",
+            "A dictionary: the number is the key, the name is the value"
+          ],
+          "answer": 0,
+          "explanation": "You start from the name, so the name is the key. With the pairs the other way round, you could only look up a name from a number."
+        }
+      ],
+      "challenges": [
+        {
+          "id": "DICT-p1-c1",
+          "title": "Your first dictionary",
+          "kind": "fill",
+          "prompt": "Make a dictionary called `ages` with two pairs: `\"Mia\"` is `30` and `\"Leo\"` is `25`. Then store Leo's age in `leo_age` by **looking it up** in `ages`.",
+          "template": "ages = {}\nleo_age = 0\n\nprint(leo_age)\n",
+          "solution": "ages = {\"Mia\": 30, \"Leo\": 25}\nleo_age = ages[\"Leo\"]\n\nprint(leo_age)\n",
+          "hints": [
+            "A pair looks like `\"Mia\": 30`. Put a comma between pairs.",
+            "To look up a value, write the name of the dictionary, then the key in square brackets."
+          ],
+          "tests": "assert ages == {'Mia': 30, 'Leo': 25}, f'ages should hold Mia: 30 and Leo: 25, but it is {ages}'\nassert leo_age == 25, f'leo_age should be 25, but it is {leo_age}'\nprint('TESTS PASSED')\n"
+        }
+      ]
+    },
+    {
+      "id": "DICT-p2",
+      "order": 2,
+      "title": "Changing the menu",
+      "subtitle": "Add a new pair, or update an old one",
+      "minutes": 6,
+      "concepts": [
+        "py.dicts"
+      ],
+      "passMark": 0.75,
+      "brief": "Juice arrives tomorrow, and coffee is going up to 4. Two different jobs: one adds something new, one changes something old.\n\nPython uses the same line for both. How does it know which one you mean?\n\n## Adding something new\n\n```\nmenu = {\"coffee\": 3, \"tea\": 2}\nmenu[\"juice\"] = 5\nprint(menu)\n```\n\nIt prints:\n\n```\n{'coffee': 3, 'tea': 2, 'juice': 5}\n```\n\nRead `menu[\"juice\"] = 5` as \"under the name juice, store 5\". There was no juice before, so Python made a new pair.\n\n## Changing something old\n\n```\nmenu[\"coffee\"] = 4\nprint(menu)\n```\n\nIt prints:\n\n```\n{'coffee': 4, 'tea': 2, 'juice': 5}\n```\n\nThis time `\"coffee\"` was already there. Python kept the key and replaced its value. The old price is gone.\n\n## Why there is never a second coffee\n\nThat answers the question. Python looks for the key first:\n\n1. If the key **isn't** there, it adds a new pair.\n2. If the key **is** there, it replaces the value.\n\nSo a key can appear only once. That's a good thing: if the menu had two coffees, which price would `menu[\"coffee\"]` give you?\n\nValues are different. Tea and water can both cost 2, because you never look things up by price.\n\n**Remember:** `menu[key] = value` means \"make this true\", whether the key is new or not.\n\n*Now a customer asks for a smoothie. You don't sell smoothies. What does Python do when you look up a key that isn't there?*",
+      "quiz": [
+        {
+          "id": "DICT-p2-q1",
+          "type": "predict",
+          "prompt": "What does this print?",
+          "code": "menu = {\"tea\": 2}\nmenu[\"tea\"] = 3\nprint(menu[\"tea\"])",
+          "accept": [
+            "3"
+          ],
+          "explanation": "`\"tea\"` was already a key, so its value was replaced. The old `2` is gone."
+        },
+        {
+          "id": "DICT-p2-q2",
+          "type": "predict",
+          "prompt": "What does this print?",
+          "code": "menu = {\"tea\": 2}\nmenu[\"tea\"] = 3\nmenu[\"cake\"] = 4\nprint(len(menu))",
+          "accept": [
+            "2"
+          ],
+          "explanation": "`len` counts the pairs. The first line after the menu only changed tea; the next one added cake. That makes 2 pairs."
+        },
+        {
+          "id": "DICT-p2-q3",
+          "type": "mcq",
+          "prompt": "Which line adds water, at a price of 1, to `menu`?",
+          "options": [
+            "`menu[\"water\"] = 1`",
+            "`menu.append(\"water\", 1)`",
+            "`menu[\"water\": 1]`"
+          ],
+          "answer": 0,
+          "explanation": "`append` belongs to lists, which add to the end. A dictionary stores a value under a key."
+        },
+        {
+          "id": "DICT-p2-q4",
+          "type": "mcq",
+          "prompt": "Which of these can a dictionary **not** have?",
+          "options": [
+            "Two keys with the same value",
+            "A value that changes later",
+            "The same key twice, with different values"
+          ],
+          "answer": 2,
+          "explanation": "Each key appears once, so a lookup always has one answer. Two keys may share a value: tea and water can both cost 2."
+        }
+      ],
+      "challenges": [
+        {
+          "id": "DICT-p2-c1",
+          "title": "Update the stock",
+          "kind": "write",
+          "prompt": "The café has 10 cups and 4 plates. Change `stock` with two lines of code: cups go **down to 7**, and there are now **12 spoons**, which weren't in the stock before.\n\nDon't edit the first line.",
+          "template": "stock = {\"cups\": 10, \"plates\": 4}\n# your two lines here\n\nprint(stock)\n",
+          "solution": "stock = {\"cups\": 10, \"plates\": 4}\nstock[\"cups\"] = 7\nstock[\"spoons\"] = 12\n\nprint(stock)\n",
+          "hints": [
+            "Both lines have the same shape: `stock[key] = value`.",
+            "The keys are text, so they need quotes."
+          ],
+          "tests": "assert stock.get('cups') == 7, f\"cups should be 7, but it is {stock.get('cups')}\"\nassert stock.get('spoons') == 12, f\"spoons should be 12, but it is {stock.get('spoons')}\"\nassert stock.get('plates') == 4, 'plates should still be 4'\nassert len(stock) == 3, f'stock should have exactly 3 pairs, but it is {stock}'\nprint('TESTS PASSED')\n"
+        }
+      ]
+    },
+    {
+      "id": "DICT-p3",
+      "order": 3,
+      "title": "When the key isn't there",
+      "subtitle": "Read a KeyError, and check before you look",
+      "minutes": 6,
+      "concepts": [
+        "py.dicts"
+      ],
+      "passMark": 0.75,
+      "brief": "A customer asks for a smoothie, so you look it up:\n\n```\nmenu = {\"coffee\": 4, \"tea\": 2}\nprint(menu[\"smoothie\"])\n```\n\nA person would say, \"Sorry, we don't have that.\" What does Python say?\n\n```\nKeyError: 'smoothie'\n```\n\nThe program stops right there. That looks harsh, but the message is useful once you can read it.\n\n## Reading the message\n\nIt has two pieces:\n\n- `KeyError` tells you **what kind** of problem it is: a key that doesn't exist.\n- `'smoothie'` tells you **which key** Python couldn't find.\n\nSo the next time you see a `KeyError`, look at the name after it. Often it's a small slip, such as `\"Tea\"` instead of `\"tea\"`. Python treats those as two different keys.\n\n## Ask first with `in`\n\nYou can avoid the crash by checking whether the key exists:\n\n```\nif \"smoothie\" in menu:\n    print(menu[\"smoothie\"])\nelse:\n    print(\"Sorry, we don't have that\")\n```\n\nIt prints:\n\n```\nSorry, we don't have that\n```\n\n`\"smoothie\" in menu` is a yes-or-no question. The answer is `True` or `False`, so it fits neatly into an `if`.\n\n## Watch out: `in` looks at keys only\n\n`\"tea\" in menu` is `True`. But `2 in menu` is `False`, even though tea costs 2. The `2` is a value, and `in` doesn't look at values.\n\n**Remember:** when you *read* with square brackets, the key must exist. `in` asks politely first.\n\n*Checking takes four lines, though. If all you want is \"the price, or 0 if we don't sell it\", is there a shorter way?*",
+      "quiz": [
+        {
+          "id": "DICT-p3-q1",
+          "type": "mcq",
+          "prompt": "What happens when this runs?",
+          "options": [
+            "It prints `0`",
+            "It stops with a `KeyError`",
+            "It prints `None`"
+          ],
+          "answer": 1,
+          "explanation": "When you read with square brackets, the key must exist. Python doesn't make up a value for a missing one.",
+          "code": "menu = {\"tea\": 2}\nprint(menu[\"cake\"])"
+        },
+        {
+          "id": "DICT-p3-q2",
+          "type": "predict",
+          "prompt": "What does this print?",
+          "code": "menu = {\"coffee\": 4, \"tea\": 2}\nprint(\"tea\" in menu)",
+          "accept": [
+            "True"
+          ],
+          "explanation": "`\"tea\"` is one of the keys, so the answer is `True`."
+        },
+        {
+          "id": "DICT-p3-q3",
+          "type": "predict",
+          "prompt": "What does this print?",
+          "code": "menu = {\"coffee\": 4, \"tea\": 2}\nprint(4 in menu)",
+          "accept": [
+            "False"
+          ],
+          "explanation": "`4` is a value, not a key. `in` only checks keys."
+        },
+        {
+          "id": "DICT-p3-q4",
+          "type": "mcq",
+          "prompt": "Your menu has `\"tea\"`, but you get `KeyError: 'Tea'`. What went wrong?",
+          "options": [
+            "The menu is empty",
+            "Tea has no price",
+            "The code looked up `\"Tea\"` with a capital T, which is a different key"
+          ],
+          "answer": 2,
+          "explanation": "The name after `KeyError` is exactly what the code asked for. `\"Tea\"` and `\"tea\"` are different text, so they are different keys."
+        }
+      ],
+      "challenges": [
+        {
+          "id": "DICT-p3-c1",
+          "title": "No more crash",
+          "kind": "fix",
+          "prompt": "This code crashes, because pizza isn't on the menu. Use `in` with an `if` and `else`, so that `answer` becomes the price when the item is on the menu, and the text `\"not on the menu\"` when it isn't.\n\nIt should also work if `item` is changed to `\"tea\"`.",
+          "template": "menu = {\"coffee\": 4, \"tea\": 2}\nitem = \"pizza\"\n\nanswer = menu[item]\n\nprint(answer)\n",
+          "solution": "menu = {\"coffee\": 4, \"tea\": 2}\nitem = \"pizza\"\n\nif item in menu:\n    answer = menu[item]\nelse:\n    answer = \"not on the menu\"\n\nprint(answer)\n",
+          "hints": [
+            "Start with `if item in menu:`. What should happen on the next line?",
+            "Set `answer` in both branches: once in the `if`, once in the `else`."
+          ],
+          "tests": "assert answer == 'not on the menu', f'For pizza, answer should be \"not on the menu\", but it is {answer!r}. (If you changed item, set it back to pizza.)'\n_src = open(__file__).read().split('assert answer ==')[0]\nimport re as _re\n_src = _re.sub(r'(?m)^item\\s*=.*$', 'item = \"tea\"', _src)\n_ns = {}\nexec(_src, _ns)\nassert _ns['answer'] == 2, f\"With item set to tea, answer should be 2, but it is {_ns['answer']!r}\"\nprint('TESTS PASSED')\n"
+        }
+      ]
+    },
+    {
+      "id": "DICT-p4",
+      "order": 4,
+      "title": "Asking with a backup answer",
+      "subtitle": "Use get when a missing key is normal",
+      "minutes": 5,
+      "concepts": [
+        "py.dicts"
+      ],
+      "passMark": 0.75,
+      "brief": "You want one number: the price if you sell it, or 0 if you don't. With `in`, that takes four lines:\n\n```\nif \"smoothie\" in menu:\n    price = menu[\"smoothie\"]\nelse:\n    price = 0\n```\n\nThat's a lot of typing for such a small question. Can one line do it?\n\n## One line instead of four\n\n```\nmenu = {\"coffee\": 4, \"tea\": 2}\nprint(menu.get(\"tea\", 0))\nprint(menu.get(\"smoothie\", 0))\n```\n\nIt prints:\n\n```\n2\n0\n```\n\nRead `menu.get(\"smoothie\", 0)` as \"get the smoothie price, or 0 if there isn't one\". The second value is your **backup answer**. Python uses it only when the key is missing. Tea is on the menu, so its backup was ignored.\n\n## What if you give no backup?\n\n```\nprint(menu.get(\"smoothie\"))\n```\n\nIt prints:\n\n```\nNone\n```\n\n`None` is Python's way of saying \"nothing here\". There is no crash.\n\n## So why not always use `get`?\n\nBecause sometimes a missing key is a mistake that you want to hear about. Say you type `\"cofee\"` by accident:\n\n- `menu[\"cofee\"]` stops and shows you the typo.\n- `menu.get(\"cofee\", 0)` quietly gives you 0, and you sell free coffee all day.\n\n## Which one should you use?\n\n- The key **should** be there: use square brackets.\n- The key **might not** be there, and that's fine: use `get`.\n\n`get` only reads. It never adds the missing key to the dictionary.\n\n*You can now find any one item. But how do you print the whole menu when you don't know what's in it?*",
+      "quiz": [
+        {
+          "id": "DICT-p4-q1",
+          "type": "predict",
+          "prompt": "What does this print?",
+          "code": "stock = {\"cups\": 7}\nprint(stock.get(\"forks\", 0))",
+          "accept": [
+            "0"
+          ],
+          "explanation": "`\"forks\"` is missing, so you get the backup answer, `0`."
+        },
+        {
+          "id": "DICT-p4-q2",
+          "type": "predict",
+          "prompt": "What does this print?",
+          "code": "stock = {\"cups\": 7}\nprint(stock.get(\"cups\", 0))",
+          "accept": [
+            "7"
+          ],
+          "explanation": "The key exists, so you get its real value. The backup is ignored."
+        },
+        {
+          "id": "DICT-p4-q3",
+          "type": "mcq",
+          "prompt": "After this runs, what is in `stock`?",
+          "options": [
+            "`{\"cups\": 7, \"forks\": 0}`",
+            "`{\"cups\": 7}`",
+            "`{\"forks\": 0}`"
+          ],
+          "answer": 1,
+          "explanation": "`get` only reads. To add a key you still need `stock[\"forks\"] = 0`.",
+          "code": "stock = {\"cups\": 7}\nn = stock.get(\"forks\", 0)"
+        },
+        {
+          "id": "DICT-p4-q4",
+          "type": "mcq",
+          "prompt": "Every order must have a `\"table\"`. If one doesn't, something is broken and you want to know. How do you read it?",
+          "options": [
+            "`order.get(\"table\", 0)`",
+            "`order.get(\"table\")`",
+            "`order[\"table\"]`"
+          ],
+          "answer": 2,
+          "explanation": "Square brackets stop with a `KeyError`, so you find the problem straight away. `get` would hide it."
+        }
+      ],
+      "challenges": [
+        {
+          "id": "DICT-p4-c1",
+          "title": "Loyalty points",
+          "kind": "write",
+          "prompt": "Some customers have loyalty points and some don't have any yet. Set `sam_points` and `zoe_points` by looking each name up in `points`, with `0` for anyone who isn't there.\n\nUse one line for each, and don't change `points`.",
+          "template": "points = {\"Sam\": 12, \"Ida\": 5}\n\nsam_points = None\nzoe_points = None\n\nprint(sam_points, zoe_points)\n",
+          "solution": "points = {\"Sam\": 12, \"Ida\": 5}\n\nsam_points = points.get(\"Sam\", 0)\nzoe_points = points.get(\"Zoe\", 0)\n\nprint(sam_points, zoe_points)\n",
+          "hints": [
+            "Which way of reading lets you give a backup answer?",
+            "The backup goes second, after a comma."
+          ],
+          "tests": "assert sam_points == 12, f'Sam has 12 points, but sam_points is {sam_points}'\nassert zoe_points == 0, f'Zoe is not in points yet, so zoe_points should be 0, but it is {zoe_points}'\nassert points == {'Sam': 12, 'Ida': 5}, 'points should stay as it was'\nprint('TESTS PASSED')\n"
+        }
+      ]
+    },
+    {
+      "id": "DICT-p5",
+      "order": 5,
+      "title": "Printing the whole menu",
+      "subtitle": "Go through every pair with a loop",
+      "minutes": 6,
+      "concepts": [
+        "py.dicts"
+      ],
+      "passMark": 0.75,
+      "brief": "It's time to print the menu for the wall. You could write one `print` for each item, but then you'd have to edit your code every time the menu changes.\n\nYou already know how to go through a list with `for`. What happens if you try it on a dictionary?\n\n## A plain loop gives you the keys\n\n```\nmenu = {\"coffee\": 4, \"tea\": 2}\nfor item in menu:\n    print(item)\n```\n\nIt prints:\n\n```\ncoffee\ntea\n```\n\nYou get the names, but no prices. That's half of what you need.\n\n## `items()` gives you both halves\n\n```\nfor item, price in menu.items():\n    print(f\"{item} costs {price}\")\n```\n\nIt prints:\n\n```\ncoffee costs 4\ntea costs 2\n```\n\nThere are two names after `for` because each turn of the loop hands you two things: a key and its value.\n\n- On the first turn, `item` is `\"coffee\"` and `price` is `4`.\n- On the second turn, `item` is `\"tea\"` and `price` is `2`.\n\nYou can choose any names you like. The first one always gets the key, and the second one gets the value.\n\n## In what order?\n\nPairs come out in the order you added them. Add juice today, and it shows up last.\n\n## Watch out for one letter\n\n`item` is a name we picked for one key. `.items()`, with an *s* and round brackets, is the part that belongs to Python.\n\n**Remember:** `for key in d` gives you keys. `for key, value in d.items()` gives you both.\n\n*So far you have typed every value yourself. What if a dictionary could fill itself in, by counting things for you?*",
+      "quiz": [
+        {
+          "id": "DICT-p5-q1",
+          "type": "predict",
+          "prompt": "What does this print? Write the words on one line, separated by spaces.",
+          "code": "stock = {\"cups\": 7, \"forks\": 3}\nfor thing in stock:\n    print(thing)",
+          "accept": [
+            "cups forks",
+            "cups, forks",
+            "cups,forks"
+          ],
+          "explanation": "A plain loop goes over the keys only, in the order they were added."
+        },
+        {
+          "id": "DICT-p5-q2",
+          "type": "mcq",
+          "prompt": "In this loop, what is `b` on the first turn?",
+          "options": [
+            "`\"cups\"`",
+            "`7`",
+            "`(\"cups\", 7)`"
+          ],
+          "answer": 1,
+          "explanation": "The first name gets the key and the second name gets the value. The names themselves don't matter.",
+          "code": "stock = {\"cups\": 7, \"forks\": 3}\nfor a, b in stock.items():\n    print(b)"
+        },
+        {
+          "id": "DICT-p5-q3",
+          "type": "predict",
+          "prompt": "What does this print?",
+          "code": "stock = {\"cups\": 7, \"forks\": 3}\ntotal = 0\nfor name, count in stock.items():\n    total = total + count\nprint(total)",
+          "accept": [
+            "10"
+          ],
+          "explanation": "Each turn adds one value to `total`: first 7, then 3."
+        },
+        {
+          "id": "DICT-p5-q4",
+          "type": "mcq",
+          "prompt": "Which line lets you use both the name and the price inside the loop?",
+          "options": [
+            "`for name, price in menu.items():`",
+            "`for name in menu:`",
+            "`for name, price in menu:`"
+          ],
+          "answer": 0,
+          "explanation": "`.items()` hands over pairs. Without it you only get keys, so there is no price to put in the second name."
+        }
+      ],
+      "challenges": [
+        {
+          "id": "DICT-p5-c1",
+          "title": "Signs for the wall",
+          "kind": "write",
+          "prompt": "Build a list called `signs` with one line of text for each item on the menu, in order. For this menu it should be:\n\n`[\"coffee: 4\", \"tea: 2\", \"cake: 5\"]`\n\nUse a loop, so it would still work if the menu changed.",
+          "template": "menu = {\"coffee\": 4, \"tea\": 2, \"cake\": 5}\nsigns = []\n# your loop here\n\nprint(signs)\n",
+          "solution": "menu = {\"coffee\": 4, \"tea\": 2, \"cake\": 5}\nsigns = []\nfor item, price in menu.items():\n    signs.append(f\"{item}: {price}\")\n\nprint(signs)\n",
+          "hints": [
+            "Which loop gives you the key and the value together?",
+            "Inside the loop, make the text with an f-string and add it with `signs.append(...)`."
+          ],
+          "tests": "assert signs == ['coffee: 4', 'tea: 2', 'cake: 5'], f'signs should be [\"coffee: 4\", \"tea: 2\", \"cake: 5\"], but it is {signs}'\nprint('TESTS PASSED')\n"
+        }
+      ]
+    },
+    {
+      "id": "DICT-p6",
+      "order": 6,
+      "title": "Counting things",
+      "subtitle": "Let the dictionary fill itself in",
+      "minutes": 7,
+      "concepts": [
+        "py.dicts"
+      ],
+      "passMark": 0.75,
+      "brief": "Here are this morning's orders:\n\n```\norders = [\"tea\", \"coffee\", \"tea\", \"cake\", \"tea\"]\n```\n\nWhat sold best? With five orders you can just look. With five thousand you need a tally.\n\n## How you'd do it on paper\n\nYou'd go down the list. For a drink you haven't seen yet, you'd write its name with a 1. For one you have seen, you'd add 1 to its number.\n\nA dictionary is that piece of paper: the drink is the key, and the number so far is the value.\n\n## The problem on the first tea\n\nYour first idea might be this line, inside a loop:\n\n```\ncounts[drink] = counts[drink] + 1\n```\n\nIt fails on the very first drink with `KeyError: 'tea'`. To add 1, Python must first read the old number, and there isn't one yet.\n\nYou already have the tool for \"read it, or use 0 if it's missing\".\n\n## The counting pattern\n\n```\ncounts = {}\nfor drink in orders:\n    counts[drink] = counts.get(drink, 0) + 1\nprint(counts)\n```\n\nIt prints:\n\n```\n{'tea': 3, 'coffee': 1, 'cake': 1}\n```\n\n`counts = {}` is an empty dictionary: a blank piece of paper.\n\n## Follow it one step at a time\n\nRead the right side first: get the old number (or 0), then add 1. Then store the result.\n\n1. `\"tea\"`: nothing yet, so 0 + 1. Now tea is 1.\n2. `\"coffee\"`: nothing yet, so 0 + 1. Now coffee is 1.\n3. `\"tea\"`: the old number is 1, so 1 + 1. Now tea is 2.\n\nThe same line handles the first time and every time after.\n\n**Remember:** *new count = old count, or 0, plus 1.*\n\n*Now you know that three teas were sold. But who ordered them? One number can't tell you that.*",
+      "quiz": [
+        {
+          "id": "DICT-p6-q1",
+          "type": "predict",
+          "prompt": "What does this print?",
+          "code": "counts = {}\nfor x in [\"a\", \"b\", \"a\"]:\n    counts[x] = counts.get(x, 0) + 1\nprint(counts[\"a\"])",
+          "accept": [
+            "2"
+          ],
+          "explanation": "`\"a\"` goes from 0 to 1 the first time, and from 1 to 2 the second time."
+        },
+        {
+          "id": "DICT-p6-q2",
+          "type": "mcq",
+          "prompt": "In `counts.get(drink, 0) + 1`, what is the `0` for?",
+          "options": [
+            "It resets the count each time",
+            "It's the position of the first drink",
+            "It's the old count when the drink hasn't been seen yet"
+          ],
+          "answer": 2,
+          "explanation": "It's the backup answer. Once the drink has a count, that real number is used and the `0` is ignored."
+        },
+        {
+          "id": "DICT-p6-q3",
+          "type": "mcq",
+          "prompt": "Why does this crash?",
+          "options": [
+            "On the first turn there is no old value of `counts[\"tea\"]` to read",
+            "You can't add 1 inside a dictionary",
+            "`counts` has to start as a list"
+          ],
+          "answer": 0,
+          "explanation": "The right side runs first, and it reads a key that doesn't exist yet. `counts.get(drink, 0)` fixes it.",
+          "code": "counts = {}\nfor drink in [\"tea\", \"tea\"]:\n    counts[drink] = counts[drink] + 1"
+        },
+        {
+          "id": "DICT-p6-q4",
+          "type": "predict",
+          "prompt": "What does this print?",
+          "code": "counts = {}\nfor x in [\"red\", \"blue\", \"red\", \"red\"]:\n    counts[x] = counts.get(x, 0) + 1\nprint(len(counts))",
+          "accept": [
+            "2"
+          ],
+          "explanation": "There are four words but only two different ones. Each different word gets one key."
+        }
+      ],
+      "challenges": [
+        {
+          "id": "DICT-p6-c1",
+          "title": "Count the stars",
+          "kind": "write",
+          "prompt": "Customers left star ratings from 1 to 5. Build a dictionary called `tally` that says how many times each rating was given.\n\nFor these ratings it should be `{5: 3, 4: 1, 1: 1}`. The keys here are numbers, which works just like text.",
+          "template": "ratings = [5, 4, 5, 1, 5]\ntally = {}\n# your loop here\n\nprint(tally)\n",
+          "solution": "ratings = [5, 4, 5, 1, 5]\ntally = {}\nfor stars in ratings:\n    tally[stars] = tally.get(stars, 0) + 1\n\nprint(tally)\n",
+          "hints": [
+            "Go through `ratings` with a `for` loop. Each rating is a key.",
+            "New count = old count, or 0, plus 1."
+          ],
+          "tests": "assert tally == {5: 3, 4: 1, 1: 1}, f'tally should be {{5: 3, 4: 1, 1: 1}}, but it is {tally}'\nprint('TESTS PASSED')\n"
+        }
+      ]
+    },
+    {
+      "id": "DICT-p7",
+      "order": 7,
+      "title": "One name, many things",
+      "subtitle": "Store a list as the value",
+      "minutes": 7,
+      "concepts": [
+        "py.dicts"
+      ],
+      "passMark": 0.75,
+      "brief": "You know that three teas were ordered. Now they're ready, and you need to call out names. A count of 3 doesn't help. You need Mia, Leo and Ana.\n\nSo can one key hold more than one thing?\n\n## The value can be a list\n\n```\nwaiting = {\"tea\": [\"Mia\", \"Leo\"], \"cake\": [\"Sam\"]}\nprint(waiting[\"tea\"])\n```\n\nIt prints:\n\n```\n['Mia', 'Leo']\n```\n\nThere is still one key and one value. The value just happens to be a list, and that list can be as long as you like.\n\n## Adding a name\n\n`waiting[\"tea\"]` gives you the list, so you can do anything with it that you do with a list:\n\n```\nwaiting[\"tea\"].append(\"Ana\")\nprint(waiting[\"tea\"])\n```\n\nIt prints:\n\n```\n['Mia', 'Leo', 'Ana']\n```\n\nRead it from left to right: find the tea list, then add Ana to it.\n\n## The first person in line\n\nNow Bo orders a juice. Nobody has ordered juice yet, so there is no list to append to, and `waiting[\"juice\"].append(\"Bo\")` gives a `KeyError`.\n\nIt's the same problem you had with counting. The fix has the same idea: make sure there's something to start from.\n\n```\nif \"juice\" not in waiting:\n    waiting[\"juice\"] = []\nwaiting[\"juice\"].append(\"Bo\")\nprint(waiting[\"juice\"])\n```\n\nIt prints:\n\n```\n['Bo']\n```\n\n`not in` asks the opposite of `in`: is this key missing?\n\nWhen counting, you start from `0`. When collecting, you start from an empty list, `[]`.\n\n**Remember:** if there's no list yet, make an empty one. Then append.\n\n*Your dictionary now knows who wants what. But one order has more to it: a name, a drink, a size. Where does all of that go?*",
+      "quiz": [
+        {
+          "id": "DICT-p7-q1",
+          "type": "predict",
+          "prompt": "What does this print?",
+          "code": "waiting = {\"tea\": [\"Mia\", \"Leo\"]}\nprint(len(waiting[\"tea\"]))",
+          "accept": [
+            "2"
+          ],
+          "explanation": "`waiting[\"tea\"]` is the list `[\"Mia\", \"Leo\"]`, which has 2 names in it."
+        },
+        {
+          "id": "DICT-p7-q2",
+          "type": "predict",
+          "prompt": "What does this print?",
+          "code": "waiting = {\"tea\": [\"Mia\"]}\nwaiting[\"tea\"].append(\"Leo\")\nprint(waiting[\"tea\"][1])",
+          "accept": [
+            "Leo",
+            "'Leo'"
+          ],
+          "explanation": "After the append, the list is `[\"Mia\", \"Leo\"]`. List positions start at 0, so `[1]` is Leo."
+        },
+        {
+          "id": "DICT-p7-q3",
+          "type": "mcq",
+          "prompt": "`waiting` has no `\"soup\"` key yet. What must happen before you can append a name to it?",
+          "options": [
+            "Nothing: `append` makes the list for you",
+            "`waiting[\"soup\"] = []`",
+            "`waiting[\"soup\"] = 0`"
+          ],
+          "answer": 1,
+          "explanation": "There has to be a list to append to. `0` is the right start for counting, but a number has no `append`."
+        },
+        {
+          "id": "DICT-p7-q4",
+          "type": "mcq",
+          "prompt": "What is wrong with this way of adding Leo?",
+          "options": [
+            "It replaces Mia: the value is now just the text `\"Leo\"`",
+            "Nothing: tea now has both names",
+            "It gives a `KeyError`"
+          ],
+          "answer": 0,
+          "explanation": "`=` stores a new value under the key, so the old list is lost. To keep Mia, use `waiting[\"tea\"].append(\"Leo\")`.",
+          "code": "waiting = {\"tea\": [\"Mia\"]}\nwaiting[\"tea\"] = \"Leo\""
+        }
+      ],
+      "challenges": [
+        {
+          "id": "DICT-p7-c1",
+          "title": "Seat the guests",
+          "kind": "write",
+          "prompt": "Two guests arrive. Add `\"Ana\"` to the list for `\"window\"`, and add `\"Bo\"` to `\"garden\"`, where nobody is sitting yet.\n\nAt the end, `tables` should be `{\"window\": [\"Mia\", \"Ana\"], \"garden\": [\"Bo\"]}`. Don't edit the first line.",
+          "template": "tables = {\"window\": [\"Mia\"]}\n# your code here\n\nprint(tables)\n",
+          "solution": "tables = {\"window\": [\"Mia\"]}\ntables[\"window\"].append(\"Ana\")\ntables[\"garden\"] = []\ntables[\"garden\"].append(\"Bo\")\n\nprint(tables)\n",
+          "hints": [
+            "The window table already has a list, so you can append to it straight away.",
+            "The garden table has no list yet. What do you start from when collecting?"
+          ],
+          "tests": "assert tables.get('window') == ['Mia', 'Ana'], f\"window should be ['Mia', 'Ana'], but it is {tables.get('window')}\"\nassert tables.get('garden') == ['Bo'], f\"garden should be a list with Bo in it: ['Bo'], but it is {tables.get('garden')!r}\"\nassert len(tables) == 2, f'There should be two tables, but tables is {tables}'\nprint('TESTS PASSED')\n"
+        }
+      ]
+    },
+    {
+      "id": "DICT-p8",
+      "order": 8,
+      "title": "One order, all its details",
+      "subtitle": "A dictionary can describe a single thing",
+      "minutes": 6,
+      "concepts": [
+        "py.dicts"
+      ],
+      "passMark": 0.75,
+      "brief": "Mia orders a large tea. You could keep that in a list:\n\n```\norder = [\"Mia\", \"tea\", \"large\"]\n```\n\nIt works today. Next month you'll read `order[2]` and wonder what number 2 was.\n\nYou've solved this problem before. What did you do when positions told you nothing?\n\n## Give each detail a name\n\n```\norder = {\"name\": \"Mia\", \"drink\": \"tea\", \"size\": \"large\"}\nprint(order[\"size\"])\n```\n\nIt prints:\n\n```\nlarge\n```\n\nNotice what changed. The menu had many items of the same kind, each with a price. This dictionary describes **one** thing, and each key is one detail about it. People often call this a **record**.\n\n## Many orders: a list of dictionaries\n\nA café has more than one order, so put the records in a list:\n\n```\norders = [\n    {\"name\": \"Mia\", \"drink\": \"tea\"},\n    {\"name\": \"Leo\", \"drink\": \"cake\"},\n]\nprint(orders[0][\"drink\"])\n```\n\nIt prints:\n\n```\ntea\n```\n\nTake it one bracket at a time:\n\n1. `orders[0]` is the first order: `{\"name\": \"Mia\", \"drink\": \"tea\"}`.\n2. `[\"drink\"]` then reads that order's drink.\n\n## Going through all of them\n\n```\nfor order in orders:\n    print(order[\"name\"], \"wants\", order[\"drink\"])\n```\n\nIt prints:\n\n```\nMia wants tea\nLeo wants cake\n```\n\nOn each turn, `order` is one whole dictionary.\n\n## Why this shape matters\n\nYou'll see it everywhere. When an app loads your messages or a shop's products, the data usually arrives looking like this: a list of dictionaries.\n\n**Remember:** a list for \"many of them\", a dictionary for \"the details of one\".\n\n*That's every piece you need. Next, you'll put them together: can you work out a customer's whole bill?*",
+      "quiz": [
+        {
+          "id": "DICT-p8-q1",
+          "type": "predict",
+          "prompt": "What does this print?",
+          "code": "pet = {\"name\": \"Rex\", \"kind\": \"dog\", \"age\": 4}\nprint(pet[\"kind\"])",
+          "accept": [
+            "dog",
+            "'dog'"
+          ],
+          "explanation": "Each key is one detail about the pet. `\"kind\"` is joined to `\"dog\"`."
+        },
+        {
+          "id": "DICT-p8-q2",
+          "type": "predict",
+          "prompt": "What does this print?",
+          "code": "pets = [{\"name\": \"Rex\", \"age\": 4}, {\"name\": \"Tom\", \"age\": 9}]\nprint(pets[1][\"name\"])",
+          "accept": [
+            "Tom",
+            "'Tom'"
+          ],
+          "explanation": "`pets[1]` is the second dictionary, because positions start at 0. Then `[\"name\"]` reads its name."
+        },
+        {
+          "id": "DICT-p8-q3",
+          "type": "mcq",
+          "prompt": "In this loop, what is `pet` on the first turn?",
+          "options": [
+            "`\"name\"`",
+            "`\"Rex\"`",
+            "`{\"name\": \"Rex\", \"age\": 4}`"
+          ],
+          "answer": 2,
+          "explanation": "You are looping over a **list**, so each turn gives you one thing from the list. Here that's a whole dictionary.",
+          "code": "pets = [{\"name\": \"Rex\", \"age\": 4}, {\"name\": \"Tom\", \"age\": 9}]\nfor pet in pets:\n    print(pet[\"name\"])"
+        },
+        {
+          "id": "DICT-p8-q4",
+          "type": "mcq",
+          "prompt": "You need to store 50 books, each with a title and an author. Which shape fits?",
+          "options": [
+            "One list with 100 pieces of text",
+            "A list of 50 dictionaries, each with a `\"title\"` and an `\"author\"`",
+            "One dictionary with the keys `\"title\"` and `\"author\"`"
+          ],
+          "answer": 1,
+          "explanation": "Many books means a list, and the details of one book means a dictionary. A single dictionary has each key only once, so it can describe only one book."
+        }
+      ],
+      "challenges": [
+        {
+          "id": "DICT-p8-c1",
+          "title": "Names on the cups",
+          "kind": "write",
+          "prompt": "Go through `orders` and collect just the names, in order, in a list called `names`. For these orders it should be `[\"Mia\", \"Leo\", \"Sam\"]`.",
+          "template": "orders = [\n    {\"name\": \"Mia\", \"drink\": \"tea\"},\n    {\"name\": \"Leo\", \"drink\": \"cake\"},\n    {\"name\": \"Sam\", \"drink\": \"tea\"},\n]\nnames = []\n# your loop here\n\nprint(names)\n",
+          "solution": "orders = [\n    {\"name\": \"Mia\", \"drink\": \"tea\"},\n    {\"name\": \"Leo\", \"drink\": \"cake\"},\n    {\"name\": \"Sam\", \"drink\": \"tea\"},\n]\nnames = []\nfor order in orders:\n    names.append(order[\"name\"])\n\nprint(names)\n",
+          "hints": [
+            "On each turn of the loop you have one whole dictionary. Which key do you need from it?"
+          ],
+          "tests": "assert names == ['Mia', 'Leo', 'Sam'], f'names should be [\"Mia\", \"Leo\", \"Sam\"], but it is {names}'\nprint('TESTS PASSED')\n"
+        }
+      ]
+    },
+    {
+      "id": "DICT-p9",
+      "order": 9,
+      "title": "Mix it: the bill",
+      "subtitle": "Look up, loop and handle what's missing, all at once",
+      "minutes": 8,
+      "concepts": [
+        "py.dicts"
+      ],
+      "passMark": 0.75,
+      "brief": "Leo's order arrives as a dictionary: two teas, one cake and a smoothie.\n\n```\nmenu = {\"coffee\": 4, \"tea\": 2, \"cake\": 5}\norder = {\"tea\": 2, \"cake\": 1, \"smoothie\": 1}\n```\n\nWhat does he owe? There is nothing new to learn in this part. You already have each piece, and the skill now is choosing which one to use when.\n\n## Say it in plain words first\n\nBefore writing any code, say how you'd do it by hand:\n\n1. Start the total at 0.\n2. Go through the order, one item at a time.\n3. Find the item's price on the menu.\n4. Multiply the price by how many he wants, and add that to the total.\n\n## Match each step to a tool\n\n- \"Go through the order\" needs the item **and** how many. That's a loop with `.items()`, from Part 5.\n- \"Find the price\" is a lookup, from Part 1.\n- But the smoothie isn't on the menu. We'll charge 0 for it, so that lookup needs a backup: `get`, from Part 4.\n\n## Now the code almost writes itself\n\n```\ntotal = 0\nfor item, quantity in order.items():\n    price = menu.get(item, 0)\n    total = total + price * quantity\nprint(total)\n```\n\nIt prints:\n\n```\n9\n```\n\nCheck it by hand: 2 teas make 4, one cake makes 5, and the smoothie adds 0. That's 9.\n\n## Two dictionaries, one key\n\nLook at what `item` is doing. It comes **out of** `order` as a key, and goes **into** `menu` as a key. The same name connects the two dictionaries. You'll use that move again and again.\n\n**Remember:** plain words first, then a tool for each step, then code.\n\n*One order is done. What if you have a whole day of them, and you want them sorted by table?*",
+      "quiz": [
+        {
+          "id": "DICT-p9-q1",
+          "type": "predict",
+          "prompt": "What does this print?",
+          "code": "prices = {\"pen\": 3, \"book\": 10}\ncart = {\"pen\": 2, \"book\": 1}\ntotal = 0\nfor item, quantity in cart.items():\n    total = total + prices[item] * quantity\nprint(total)",
+          "accept": [
+            "16"
+          ],
+          "explanation": "Two pens make 6 and one book makes 10, so the total is 16."
+        },
+        {
+          "id": "DICT-p9-q2",
+          "type": "mcq",
+          "prompt": "Look at the café code again. What would change with `menu[item]` instead of `menu.get(item, 0)`?",
+          "options": [
+            "The smoothie would cost 1",
+            "Nothing would change",
+            "It would stop with a `KeyError` at the smoothie"
+          ],
+          "answer": 2,
+          "explanation": "Square brackets insist that the key exists, and the smoothie isn't on the menu."
+        },
+        {
+          "id": "DICT-p9-q3",
+          "type": "mcq",
+          "prompt": "You want to know how many things Leo ordered altogether, whatever they are. What do you need?",
+          "options": [
+            "Only `order`: add up its values",
+            "Only `menu`: count its keys",
+            "Both dictionaries"
+          ],
+          "answer": 0,
+          "explanation": "The quantities are the values in `order`. Prices don't matter for this question, so `menu` isn't needed."
+        },
+        {
+          "id": "DICT-p9-q4",
+          "type": "mcq",
+          "prompt": "In `for item, quantity in order.items():`, why can `item` be used to look things up in `menu`?",
+          "options": [
+            "`menu` and `order` have the same length",
+            "Both dictionaries use the item's name as the key",
+            "A loop variable works in any dictionary"
+          ],
+          "answer": 1,
+          "explanation": "The shared key connects them. If `menu` used numbers as keys, `\"tea\"` wouldn't find anything. The lengths don't matter."
+        }
+      ],
+      "challenges": [
+        {
+          "id": "DICT-p9-c1",
+          "title": "What are we short of?",
+          "kind": "write",
+          "prompt": "Before cooking, the kitchen checks what it has. Write a function `shortages(stock, order)`. **Return** a dictionary of the items there aren't enough of, and **how many more** are needed. An item that isn't in stock counts as 0.\n\nExample:\n\n```\nstock = {\"tea\": 5, \"cake\": 1}\norder = {\"tea\": 2, \"cake\": 3, \"pie\": 1}\nshortages(stock, order)\n```\n\nreturns `{\"cake\": 2, \"pie\": 1}`. There is enough tea, so tea isn't in the answer.\n\nSay the steps in plain words first.",
+          "template": "def shortages(stock, order):\n    # write your steps here in plain words, then the code\n    pass\n\n\nstock = {\"tea\": 5, \"cake\": 1}\norder = {\"tea\": 2, \"cake\": 3, \"pie\": 1}\nprint(shortages(stock, order))\n",
+          "solution": "def shortages(stock, order):\n    short = {}\n    for item, quantity in order.items():\n        have = stock.get(item, 0)\n        if have < quantity:\n            short[item] = quantity - have\n    return short\n\n\nstock = {\"tea\": 5, \"cake\": 1}\norder = {\"tea\": 2, \"cake\": 3, \"pie\": 1}\nprint(shortages(stock, order))\n",
+          "hints": [
+            "Start with an empty dictionary for the answer, then go through the order.",
+            "How many do you have? The item may be missing, so which way of reading has a backup answer?",
+            "If you have fewer than they want, store the difference under that item. Return the dictionary after the loop."
+          ],
+          "tests": "_r = shortages({'tea': 5, 'cake': 1}, {'tea': 2, 'cake': 3, 'pie': 1})\nassert _r is not None, 'The function gave back None. Did you return the dictionary?'\nassert _r == {'cake': 2, 'pie': 1}, f'Expected 2 more cakes and 1 more pie, but got {_r}'\n_r = shortages({'tea': 2}, {'tea': 2})\nassert _r == {}, f'Having exactly enough is not a shortage, so expected an empty dictionary, but got {_r}'\n_r = shortages({}, {'soup': 4})\nassert _r == {'soup': 4}, f'With nothing in stock, all 4 soups are missing, but got {_r}'\nprint('TESTS PASSED')\n"
+        }
+      ],
+      "connects": [
+        "Part 1: looking up",
+        "Part 4: get with a backup",
+        "Part 5: items()"
+      ]
+    },
+    {
+      "id": "DICT-p10",
+      "order": 10,
+      "title": "Mix it: sorting orders by table",
+      "subtitle": "Turn a list of records into groups",
+      "minutes": 8,
+      "concepts": [
+        "py.dicts"
+      ],
+      "passMark": 0.75,
+      "brief": "The kitchen has a pile of orders in the sequence they came in:\n\n```\norders = [\n    {\"table\": 1, \"drink\": \"tea\"},\n    {\"table\": 2, \"drink\": \"cake\"},\n    {\"table\": 1, \"drink\": \"coffee\"},\n]\n```\n\nThe waiter carries one tray to each table. So the waiter wants this instead:\n\n```\n{1: ['tea', 'coffee'], 2: ['cake']}\n```\n\nHow do you get from the first shape to the second?\n\n## Look at the shape you want\n\nWork backwards from the answer. Its keys are table numbers. Its values are lists of drinks. A list as a value: that's Part 7.\n\n## Plain words first\n\n1. Start with an empty dictionary.\n2. Go through the orders, one at a time.\n3. If this table has no list yet, give it an empty one.\n4. Add the drink to that table's list.\n\n## The code\n\n```\ntrays = {}\nfor order in orders:\n    table = order[\"table\"]\n    if table not in trays:\n        trays[table] = []\n    trays[table].append(order[\"drink\"])\nprint(trays)\n```\n\nIt prints:\n\n```\n{1: ['tea', 'coffee'], 2: ['cake']}\n```\n\n## Follow the third order\n\nIt's table 1 again. Table 1 already has a list with tea in it, so step 3 is skipped and coffee goes in next to the tea. That's why both drinks end up together.\n\n## You've seen this pattern before\n\nCounting and grouping are the same idea with a different start:\n\n- **Counting** starts from `0` and adds 1.\n- **Grouping** starts from `[]` and appends.\n\nWhen you need to sort things into piles, ask two questions. What names the pile? That's the key. What goes in the pile? That's what you append.\n\n*You have all the tools now. Last step: a new place, new data, and nobody telling you which tool to pick.*",
+      "quiz": [
+        {
+          "id": "DICT-p10-q1",
+          "type": "mcq",
+          "prompt": "You want to group students by their class. What is the key?",
+          "options": [
+            "The class",
+            "The student's name",
+            "The number of students"
+          ],
+          "answer": 0,
+          "explanation": "The key names the pile. Each class is one pile, and the students go in it."
+        },
+        {
+          "id": "DICT-p10-q2",
+          "type": "predict",
+          "prompt": "What does this print?",
+          "code": "pets = [{\"kind\": \"dog\", \"name\": \"Rex\"}, {\"kind\": \"cat\", \"name\": \"Tom\"}, {\"kind\": \"dog\", \"name\": \"Bo\"}]\ngroups = {}\nfor pet in pets:\n    kind = pet[\"kind\"]\n    if kind not in groups:\n        groups[kind] = []\n    groups[kind].append(pet[\"name\"])\nprint(len(groups[\"dog\"]))",
+          "accept": [
+            "2"
+          ],
+          "explanation": "Rex and Bo are both dogs, so the dog list has 2 names."
+        },
+        {
+          "id": "DICT-p10-q3",
+          "type": "mcq",
+          "prompt": "What goes wrong if you remove the `if`, and run `trays[table] = []` for **every** order?",
+          "options": [
+            "It gives a `KeyError`",
+            "Nothing: the result is the same",
+            "Each table keeps only its last drink"
+          ],
+          "answer": 2,
+          "explanation": "Every order would replace the table's list with a new empty one, so the earlier drinks are lost."
+        },
+        {
+          "id": "DICT-p10-q4",
+          "type": "mcq",
+          "prompt": "Now you want only **how many** drinks each table ordered. Which line goes in the loop?",
+          "options": [
+            "`trays[table].append(1)`",
+            "`trays[table] = trays.get(table, 0) + 1`",
+            "`trays[table] = 1`"
+          ],
+          "answer": 1,
+          "explanation": "A number for each table is counting, so start from 0 and add 1. The last option would say 1 for every table."
+        }
+      ],
+      "challenges": [
+        {
+          "id": "DICT-p10-c1",
+          "title": "Books by author",
+          "kind": "write",
+          "prompt": "Write a function `by_author(books)`. Each book is a dictionary with a `\"title\"` and an `\"author\"`. **Return** a dictionary where each author has a list of their titles, in the order given.\n\nExample: `[{\"title\": \"Emma\", \"author\": \"Austen\"}, {\"title\": \"Persuasion\", \"author\": \"Austen\"}]` gives `{\"Austen\": [\"Emma\", \"Persuasion\"]}`.",
+          "template": "def by_author(books):\n    pass\n\n\nprint(by_author([{\"title\": \"Emma\", \"author\": \"Austen\"}]))\n",
+          "solution": "def by_author(books):\n    groups = {}\n    for book in books:\n        author = book[\"author\"]\n        if author not in groups:\n            groups[author] = []\n        groups[author].append(book[\"title\"])\n    return groups\n\n\nprint(by_author([{\"title\": \"Emma\", \"author\": \"Austen\"}]))\n",
+          "hints": [
+            "What names the pile? What goes in the pile?",
+            "Each author needs an empty list the first time you meet them, and only then.",
+            "Return the dictionary after the loop has finished."
+          ],
+          "tests": "_b = [{'title': 'Emma', 'author': 'Austen'}, {'title': 'Dracula', 'author': 'Stoker'}, {'title': 'Persuasion', 'author': 'Austen'}]\n_r = by_author(_b)\nassert _r is not None, 'The function gave back None. Did you return the dictionary?'\nassert _r == {'Austen': ['Emma', 'Persuasion'], 'Stoker': ['Dracula']}, f'Expected Austen with Emma and Persuasion, and Stoker with Dracula, but got {_r}'\n_r = by_author([])\nassert _r == {}, f'No books should give an empty dictionary, but got {_r}'\nprint('TESTS PASSED')\n"
+        }
+      ],
+      "connects": [
+        "Part 3: checking with in",
+        "Part 7: a list as the value",
+        "Part 8: a list of records"
+      ]
+    }
+  ],
+  "synthesis": {
+    "title": "A day at the library",
+    "minutes": 15,
+    "passMark": 0.8,
+    "subtitle": "New place, new data. You choose the tool.",
+    "brief": "You've left the café. A small library has asked for your help, and this time nobody will tell you which part to use.\n\nWhen you're stuck, go back to three questions:\n\n1. **What do I start from?** That's the key you look up.\n2. **What do I want back?** One value, a count, or a list of things.\n3. **Could it be missing?** If that's normal, plan for it. If it's a mistake, let Python tell you.\n\nThe questions come from every part, in mixed order. Then there's one bigger program to write.",
+    "quiz": [
+      {
+        "id": "DICT-S-q1",
+        "type": "mcq",
+        "prompt": "You have a list of 1,000 returned book titles, and want to know how often each was returned. What do you build?",
+        "options": [
+          "A list of the titles without repeats",
+          "A dictionary from title to a list of dates",
+          "A dictionary from title to a number"
+        ],
+        "answer": 2,
+        "explanation": "You start from a title and want a count back, so the title is the key and the number is the value.",
+        "concepts": [
+          "py.dicts"
+        ]
+      },
+      {
+        "id": "DICT-S-q2",
+        "type": "predict",
+        "prompt": "What does this print?",
+        "code": "loans = {\"Mia\": [\"Emma\"], \"Leo\": []}\nloans[\"Leo\"].append(\"Dracula\")\nloans[\"Mia\"].append(\"Persuasion\")\nprint(len(loans[\"Mia\"]))",
+        "accept": [
+          "2"
+        ],
+        "explanation": "Mia's list had one book and gained one. Leo's list is separate.",
+        "concepts": [
+          "py.dicts"
+        ]
+      },
+      {
+        "id": "DICT-S-q3",
+        "type": "mcq",
+        "prompt": "Every member record must have a `\"card\"` number. Which line shows you straight away when one is broken?",
+        "options": [
+          "`member[\"card\"]`",
+          "`member.get(\"card\")`",
+          "`member.get(\"card\", 0)`"
+        ],
+        "answer": 0,
+        "explanation": "Square brackets stop with a `KeyError`. Both `get` versions carry on, and the problem shows up later, somewhere confusing.",
+        "concepts": [
+          "py.dicts"
+        ]
+      },
+      {
+        "id": "DICT-S-q4",
+        "type": "predict",
+        "prompt": "What does this print?",
+        "code": "days = {\"Emma\": 14, \"Dracula\": 7}\ndays[\"Emma\"] = 21\ntotal = 0\nfor title, n in days.items():\n    total = total + n\nprint(total)",
+        "accept": [
+          "28"
+        ],
+        "explanation": "Emma changes to 21 before the loop runs, so the total is 21 + 7.",
+        "concepts": [
+          "py.dicts"
+        ]
+      },
+      {
+        "id": "DICT-S-q5",
+        "type": "mcq",
+        "prompt": "What does `books[2][\"title\"]` do?",
+        "options": [
+          "Reads letter 2 of the title",
+          "Takes the third record in a list, then reads its title",
+          "Finds the book whose title is 2"
+        ],
+        "answer": 1,
+        "explanation": "One bracket at a time: `books[2]` is the third record, because positions start at 0. Then `[\"title\"]` reads that detail.",
+        "concepts": [
+          "py.dicts"
+        ]
+      }
+    ],
+    "challenges": [
+      {
+        "id": "DICT-S-c1",
+        "title": "The late list",
+        "kind": "write",
+        "prompt": "Write a function `late_report(loans)`. Each loan is a dictionary with a `\"member\"`, a `\"title\"` and **sometimes** `\"days_late\"`. If `\"days_late\"` is missing, the book isn't late.\n\n**Return** a dictionary where each member who has late books gets a list of those titles, in the order given. Members with nothing late shouldn't appear.\n\nExample:\n\n```\nlate_report([\n    {\"member\": \"Mia\", \"title\": \"Emma\", \"days_late\": 3},\n    {\"member\": \"Leo\", \"title\": \"Dracula\"},\n])\n```\n\nreturns `{\"Mia\": [\"Emma\"]}`.",
+        "template": "# Write late_report from scratch.\n# Start with the steps in plain words.\n",
+        "solution": "def late_report(loans):\n    report = {}\n    for loan in loans:\n        if loan.get(\"days_late\", 0) > 0:\n            member = loan[\"member\"]\n            if member not in report:\n                report[member] = []\n            report[member].append(loan[\"title\"])\n    return report\n",
+        "hints": [
+          "What names the pile, and what goes in it?",
+          "`\"days_late\"` may be missing, and that's normal. Which way of reading fits?",
+          "Only make a list for a member once you know that this book is late."
+        ],
+        "tests": "_r = late_report([{'member': 'Mia', 'title': 'Emma', 'days_late': 3}, {'member': 'Leo', 'title': 'Dracula'}])\nassert _r is not None, 'The function gave back None. Did you return the dictionary?'\nassert _r == {'Mia': ['Emma']}, f'Only Mia has a late book, so expected {{\"Mia\": [\"Emma\"]}}, but got {_r}'\n_r = late_report([{'member': 'Ana', 'title': 'Ulysses', 'days_late': 1}, {'member': 'Bo', 'title': 'Emma', 'days_late': 0}, {'member': 'Ana', 'title': 'Dracula', 'days_late': 9}])\nassert _r == {'Ana': ['Ulysses', 'Dracula']}, f'Ana has two late books, and 0 days late is not late, but got {_r}'\nassert late_report([]) == {}, 'No loans should give an empty dictionary'\nprint('TESTS PASSED')\n",
+        "concepts": [
+          "py.dicts"
+        ]
+      }
+    ]
+  }
+}

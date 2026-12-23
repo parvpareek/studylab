@@ -403,7 +403,7 @@ PART_KEYS = {"id", "order", "title", "subtitle", "minutes", "brief", "quiz", "ch
              "concepts"}
 INTRO_KEYS = {"title", "subtitle", "minutes", "brief", "goals"}
 SYNTHESIS_KEYS = {"title", "subtitle", "minutes", "brief", "quiz", "challenges", "passMark", "explain_prompt"}
-PART_QUIZ_RANGE = (4, 8)
+PART_QUIZ_RANGE = (3, 8)
 SYNTHESIS_QUIZ_RANGE = (5, 20)
 SYNTHESIS_CHALLENGE_RANGE = (1, 4)
 
@@ -517,7 +517,10 @@ def _check_part(p, i: int, errs: list, warns: list):
         errs.append(f"{label}: connects must be a list of short non-empty strings")
     _check_unit_lists(p, prefix, errs, warns)
     if isinstance(p.get("quiz"), list) and p["quiz"]:
-        _warn_range(len(p["quiz"]), PART_QUIZ_RANGE, "quiz questions", label, warns)
+        n = len(p["quiz"])
+        _warn_range(n, PART_QUIZ_RANGE, "quiz questions", label, warns)
+        if n > 3 and pass_need(n, _num(p.get("passMark"), PARTS_PASS)) == n:
+            warns.append(f"{label}: one wrong answer fails this {n}-question quiz; set \"passMark\": 0.75")
     unknown = sorted(set(p) - PART_KEYS)
     if unknown:
         warns.append(f"{label}: unknown keys (ignored by the app): {unknown}")

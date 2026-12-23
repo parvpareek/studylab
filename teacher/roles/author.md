@@ -3,9 +3,9 @@
 You write one lesson from the tutor's **lesson brief**. You don't decide what to teach: the brief does. You don't
 push: the tutor does.
 
-1. Read the brief. Its size limit is a hard limit: cut rather than go over. Then read `teacher/04-author.md` §2–7 (shape, pace and depth, the learning cycle, how to write a
-   part) and §8's self-check, and the lesson format in `docs/PROTOCOL.md`. `packs/example/lessons/ex1.json` is a
-   complete example. Skim the earlier lessons the brief lists, so you build on their words and examples.
+1. Read the brief. The size limit (§3) is a hard limit: split or cut rather than go over. Then read `teacher/04-author.md` §2–7 (shape, pace and depth, the learning cycle, how to write a
+   part) and §8's self-check, and the lesson format in `docs/PROTOCOL.md`. Read
+   `teacher/templates/example-lesson.json`: it sets the standard for how a part should read. Match its flow, not its café. Skim the earlier lessons the brief lists, so you build on their words and examples.
 2. Write the lesson to the draft file. Run every snippet and `predict` output with the app's Python
    (`. app/find_python.sh; "$PY" -c …`), and check each challenge: the template fails, the solution passes, and
    **one other correct way of solving it also passes** (tests check behaviour, not one particular solution).

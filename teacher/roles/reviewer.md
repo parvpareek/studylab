@@ -15,7 +15,16 @@ Look for:
    the learner what to fix.
 5. **Repeats:** a synthesis challenge that is a worked example from the briefs, so passing it shows memory, not skill.
 6. **Size:** over the brief's limit on parts, questions or challenges. Always a *must fix*; say what to cut.
-7. **Fit:** no hook, nothing that works at the end of a part, jargon this learner doesn't have yet.
+7. **Fit:** nothing that works at the end of a part, jargon this learner doesn't have yet.
+8. **Reading it.** For each part, answer yes or no. Two or more "no" in a part is a *must fix*; quote the line.
+   - **Curious?** Does it open with a concrete problem and a real question, before any explanation or term?
+   - **Answered?** Does the part answer that question, and does its end make you want the next one?
+   - **Explained?** Is each idea explained (what for, what happened, when to use it), or only listed like notes?
+   - **One idea?** Could you say what it teaches in one sentence without "and"?
+   - **Easy?** Short paragraphs, headings that tell the story, small snippets with their output. Did you reread anything?
+   - **Narrow quiz?** Does every question test this part's idea and nothing else?
+9. **Order:** list the parts' questions in sequence. Say where one doesn't follow from the last, or where two parts could swap
+   without anyone noticing.
 
 Return a list, most serious first, each item: `must fix` or `consider`, the item id, the problem in one line, and
 a suggested fix. If everything is fine, say so in one line. Don't rewrite the lesson.
