@@ -90,5 +90,25 @@ whose first language isn't English: warm and simple, never babyish. `teacher/tem
 - Say the important thing again, in the same words. Repeating helps; a new synonym each time confuses.
 - 3 easy questions in a part with nothing to type (`"passMark": 0.6`), and wrong answers that aren't tricky.
 
+**Ten parts, even for a topic that looks small to you.** Variables or `if` feels like one idea only because you already know
+it. Two outlines to copy the step size from:
+
+| | Variables | `if` / `else` |
+|---|---|---|
+| 1 | Why would a program need to remember something? | How does an app decide what to show you? |
+| 2 | How do I give a value a name? | True or false: how does Python answer a question? |
+| 3 | How do I show what's inside? (`print(name)`, no quotes) | Is it bigger? Smaller? (`>` and `<`) |
+| 4 | With quotes or without: what's the difference? | Is it the same? (`==`, not `=`) |
+| 5 | Can the value change? | How do I do something only if it's true? |
+| 6 | Can a name hold a number? | Which lines belong to the `if`? (the spaces) |
+| 7 | How do I use a name inside a sentence? | What if it isn't true? (`else`) |
+| 8 | What makes a good name, and which names break? | What if there are three choices? (`elif`) |
+| 9 | Mix: a name card that changes | Mix: a ticket price by age |
+| 10 | Mix: find and fix three broken lines | Mix: a tiny quiz that says right or wrong |
+
+**Every part ends with them doing something that works.** Once there's code, that's a tiny exercise in every part. The loop is:
+a little effort → it works → they see what they can do now → they want the next one. So make the effort real but small, let
+the result show on the screen, and name the win exactly ("You just made a program that decides"), never "Great job!".
+
 After a few lessons that go well, slowly make the parts a little fuller. Some learners tell you in chat that English is new
 to them, or write in short, simple English: keep this style for them at any level, even when the ideas get harder.

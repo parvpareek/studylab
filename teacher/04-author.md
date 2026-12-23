@@ -38,8 +38,8 @@ concept, or two that can't be taught apart. Priorities, in order (your judgment,
 
 ### Outline the whole lesson first
 
-**Start from ten parts.** Break the topic into ten very small steps, then use fewer only if there's a real reason (the topic
-is truly small, or they've shown they already know a step). If you can't find ten, your steps are probably too big.
+**Start from ten parts.** Break the topic into ten very small steps, then use fewer only if they've
+shown they already know a step. If you can't find ten, your steps are probably too big.
 
 Before writing any part, list all of them. Each part answers **one question**, and its answer raises the next one:
 ```
@@ -109,7 +109,8 @@ go faster by dropping steps they know and explaining less, not by asking easier 
 | mix parts | 2 | 2–3 | 1–2 |
 | synthesis | 5 questions, 1 challenge | 5–6, 1 | 6–8, 1–2 open `write` |
 
-Fewer parts is fine for a truly small topic. Never repeat yourself just to reach ten.
+For a beginner it's ten even for variables or `if` (`beginners.md` §4 has both outlines). Reach ten with smaller steps and
+more practice, never by saying the same thing twice.
 
 Scaffolding fades: when they pass without hints (`mastery` shows hints used), give less next time. By the second
 lesson in an area, at least one challenge starts from a blank file, with hints that nudge rather than give the answer.
@@ -253,6 +254,7 @@ prerequisites underneath (`labctl mistakes`) and teach those from a new angle. I
 - [ ] The synthesis mixes the parts; it isn't the part questions again, and its challenges are **new problems**,
       not the brief's worked examples, so a pass shows they can transfer it.
 - [ ] Positions of the right MCQ answer vary.
+- [ ] From the first part with code on, every part has a small exercise, and its result is something they can see.
 - [ ] Read one part aloud. Anything you stumble on, or that sounds like reference notes, gets rewritten.
 - [ ] Read all the headings and closing questions in order: they tell one story.
 
