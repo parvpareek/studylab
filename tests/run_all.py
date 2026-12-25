@@ -230,7 +230,11 @@ def learner_and_tutor():
     check("concept ids not in plan/curriculum.json: ['py.nope']" in labctl("validate", str(draft)).stdout,
           "validate warns on concept ids missing from the curriculum")
     write(draft, LESSON)
-    check(labctl("push", str(draft)).returncode == 0, "tagged parts lesson pushes")
+    r = labctl("push", str(draft), ok=False)
+    check(r.returncode == 1 and "--because" in r.stdout and "PY1-p1:" in r.stdout, "push refuses a new part that breaks the house rules, and says which")
+    r = labctl("push", str(draft), "--because", "a tiny test lesson")
+    check(r.returncode == 0 and "a tiny test lesson" in (course() / "plan" / "journal.md").read_text(), "tagged parts lesson pushes with a reason, which is journaled")
+    check(labctl("push", str(draft), "--replace").returncode == 0, "parts already in the course aren't held to the new rules")
     tagged = [c for c in json.loads((course() / "plan" / "curriculum.json").read_text())["concepts"]
               if "PY1" in (c.get("modules") or [])]
     check(tagged and all(c["status"] in ("active", "mastered", "tested_out", "skipped") for c in tagged),
@@ -591,6 +595,29 @@ def templates():
     shaky = lambda ev: [s["concept"] for s in labplan.shaky_under({"prereqs": ["py.f-strings"]}, tree, labplan.concept_mastery(mods, ev))]
     check(shaky(hard) == ["py.variables"] and shaky(hard[:5]) == [], "the plan names a shaky skill further down the tree")
     check(shaky(hard + [run("a", True, 3, mode="review")]) == [], "writing it again cleanly in Reviews clears it")
+    end = {"type": "lesson_finished", "lesson_id": "L"}
+    note = lambda a: {"type": "tutor_note", "action": a}
+    due = labplan.tree_check(mods, hard + [end], tree)
+    check(due["after"] == "L" and len(due["ahead"]) == 5, "a finished lesson asks once whether the path is still right, looking five skills ahead")
+    check(labplan.tree_check(mods, hard, tree) is None and labplan.tree_check(mods, [end, note("tree")], tree) is None
+          and labplan.tree_check(mods, [end, note("adapt")], tree) and labplan.tree_check([{"id": "L", "role": "diagnostic"}], [end], tree) is None,
+          "no tree check for a single part, a placement test, or once it's answered")
+    tpl = lambda n: json.loads((REPO / "teacher" / "templates" / n).read_text())
+    broken = {p["id"]: core.house_rules(p) for n in ("first-lesson.json", "example-lesson.json") for p in tpl(n)["parts"] if core.house_rules(p)}
+    check(not broken, f"the sample lessons follow the house rules {broken or ''}")
+    sample = tpl("example-part.json")
+    check(sample == next(p for p in example["parts"] if p["id"] == sample["id"]), "example-part.json is still a part of example-lesson.json")
+    thin = {**sample, "brief": "word " * 400, "trap": None, "challenges": [{"id": "x", "kind": "fix", "cases": [{"output": "5"}]}],
+            "quiz": [q for q in sample["quiz"] if q["type"] == "mcq"]}
+    check(len(core.house_rules(thin)) == 7, f"a thin part breaks every checkable rule {core.house_rules(thin)}")
+    mix_tree = json.loads(json.dumps(tree))
+    for k in mix_tree["concepts"]:
+        k["status"] = "active" if k["id"] in ("py.variables", "py.strings", "py.sums") else "todo"
+    old_mods = mods + [{"id": "M", "parts": [{"id": f"M-{c}", "concepts": [c], "quiz": [], "challenges": [{"id": c + "-x"}]} for c in ("py.strings", "py.sums")]}]
+    old_ev = hard + [run("py.strings-x", True, 5), run("py.sums-x", True, 2)]
+    got = labplan.mix_in(old_mods, old_ev, {}, mix_tree)
+    check([g["concept"] for g in got] == ["py.variables", "py.sums", "py.strings"], "skills to mix in: shaky first, then the longest unused")
+    check([g["concept"] for g in labplan.mix_in(old_mods, old_ev, {}, mix_tree, ["py.variables"])] == ["py.sums", "py.strings"], "the lesson's own skill isn't mixed into itself")
     tree["concepts"][4]["status"] = "active"
     up = labplan._to_teach([tree["concepts"][6]], {}, tree, mods, hard)[0]
     check(up["shaky"] and up["words_missed"] == ["variable", "assign", "value"], "the next lesson is told what is shaky and which planned words were never taught")

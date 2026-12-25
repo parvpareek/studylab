@@ -72,5 +72,7 @@ Once approved, write `plan/outlines.md`: the list of parts for the first **three
 
 ## Re-planning later
 
+The first tree is a good guess. After every finished lesson you check the next few skills against what really happened (`05-adapt.md` §4).
+
 `05-adapt.md` may change statuses, depths, or order. Bigger changes, such as a new goal,
 go back through this playbook: set `"status": "draft"`, revise, and get approval again.

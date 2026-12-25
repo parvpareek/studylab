@@ -1,0 +1,357 @@
+{
+  "order": 4,
+  "id": "DICT-p4",
+  "title": "Asking with a backup answer",
+  "subtitle": "Use get when a missing key is normal",
+  "concepts": [
+    "py.dicts"
+  ],
+  "passMark": 0.75,
+  "brief": "You want one number: the price if you sell it, or 0 if you don't. With `in`, that takes four lines:\n\n```python\nmenu = {\"coffee\": 4, \"tea\": 2}\nif \"smoothie\" in menu:\n    price = menu[\"smoothie\"]\nelse:\n    price = 0\nprint(price)\n```\n\n```output\n0\n```\n\nThat's a lot of typing for such a small question. Can one line do it?\n\n## One line instead of four\n\n```python\nmenu = {\"coffee\": 4, \"tea\": 2}\nprint(menu.get(\"tea\", 0))\nprint(menu.get(\"smoothie\", 0))\n```\n\nIt prints:\n\n```output\n2\n0\n```\n\nRead `menu.get(\"smoothie\", 0)` as \"get the smoothie price, or 0 if there isn't one\". The second value is your **backup answer**. Python uses it only when the key is missing. Tea is on the menu, so its backup was ignored.\n\n`get` is a **method**: a function that belongs to a value and is called with a dot. What you put in its round brackets, like `\"tea\"` and `0`, are its **arguments**.\n\n## What if you give no backup?\n\n```python\nprint(menu.get(\"smoothie\"))\n```\n\nIt prints:\n\n```output\nNone\n```\n\n`None` is Python's way of saying \"nothing here\". There is no crash.\n\n## The backup can be text\n\n```python\nnicknames = {\"Robert\": \"Bob\"}\nprint(nicknames.get(\"Robert\", \"Robert\"))\nprint(nicknames.get(\"Asha\", \"Asha\"))\n```\n\n```output\nBob\nAsha\n```\n\nApps do this for settings: your choice if you made one, or else the usual one.\n\n## So why not always use `get`?\n\nBecause sometimes a missing key is a mistake that you want to hear about. Say you type `\"cofee\"` by accident:\n\n- `menu[\"cofee\"]` stops and shows you the typo.\n- `menu.get(\"cofee\", 0)` quietly gives you 0, and you sell free coffee all day.\n\n## Which one should you use?\n\n- The key **should** be there: use square brackets.\n- The key **might not** be there, and that's fine: use `get`.\n\n`get` only reads. It never adds the missing key to the dictionary.\n\n*You can now find any one item. But how do you print the whole menu when you don't know what's in it?*",
+  "quiz": [
+    {
+      "id": "DICT-p4-q1",
+      "type": "predict",
+      "prompt": "What does this print?",
+      "code": "stock = {\"cups\": 7}\nprint(stock.get(\"forks\", 0))",
+      "accept": [
+        "0"
+      ],
+      "explanation": "`\"forks\"` is missing, so you get the backup answer, `0`."
+    },
+    {
+      "id": "DICT-p4-q2",
+      "type": "predict",
+      "prompt": "What does this print?",
+      "code": "stock = {\"cups\": 7}\nprint(stock.get(\"cups\", 0))",
+      "accept": [
+        "7"
+      ],
+      "explanation": "The key exists, so you get its real value. The backup is ignored."
+    },
+    {
+      "id": "DICT-p4-q3",
+      "type": "mcq",
+      "prompt": "After this runs, what is in `stock`?",
+      "options": [
+        "`{\"cups\": 7, \"forks\": 0}`",
+        "`{\"cups\": 7}`",
+        "`{\"forks\": 0}`"
+      ],
+      "answer": 1,
+      "explanation": "`get` only reads. To add a key you still need `stock[\"forks\"] = 0`.",
+      "code": "stock = {\"cups\": 7}\nn = stock.get(\"forks\", 0)"
+    },
+    {
+      "id": "DICT-p4-q4",
+      "type": "mcq",
+      "prompt": "Every order must have a `\"table\"`. If one doesn't, something is broken and you want to know. How do you read it?",
+      "options": [
+        "`order.get(\"table\", 0)`",
+        "`order.get(\"table\")`",
+        "`order[\"table\"]`"
+      ],
+      "answer": 2,
+      "explanation": "Square brackets stop with a `KeyError`, so you find the problem straight away. `get` would hide it."
+    }
+  ],
+  "challenges": [
+    {
+      "id": "DICT-p4-c1",
+      "title": "Bikes at the station",
+      "kind": "write",
+      "prompt": "Print how many bikes are at `station`. A station that isn't in `bikes` has `0`. Do it in one line.",
+      "template": "bikes = {\"park\": 8, \"harbour\": 3}\nstation = \"library\"\n\n# your line here\n",
+      "solution": "bikes = {\"park\": 8, \"harbour\": 3}\nstation = \"library\"\n\nprint(bikes.get(station, 0))\n",
+      "cases": [
+        {
+          "output": "0"
+        },
+        {
+          "set": {
+            "station": "park"
+          },
+          "output": "8"
+        },
+        {
+          "set": {
+            "station": "harbour"
+          },
+          "output": "3"
+        }
+      ],
+      "hints": [
+        "Which way of reading lets you give a backup answer?",
+        "Start with `print(bikes.get(`."
+      ],
+      "must_use": [
+        ".get("
+      ]
+    },
+    {
+      "id": "DICT-p4-c2",
+      "title": "Votes so far",
+      "kind": "write",
+      "prompt": "Print the number of votes for `choice`. A choice with no votes yet isn't in `votes`, so print `0` for it.",
+      "template": "votes = {\"blue\": 5, \"green\": 9}\nchoice = \"green\"\n\n# your line here\n",
+      "solution": "votes = {\"blue\": 5, \"green\": 9}\nchoice = \"green\"\n\nprint(votes.get(choice, 0))\n",
+      "cases": [
+        {
+          "output": "9"
+        },
+        {
+          "set": {
+            "choice": "red"
+          },
+          "output": "0"
+        },
+        {
+          "set": {
+            "choice": "green",
+            "votes": {
+              "green": 14
+            }
+          },
+          "output": "14"
+        }
+      ],
+      "hints": [
+        "The key goes first, then the backup.",
+        "Start with `print(votes.get(`."
+      ],
+      "must_use": [
+        ".get("
+      ]
+    },
+    {
+      "id": "DICT-p4-c3",
+      "title": "Pages read",
+      "kind": "write",
+      "prompt": "Print how many pages were read on `day`. A day with no reading isn't in `pages`, so print `0` for it.",
+      "template": "pages = {\"Mon\": 12, \"Wed\": 30}\nday = \"Tue\"\n\n# your line here\n",
+      "solution": "pages = {\"Mon\": 12, \"Wed\": 30}\nday = \"Tue\"\n\nprint(pages.get(day, 0))\n",
+      "cases": [
+        {
+          "output": "0"
+        },
+        {
+          "set": {
+            "day": "Wed"
+          },
+          "output": "30"
+        },
+        {
+          "set": {
+            "day": "Tue",
+            "pages": {
+              "Tue": 21
+            }
+          },
+          "output": "21"
+        }
+      ],
+      "hints": [
+        "What should a day with no reading count as?",
+        "Start with `print(pages.get(`."
+      ],
+      "must_use": [
+        ".get("
+      ],
+      "repeat": true
+    },
+    {
+      "id": "DICT-p4-c4",
+      "title": "Favourite colour",
+      "kind": "write",
+      "prompt": "Print the favourite colour of `person`. If we don't know it, print `unknown`.",
+      "template": "colours = {\"Lina\": \"red\", \"Tom\": \"grey\"}\nperson = \"Yara\"\n\n# your line here\n",
+      "solution": "colours = {\"Lina\": \"red\", \"Tom\": \"grey\"}\nperson = \"Yara\"\n\nprint(colours.get(person, \"unknown\"))\n",
+      "cases": [
+        {
+          "output": "unknown"
+        },
+        {
+          "set": {
+            "person": "Tom"
+          },
+          "output": "grey"
+        },
+        {
+          "set": {
+            "person": "Yara",
+            "colours": {
+              "Yara": "teal"
+            }
+          },
+          "output": "teal"
+        }
+      ],
+      "hints": [
+        "This time the backup is text.",
+        "Start with `print(colours.get(person,`."
+      ]
+    },
+    {
+      "id": "DICT-p4-c5",
+      "title": "Loyalty points",
+      "kind": "write",
+      "prompt": "Print the points of `first` and of `second` on one line, with a space between them. Anyone who isn't in `points` yet has `0`.",
+      "template": "points = {\"Sam\": 12, \"Ida\": 5}\nfirst = \"Sam\"\nsecond = \"Zoe\"\n\n# your line here\n",
+      "solution": "points = {\"Sam\": 12, \"Ida\": 5}\nfirst = \"Sam\"\nsecond = \"Zoe\"\n\nprint(points.get(first, 0), points.get(second, 0))\n",
+      "cases": [
+        {
+          "output": "12 0"
+        },
+        {
+          "set": {
+            "first": "Max",
+            "second": "Ida"
+          },
+          "output": "0 5"
+        },
+        {
+          "set": {
+            "first": "Ida",
+            "second": "Sam"
+          },
+          "output": "5 12"
+        }
+      ],
+      "hints": [
+        "`print` can take two things with a comma between them.",
+        "Start with `print(points.get(first, 0),`."
+      ],
+      "repeat": true
+    },
+    {
+      "id": "DICT-p4-c6",
+      "title": "A day without push-ups",
+      "kind": "fix",
+      "prompt": "This should print `0` for a day with no push-ups, but it crashes. Fix it in the same line.",
+      "template": "pushups = {\"Mon\": 20, \"Tue\": 25}\nday = \"Sun\"\n\nprint(f\"Push-ups: {pushups[day]}\")\n",
+      "solution": "pushups = {\"Mon\": 20, \"Tue\": 25}\nday = \"Sun\"\n\nprint(f\"Push-ups: {pushups.get(day, 0)}\")\n",
+      "cases": [
+        {
+          "output": "Push-ups: 0"
+        },
+        {
+          "set": {
+            "day": "Tue"
+          },
+          "output": "Push-ups: 25"
+        },
+        {
+          "set": {
+            "day": "Sun",
+            "pushups": {
+              "Sun": 15
+            }
+          },
+          "output": "Push-ups: 15"
+        }
+      ],
+      "hints": [
+        "Square brackets insist that the key exists. What doesn't?",
+        "Inside the curly brackets, start with `pushups.get(`."
+      ]
+    },
+    {
+      "id": "DICT-p4-c7",
+      "title": "The snack bill",
+      "kind": "write",
+      "prompt": "Print the total price of everything in `order`. Anything that isn't in `prices` is free.",
+      "template": "prices = {\"nachos\": 6, \"cola\": 3}\norder = [\"cola\", \"napkin\", \"nachos\"]\ntotal = 0\n\n# your loop here\n\nprint(total)\n",
+      "solution": "prices = {\"nachos\": 6, \"cola\": 3}\norder = [\"cola\", \"napkin\", \"nachos\"]\ntotal = 0\n\nfor item in order:\n    total = total + prices.get(item, 0)\n\nprint(total)\n",
+      "cases": [
+        {
+          "output": "9"
+        },
+        {
+          "set": {
+            "order": [
+              "cola",
+              "cola",
+              "straw"
+            ]
+          },
+          "output": "6"
+        },
+        {
+          "set": {
+            "prices": {
+              "nachos": 7,
+              "napkin": 1
+            }
+          },
+          "output": "8"
+        }
+      ],
+      "hints": [
+        "Go through the order, and add each price or nothing.",
+        "Start with `for item in order:`."
+      ],
+      "concepts": [
+        "py.dicts",
+        "py.for"
+      ]
+    },
+    {
+      "id": "DICT-p4-c8",
+      "title": "A tiny translator",
+      "kind": "write",
+      "prompt": "Print each word of `sentence` on its own line, in Spanish if it's in `spanish`, and unchanged if it isn't.",
+      "template": "spanish = {\"dog\": \"perro\", \"and\": \"y\", \"sun\": \"sol\"}\nsentence = [\"dog\", \"and\", \"robot\"]\n\n# your code here\n",
+      "solution": "spanish = {\"dog\": \"perro\", \"and\": \"y\", \"sun\": \"sol\"}\nsentence = [\"dog\", \"and\", \"robot\"]\n\nfor word in sentence:\n    print(spanish.get(word, word))\n",
+      "cases": [
+        {
+          "output": "perro\ny\nrobot"
+        },
+        {
+          "set": {
+            "sentence": [
+              "sun",
+              "hat"
+            ]
+          },
+          "output": "sol\nhat"
+        },
+        {
+          "set": {
+            "spanish": {
+              "robot": "robot",
+              "dog": "can"
+            }
+          },
+          "output": "can\nand\nrobot"
+        }
+      ],
+      "hints": [
+        "For a word you don't know, the backup is the word itself.",
+        "Start with `for word in sentence:`."
+      ],
+      "concepts": [
+        "py.dicts",
+        "py.for"
+      ]
+    }
+  ],
+  "words": [
+    {
+      "word": "method",
+      "means": "a function that belongs to a value, called with a dot, like `menu.get()`",
+      "later": "where methods come from: classes, and writing your own",
+      "later_in": "py.classes"
+    },
+    {
+      "word": "argument",
+      "means": "a value you put in the round brackets when you call a function or method",
+      "later": "default values, naming arguments in a call",
+      "later_in": "py.functions"
+    }
+  ],
+  "trap": {
+    "wrong": "menu = {\"tea\": 2}\nprint(menu.get[\"cake\", 0])",
+    "why": "`get` is a method, so it takes round brackets. Square brackets give a `TypeError`.",
+    "right": "menu = {\"tea\": 2}\nprint(menu.get(\"cake\", 0))"
+  }
+}

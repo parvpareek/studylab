@@ -312,6 +312,19 @@ def _write_lesson(m: dict, dest: Path):
     os.replace(tmp, dest)
 
 
+def _broken_rules(m: dict, dest: Path) -> list:
+    """House rules for the parts this push adds or changes. Parts the learner has begun may still get small fixes."""
+    if not core.is_parts_module(m) or m.get("role") in ("capstone", "diagnostic"):
+        return []
+    old = {p.get("id"): p for p in core.read_json(dest).get("parts") or []} if dest.exists() else {}
+    begun = ((core.load_state().get("modules") or {}).get(m["id"]) or {}).get("parts") or {}
+    fresh = [p for p in m["parts"] if not core.is_planned(p) and p != old.get(p["id"]) and not begun.get(p["id"])]
+    if fresh and len(labplan.learned(labplan.load_curriculum())) >= 3 and not any(
+            set(c.get("concepts") or []) - set(p.get("concepts") or []) for p in fresh for c in p.get("challenges") or []):
+        print("  note: no exercise is tagged with an older skill; mix in one or two from `mix_in` (labctl next --json)")
+    return [f"{p['id']}: {x}" for p in fresh for x in core.house_rules(p)]
+
+
 def cmd_push(args) -> int:
     _need_course()
     m, ok = _check(args.file, require_solution=True, run_code=True)
@@ -322,10 +335,17 @@ def cmd_push(args) -> int:
     if dest.exists() and not args.replace:
         print(f"✗ push refused: {dest.name} already exists; pass --replace to overwrite (progress is kept)")
         return 1
+    broken = _broken_rules(m, dest)
+    if broken and not args.because:
+        print("✗ push refused: the rules in teacher/04-author.md\n  " + "\n  ".join(broken))
+        print('  Fix them, or say why this lesson is different: --because "<reason>"')
+        return 1
     tmp = core.LESSONS / f".{m['id']}.json.{os.getpid()}.tmp"
     tmp.write_bytes(Path(args.file).read_bytes())
     os.replace(tmp, dest)
     core.append_event({"type": "lesson_pushed", "lesson_id": m["id"], "replace": bool(args.replace)})
+    if broken:
+        labplan.journal("author", f"{m['id']} breaks a rule on purpose ({'; '.join(broken)}): {args.because}")
     print(f"✓ pushed {m['id']} ({core.module_counts(m)}) -> {dest}")
     if core.CURRICULUM and core.CURRICULUM.exists() and m.get("role") != "diagnostic":
         tagged = labplan.lesson_concepts(m)
@@ -365,7 +385,7 @@ def cmd_parts(args) -> int:
     draft = core.LESSONS / f".{args.lesson_id}.parts.{os.getpid()}.tmp"
     core.write_json_atomic(draft, core.merge_parts(lesson, change))
     try:
-        return cmd_push(argparse.Namespace(file=str(draft), replace=True))
+        return cmd_push(argparse.Namespace(file=str(draft), replace=True, because=args.because))
     finally:
         draft.unlink(missing_ok=True)
 
@@ -717,9 +737,11 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("file")
     s.add_argument("--replace", action="store_true", help="overwrite a lesson with the same id (progress is kept)")
     s.set_defaults(fn=cmd_push)
+    s.add_argument("--because", metavar="REASON", help="push although a rule is broken, and note why")
     s = sub.add_parser("parts", help="fill in planned parts of a lesson, or add/remove parts")
     s.add_argument("lesson_id")
     s.add_argument("file", help='{"parts": [...], "remove": ["<part id>"], "synthesis": {...}}, each optional')
+    s.add_argument("--because", metavar="REASON", help="push although a rule is broken, and note why")
     s.set_defaults(fn=cmd_parts)
     sub.add_parser("inbox", help="every lesson and its progress").set_defaults(fn=cmd_inbox)
 

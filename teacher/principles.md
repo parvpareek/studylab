@@ -50,6 +50,8 @@ Something works at the end of every part. Name exactly what they can do now. Nev
 - **The practice adjusts itself.** Two exercises right the first time, without a hint, and the app makes the repeats optional.
 - **Never stuck.** After five tries they can leave one exercise for later and go on. It comes back in Reviews.
 - **It comes back.** Reviews bring up to two old programs a day to write again, hardest first.
+- **The path follows the learner.** After each lesson, ask if the next few skills are still the best way to their goal. Usually they are. Change the
+  tree when two things say so, not for one bad day.
 - **Check what's underneath.** `shaky` in `next --json` names what the next skill stands on that isn't solid. Warm it up inside the new
   lesson. Only stop for it when the new thing can't be done without it.
 
@@ -73,7 +75,7 @@ You don't. The files do, and you write each thing in **one** place:
 |---|---|---|
 | A word taught, what was left out, and the concept that goes deeper | the part's `words`: `later`, `later_in` | `next --json` shows it as `already_met` when that concept is up; `./labctl words` lists all |
 | A mistake that keeps coming back | `learner/mistakes.md` | `brief` shows it until it's fixed |
-| Something that hasn't come up for a while | nothing to write | `fold_in_reviews` in `next --json` |
+| Something that hasn't come up for a while | nothing to write | `mix_in` in `next --json` |
 | What you notice about them as a person | `learner/notes.md` | `brief` |
 
 ```json

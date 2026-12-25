@@ -623,6 +623,37 @@ def _warn_range(n: int, rng: tuple, what: str, where: str, warns: list):
         warns.append(f"{where}: {n} {what} (recommended {rng[0]}-{rng[1]})")
 
 
+MAX_EXPLAINING = 350            # words in a part's brief, not counting code blocks
+
+
+def house_rules(p: dict) -> list:
+    """What a new part is missing (teacher/04-author.md, "The rules"). Checked by push, not on lessons already in a course."""
+    out, brief = [], str(p.get("brief") or "")
+    blocks = re.findall(r"^[ \t]*```(\w*)[^\n]*\n.*?^[ \t]*```", brief, flags=re.S | re.M)
+    words = len(re.sub(r"^[ \t]*```.*?^[ \t]*```", " ", brief, flags=re.S | re.M).split())
+    if words > MAX_EXPLAINING:
+        out.append(f"{words} words of explaining (at most {MAX_EXPLAINING}): split the part")
+    quiz, chs = _items(p, "quiz"), _items(p, "challenges")
+    if len(quiz) > 5:
+        out.append(f"{len(quiz)} questions (at most 5)")
+    if not chs:
+        return out
+    if not PART_CHALLENGE_RANGE[0] <= len(chs) <= PART_CHALLENGE_RANGE[1]:
+        out.append(f"{len(chs)} exercise(s) (needs {PART_CHALLENGE_RANGE[0]}-{PART_CHALLENGE_RANGE[1]})")
+    if chs[-1].get("kind", "write") != "write":
+        out.append("the last exercise must be written alone (kind \"write\")")
+    if sum(1 for lang in blocks if lang not in ("output", "error")) < 2:
+        out.append("fewer than 2 examples in the brief")
+    if not any(q.get("type") in ("short", "predict") for q in quiz):
+        out.append("no typed question (short or predict)")
+    if not p.get("trap"):
+        out.append("no trap (the mistake people really make here)")
+    free = [c.get("id") for c in chs if len(c.get("cases") or []) > 0 and not c.get("must_use") and len({str(x.get("output")) for x in c["cases"]}) == 1]
+    if free:
+        out.append(f"passes by just printing the answer: {', '.join(map(str, free))} (add a case with another output)")
+    return out
+
+
 def _check_part(p, i: int, errs: list, warns: list):
     where = f"parts[{i}]"
     if not isinstance(p, dict):

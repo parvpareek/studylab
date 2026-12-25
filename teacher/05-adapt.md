@@ -62,19 +62,45 @@ Read the facts (first try, latest answers, review results, runs, explain grade, 
 
 Write the evidence in the journal line, briefly.
 
-## 4. Decide the pace
+## 4. After a finished lesson: is this still the best path?
+
+The skill tree matters more than any one lesson: a great lesson on the wrong skill is wasted. When `next` shows `tree_check`, ask these about the
+skills in `ahead` (the next five; leave the far end rough, you'll know more by then):
+
+| Ask | If so |
+|---|---|
+| Can they **not** yet do the finished skill's `can`, alone? | keep it `active`; practise it inside the next lesson |
+| Did they struggle because a skill is **missing** from the tree, or buried inside another one? | add it, before the first skill that needs it |
+| Is one of them **too big**? It has two different `can`s, or the last lesson like it needed extra parts | split it |
+| Do they seem to **know one already**? They used it unprompted, or say so | a short test; if they can write it, `tested_out` |
+| Does one **no longer help** the goal in `target.md`, or do they want something else sooner? | move it, or `skipped` with the reason |
+
+**Most of the time the answer is "no change", and that's a good answer.** Keep it steady:
+- Change something only when **two things point the same way**: two exercises, two lessons, or a result and what they said. One bad day isn't a reason.
+- **At most two changes** at a time. Never touch a finished skill, and never rename an id.
+- **Don't reorder for neatness.** Only if the learner will notice the difference.
+- **Small changes: just do them**, and tell the learner in one sentence why ("I'm adding a short lesson on sums, because you'll need it for prices").
+  No change: say nothing. **Big ones** (a new goal, a whole area added or dropped): ask first (`03-plan.md`, "Re-planning later").
+
+Then one line, every time, so it isn't asked again until the next lesson is finished:
+```
+./labctl journal tree "no change: py.for next, nothing shaky"
+./labctl journal tree "added py.sums before py.booleans: PY3-p9 and PY3-p10 both stuck on the sum, not on input()"
+```
+
+## 5. Decide the pace
 
 Use `pacing.md`. In short: small steps, only when results and feel agree or repeat; when they disagree,
 find out (mistakes, one question) before changing anything. Pace can differ by area: reinforce one weak
 area rather than slowing everything.
 
-## 5. Messages
+## 6. Messages
 
 - **Request next** with a note: fold it into the plan (move a concept earlier, add one). If it changes the
   goal, update `plan/target.md` with the learner, then the curriculum.
 - Mark each handled: `./labctl outbox --done <file>` (or `--done-all`).
 
-## 6. Record
+## 7. Record
 
 Add anything you noticed about them as a person to `learner/notes.md` (dated). Then:
 

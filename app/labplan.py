@@ -32,7 +32,7 @@ RECENT_EXERCISES = 6
 MAX_WORDS = 8            # new terms one lesson can introduce without becoming a word list
 DONE_STATUSES = ("mastered", "tested_out", "skipped")
 CONCEPT_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$")
-JOURNAL_ACTIONS = ("onboard", "diagnose", "plan", "author", "adapt", "grade", "answer", "note")
+JOURNAL_ACTIONS = ("onboard", "diagnose", "plan", "author", "adapt", "grade", "answer", "note", "tree")
 PLAYBOOKS = {
     "init": "AGENTS.md (First run)",
     "onboard": "teacher/01-onboard.md",
@@ -444,6 +444,56 @@ def shaky_under(concept: dict, cur, mastery: dict) -> list:
     return out
 
 
+TREE_AHEAD = 5           # how far ahead a tree check looks; the rest stays rough
+
+
+def tree_check(mods: list, events: list, cur) -> dict | None:
+    """Due once per finished lesson, until `journal tree` is written: is the plan still the best path? (teacher/05-adapt.md §4)"""
+    tests = {m.get("id") for m in mods if m.get("role") == "diagnostic"}
+    finished = _last_index(events, lambda e: e.get("type") == "lesson_finished" and e.get("lesson_id") not in tests)
+    if finished <= _last_index(events, lambda e: e.get("type") == "tutor_note" and e.get("action") == "tree"):
+        return None
+    mastery = concept_mastery(mods, events)
+    ahead = [k for k in (cur or {}).get("concepts") or [] if isinstance(k, dict) and k.get("status") == "todo"][:TREE_AHEAD]
+    return {"after": events[finished].get("lesson_id"), "guide": "teacher/05-adapt.md §4",
+            "ahead": [{"id": k.get("id"), "can": k.get("can"), "shaky": [s["concept"] for s in shaky_under(k, cur, mastery)]} for k in ahead]}
+
+
+def learned(cur) -> list:
+    """Concepts the learner has met: everything taught or tested out."""
+    return [k for k in (cur or {}).get("concepts") or [] if isinstance(k, dict) and k.get("status") in ("active", "mastered", "tested_out")]
+
+
+MIX_IN = 4
+
+
+def mix_in(mods: list, events: list, state: dict, cur, without=()) -> list:
+    """Older skills to bring back inside the next lesson: shaky ones, then ones due for review, then the longest unused."""
+    mastery, (qmap, cmap), last = concept_mastery(mods, events), _concept_index(mods), {}
+    due = dict(review_candidates(mods, events, state))
+    for e in events:
+        for cid in (cmap.get(e.get("challenge_id")) if e.get("type") == "code_run" else qmap.get(e.get("question_id"))) or []:
+            last[cid] = e.get("ts") or ""
+    rows = []
+    for k in learned(cur):
+        cid = k["id"]
+        if cid in without or cid not in last:
+            continue
+        shaky = next((s["why"] for s in shaky_under({"prereqs": [cid]}, {}, mastery)), None)
+        why = shaky or ("due for review" if cid in due else f"last used {last[cid][:10]}")
+        rows.append((0 if shaky else 1 if cid in due else 2, last[cid], {"concept": cid, "can": k.get("can") or k.get("title"), "why": why}))
+    return [r[2] for r in sorted(rows, key=lambda r: r[:2])[:MIX_IN]]
+
+
+def student(mods: list, events: list, state: dict, cur, profile, without=()) -> dict:
+    """Who the next lesson is for, in one place, so its writer needn't read the whole course."""
+    p, known = profile or {}, learned(cur)
+    return {"goal": (cur or {}).get("goal"), "level": f"{(p.get('background') or {}).get('level', '?')}, pace {p.get('pace', '?')}",
+            "can_do": [k.get("can") or k.get("title") for k in known], "words_known": [w["word"] for w in words_met(mods)],
+            "mix_in": mix_in(mods, events, state, cur, without),
+            "mistakes": [ln.strip() for ln in _md_body(core.MISTAKES).splitlines() if "[watching]" in ln]}
+
+
 def _to_teach(concepts: list, profile, cur, mods: list, events: list | None = None) -> list:
     """The concepts to write next: how deep to go, what under them is shaky, planned words nobody has taught yet, and the simple
     version of it they've already met (teacher/principles.md)."""
@@ -801,10 +851,12 @@ def next_step() -> dict:
         return _step("grade", f"{len(ungraded)} explain-back(s) to grade.",
                      explains=[{"lesson_id": e.get("lesson_id"), "ts": e.get("ts"), "text": e.get("text")} for e in ungraded])
     others = [(p.name, m) for p, m in pending_outbox() if m.get("kind") != "question"]
+    tree = tree_check(mods, events, cur)
+    due = {"tree_check": tree} if tree else {}       # rides along with a step the tutor takes anyway; never a step of its own
     last_adapt = _last_index(events, lambda e: e.get("type") == "tutor_note" and e.get("action") in ("adapt", "plan"))
     last_finish = _last_index(events, lambda e: e.get("type") in ("part_finished", "lesson_finished", "synthesis_finished"))
     if others or last_finish > last_adapt:
-        return _step("adapt", "New results or messages since the last adaptation.",
+        return _step("adapt", "New results or messages since the last adaptation.", **due,
                      messages=[{"file": f, **m} for f, m in others], recent_units=recent_units(events),
                      flags=attention_flags(mods, events, state, cur))
     low = _running_low(mods, state)
@@ -812,7 +864,7 @@ def next_step() -> dict:
         return _step("author", f"{low['ready']} written part(s) left in {low['lesson_id']}. Write the next few planned parts, "
                                "using how the finished ones went (teacher/04-author.md §7).",
                      **low, recent_units=recent_units(events), flags=attention_flags(mods, events, state, cur),
-                     fold_in_reviews=review_candidates(mods, events, state))
+                     student=student(mods, events, state, cur, profile, [c for m in mods if m.get("id") == low["lesson_id"] for c in lesson_concepts(m)]))
     upcoming = next_concepts(cur)
     teaching = [r for r in rows if r["role"] != "diagnostic" and r["status"] != "finished"]
     unstarted = [r for r in teaching if r["status"] == "new"]
@@ -822,14 +874,14 @@ def next_step() -> dict:
                                "mixed check on them (teacher/04-author.md §6), or mark the ones that already have.",
                      concepts=_to_teach(being_taught, profile, cur, mods, events),
                      recent_units=recent_units(events), flags=attention_flags(mods, events, state, cur),
-                     fold_in_reviews=review_candidates(mods, events, state))
+                     student=student(mods, events, state, cur, profile))
     if not upcoming and not teaching:
         return _step("complete", "Every concept in the curriculum is done. Propose a capstone or new goals.")
     if upcoming and (not teaching or (not unstarted and all(r["pct"] >= 50 for r in teaching))):
-        return _step("author", "Nothing new is queued. Write the next lesson.",
+        return _step("author", "Nothing new is queued. Write the next lesson.", **due,
                      concepts=_to_teach(upcoming, profile, cur, mods, events),
                      recent_units=recent_units(events), flags=attention_flags(mods, events, state, cur),
-                     fold_in_reviews=review_candidates(mods, events, state))
+                     student=student(mods, events, state, cur, profile))
     return _step("wait", "The learner has work queued; nothing is required until they study. If you've decided a "
                          "lesson is needed (a review, a fix, the next one ahead), you may still write it.",
                  lessons=teaching, review_due=review_due(state, mods))
