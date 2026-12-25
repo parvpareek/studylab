@@ -26,6 +26,7 @@ The wrong answer tells you what they think. For each one in `labctl mistakes`:
 | wrong once, right on the retry or a similar question | a **slip** | nothing |
 | the same wrong idea twice, or on two different questions | a **misconception** | add it to `learner/mistakes.md` |
 | the same error in code across runs (e.g. `TypeError: can only concatenate str`) | a **misconception** | add it |
+| 4+ runs on an exercise, or the same kind of typing slip in two exercises | they understand it, but their **hands** don't know it yet | more turns: 2–3 easy exercises on exactly that in each of the next parts, or a practice part (`04-author.md` §7) |
 | wrong everywhere in one concept | the concept didn't land | reinforce it (step 3) |
 | wrong on a question they should have got | maybe a **bad question** | reread it; fix it with `push --replace` |
 
@@ -48,6 +49,7 @@ Read the facts (first try, latest answers, review results, runs, explain grade, 
 
 - **Got it** → `./labctl concept <id> --status mastered`, but only when it **held up later**: right again later
   (a review, or a later lesson using it), on questions or code they hadn't just seen, without a struggle.
+  For code, they must have **written** it in several exercises, some from an empty box. Right answers in a quiz alone never count.
   Doing well on the day it was taught means "getting there", not mastered. A retake of the same questions
   doesn't count. Chat replies you didn't actually receive never count.
 - **Getting there** → leave it `active`; reviews and later lessons will firm it up.

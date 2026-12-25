@@ -378,6 +378,35 @@ def recent_units(events: list | None = None, n: int = 5) -> list:
              "max_runs": u[4], "felt": u[5]} for u in _unit_first_try(events)[-n:]]
 
 
+def words_met(mods: list | None = None) -> list:
+    """Every word a part introduces (`words`), with the later parts whose text or questions use it again."""
+    units = [(u, " ".join([u.get("brief") or ""] + [str(q.get("prompt", "")) + " " + " ".join(map(str, q.get("options") or []))
+                                                    for q in u.get("quiz") or []] + [str(c.get("prompt", "")) for c in u.get("challenges") or []]))
+             for m in sorted(core.load_raw_modules() if mods is None else mods,
+                             key=lambda m: str((m.get("source") or {}).get("created_at") or ""))   # in the order they were taught
+             for _, _, u in core.units_of(m)]
+    out, met = [], {}
+    for i, (u, _) in enumerate(units):
+        for w in u.get("words") or []:
+            old = met.get(w["word"].lower())
+            if old:                                  # taught again, deeper: what's still left out is now the new one's
+                old.update(deeper_in=u.get("id"), later=w.get("later"), later_in=w.get("later_in"))
+                continue
+            again = [str(v.get("id") or "synthesis") for v, text in units[i + 1:] if re.search(rf"\b{re.escape(w['word'])}", text, re.I)]
+            row = met[w["word"].lower()] = {"word": w["word"], "means": w["means"], "part": u.get("id"), "used_again": again,
+                                            "later": w.get("later"), "later_in": w.get("later_in")}
+            out.append(row)
+    return out
+
+
+def _to_teach(concepts: list, profile, cur, mods: list) -> list:
+    """The concepts to write next: how deep to go, and the simple version of it they've already met (teacher/principles.md)."""
+    words = words_met(mods)
+    return [{**k, "teach_at": concept_depth(k, profile, cur),
+             "already_met": [{x: w[x] for x in ("word", "means", "part", "later")} for w in words if w["later_in"] == k["id"]]}
+            for k in concepts]
+
+
 def mistakes(mods: list | None = None, events: list | None = None, since_adapt: bool = True) -> dict:
     """Raw material for spotting mistake patterns (teacher/05-adapt.md): wrong answers and failing code runs,
     grouped by concept, since the last adapt (or all time). The tutor names the patterns; this only gathers."""
@@ -740,15 +769,14 @@ def next_step() -> dict:
     if not upcoming and not teaching and being_taught:
         return _step("author", "Everything has been taught, but some concepts haven't been shown to hold up yet. Write a "
                                "mixed check on them (teacher/04-author.md §6), or mark the ones that already have.",
-                     concepts=[{**k, "teach_at": concept_depth(k, profile, cur)} for k in being_taught],
+                     concepts=_to_teach(being_taught, profile, cur, mods),
                      recent_units=recent_units(events), flags=attention_flags(mods, events, state, cur),
                      fold_in_reviews=review_candidates(mods, events, state))
     if not upcoming and not teaching:
         return _step("complete", "Every concept in the curriculum is done. Propose a capstone or new goals.")
     if upcoming and (not teaching or (not unstarted and all(r["pct"] >= 50 for r in teaching))):
         return _step("author", "Nothing new is queued. Write the next lesson.",
-                     concepts=[{**k, "teach_at": concept_depth(k, profile, cur)}
-                               for k in upcoming],
+                     concepts=_to_teach(upcoming, profile, cur, mods),
                      recent_units=recent_units(events), flags=attention_flags(mods, events, state, cur),
                      fold_in_reviews=review_candidates(mods, events, state))
     return _step("wait", "The learner has work queued; nothing is required until they study. If you've decided a "

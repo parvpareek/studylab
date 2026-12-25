@@ -48,7 +48,7 @@ can be open at once.
 
 **Subagents** keep any one agent from holding everything at once. You keep the judgment (what to teach, pace,
 the learner); a fresh **reviewer** checks every lesson before the learner sees it, and a fresh **author** can write the
-big ones from your short brief (`teacher/04-author.md`); an **examiner** runs milestone checks. All prompts are in
+big ones from your short brief (`teacher/04-author.md`); an **exercise writer** writes the eight or so exercises for each part; an **examiner** runs milestone checks. All prompts are in
 `teacher/roles/`. Without subagents, play each role yourself in turn.
 
 The full loop, and how to run it on a schedule, is in `teacher/00-loop.md`.
@@ -63,6 +63,8 @@ The full loop, and how to run it on a schedule, is in `teacher/00-loop.md`.
 5. `./labctl next`. It will say `onboard`.
 
 ## Rules
+
+**Read `teacher/principles.md` first** (one page): what learning here should feel like. Everything else serves it.
 
 - **Change the course only through `./labctl`.** Never edit `state.json` or `events.ndjson`.
   You write these files yourself: lesson JSON drafts (anywhere, then `./labctl push`),
@@ -96,7 +98,7 @@ AGENTS.md            this file
 start                runs the web app in the foreground (you want `./labctl open`)
 labctl               CLI wrapper: ./labctl --help
 app/                 the web app and labctl (Python stdlib only)
-teacher/             playbooks, pacing, beginners,
+teacher/             principles (read first), playbooks, pacing, beginners,
                      roles/ (subagent prompts), templates/
 docs/PROTOCOL.md     lesson JSON format, events, state, HTTP API (the reference)
 packs/               ready-made lesson packs (./labctl pack list)

@@ -18,7 +18,7 @@
   ],
   "source": {
     "generated_by": "studylab template",
-    "created_at": "2026-12-24T00:00:00Z",
+    "created_at": "2026-12-25T08:00:07Z",
     "reason": "Your very first lesson. We start slowly, with what is inside a computer."
   },
   "intro": {
@@ -326,15 +326,15 @@
       ]
     },
     {
-      "id": "FND1-p7",
       "order": 7,
+      "id": "FND1-p7",
       "title": "Your first line of Python",
       "subtitle": "Make the computer say hello",
       "concepts": [
         "fnd.print"
       ],
       "passMark": 0.6,
-      "brief": "Let's make the computer say something. Here is a whole program. It has only one line:\n\n```python\nprint(\"Hello!\")\n```\n\nWhen you run it, you see this:\n\n```output\nHello!\n```\n\nYou wrote a step, and the computer did it.\n\n## What does `print` mean?\n\n`print` means \"show this on the screen\". It doesn't use paper.\n\n## Look at the small marks\n\nThe line has three pieces:\n\n1. The word `print`.\n2. Round brackets: `(` and `)`. What you want to show goes between them.\n3. Quotes: `\"` and `\"`. Your text goes between them.\n\nThe quotes tell Python where your text starts and where it ends. They don't show on the screen.\n\n**Remember:** `print(\"your text\")`\n\n*One line shows one thing. What if you want to say two things?*",
+      "brief": "Let's make the computer say something. Here is a whole program. It has only one line:\n\n```python\nprint(\"Hello!\")\n```\n\n```output\nHello!\n```\n\nYou wrote a step, and the computer did it.\n\n## The pieces of the line\n\n- `print` means \"show this on the screen\". It doesn't use paper.\n- The round brackets `(` `)` hold what you want to show.\n- The quotes `\"` `\"` mark where your text starts and ends.\n\n## The word for text\n\nText inside quotes is called a **string**. In the line above, `\"Hello!\"` is a string.\n\n## Change the string, change the screen\n\nA bus stop sign:\n\n```python\nprint(\"Your bus is here\")\n```\n\n```output\nYour bus is here\n```\n\nA hotel door:\n\n```python\nprint(\"Room 12 is ready.\")\n```\n\n```output\nRoom 12 is ready.\n```\n\nSpaces, numbers and dots inside the quotes all show. The quotes don't.\n\n```python\nprint(\"Ring the bell, please!\")\n```\n\n```output\nRing the bell, please!\n```\n\n## Where you meet this\n\nTicket machines and phone apps show you messages like these. A programmer wrote the text, and a line of code shows it.\n\n**Remember:** `print(\"your text\")`\n\n*One line shows one thing. What if you want to say two things?*",
       "quiz": [
         {
           "id": "FND1-p7-q1",
@@ -376,27 +376,133 @@
           "id": "FND1-p7-c1",
           "kind": "fill",
           "title": "Say hello",
-          "prompt": "Make the program show this:\n\n```output\nHello, world!\n```\n\nChange only the three dots. Then press **Run tests**. The button runs your program and checks it.",
+          "prompt": "Make the program greet the world. Change only the three dots. Then press **Run my code**.",
           "template": "print(\"...\")\n",
           "solution": "print(\"Hello, world!\")\n",
+          "output": "Hello, world!",
           "hints": [
             "Your text goes between the two quotes.",
             "Write it exactly: a big H, a comma, a space, and `!` at the end."
+          ]
+        },
+        {
+          "id": "FND1-p7-c2",
+          "kind": "fill",
+          "title": "A shop sign",
+          "prompt": "A shop is opening. Put its sign text where the dots are.",
+          "template": "print(\"...\")\n",
+          "solution": "print(\"We are open\")\n",
+          "output": "We are open",
+          "hints": [
+            "Only the dots change. The quotes stay.",
+            "Type `We are open` between the quotes."
+          ]
+        },
+        {
+          "id": "FND1-p7-c3",
+          "kind": "fill",
+          "title": "A lift screen",
+          "prompt": "A lift tells people where it is. Replace the dots with its message.",
+          "template": "print(\"...\")\n",
+          "solution": "print(\"Floor 3\")\n",
+          "output": "Floor 3",
+          "hints": [
+            "A number inside quotes is just part of the text.",
+            "Type `Floor 3` between the quotes, with one space."
+          ]
+        },
+        {
+          "id": "FND1-p7-c4",
+          "kind": "fill",
+          "title": "A phone alert",
+          "prompt": "Your phone has a warning for you. The quotes are empty. Fill them.",
+          "template": "print(\"\")\n",
+          "solution": "print(\"Battery low. Charge me!\")\n",
+          "output": "Battery low. Charge me!",
+          "hints": [
+            "Copy the dot and the `!` too.",
+            "Start with `print(\"Battery low.`"
+          ]
+        },
+        {
+          "id": "FND1-p7-c5",
+          "kind": "write",
+          "title": "A train board",
+          "prompt": "Write the whole line for the board at a train station.",
+          "template": "# write your code here\n",
+          "solution": "print(\"The train is late\")\n",
+          "output": "The train is late",
+          "hints": [
+            "You need `print`, round brackets and quotes.",
+            "Start with `print(\"`"
+          ]
+        },
+        {
+          "id": "FND1-p7-c6",
+          "kind": "fix",
+          "title": "Fix the cake shop",
+          "prompt": "The sign has a spelling mistake. Fix the text.",
+          "template": "print(\"Fersh cakes today\")\n",
+          "solution": "print(\"Fresh cakes today\")\n",
+          "output": "Fresh cakes today",
+          "hints": [
+            "Look at the first word letter by letter.",
+            "The first word is `Fresh`."
+          ]
+        },
+        {
+          "id": "FND1-p7-c7",
+          "kind": "write",
+          "title": "A label for the cook",
+          "prompt": "Remember the kitchen story? Write a line that says which computer part is the cook.",
+          "template": "# write your code here\n",
+          "solution": "print(\"The CPU is the cook\")\n",
+          "output": "The CPU is the cook",
+          "hints": [
+            "The text is a short sentence with five words. It starts with `The`.",
+            "`print(\"The CPU is`"
           ],
-          "tests": "# --- checks ---\nimport io as _io, contextlib as _cl\n_src = open(__file__, encoding=\"utf-8\").read().split(\"# --- checks ---\")[0]\n_buf = _io.StringIO()\nwith _cl.redirect_stdout(_buf):\n    exec(compile(_src, \"your code\", \"exec\"), {})\n_out = [_l.rstrip() for _l in _buf.getvalue().splitlines()]\n_want = [\"Hello, world!\"]\nassert len(_out) == len(_want), f\"Your program should print {len(_want)} line(s), but it printed {len(_out)}\"\nfor _i, (_g, _w) in enumerate(zip(_out, _want), 1):\n    assert _g == _w, f\"Line {_i} should be {_w!r}, but it is {_g!r}\"\nprint(\"TESTS PASSED\")\n"
+          "concepts": [
+            "fnd.print",
+            "fnd.how-code-runs"
+          ]
+        },
+        {
+          "id": "FND1-p7-c8",
+          "kind": "write",
+          "title": "A door note",
+          "prompt": "You are out. Make a note that tells visitors when you will return. Start from an empty box.",
+          "template": "# write your code here\n",
+          "solution": "print(\"Back in 5 minutes\")\n",
+          "output": "Back in 5 minutes",
+          "hints": [
+            "One `print` line is enough.",
+            "`print(\"Back in`"
+          ]
         }
-      ]
+      ],
+      "words": [
+        {
+          "word": "string",
+          "means": "text inside quotes, like \"Hello!\""
+        }
+      ],
+      "trap": {
+        "wrong": "print(Hello)",
+        "why": "Without quotes, Python thinks `Hello` is a name it should know. Text needs quotes.",
+        "right": "print(\"Hello\")"
+      }
     },
     {
-      "id": "FND1-p8",
       "order": 8,
+      "id": "FND1-p8",
       "title": "Two lines, two steps",
       "subtitle": "Python reads from top to bottom",
       "concepts": [
         "fnd.print"
       ],
       "passMark": 0.6,
-      "brief": "You can make the computer say one thing. Now let's make it say two.\n\n```python\nprint(\"Water on\")\nprint(\"Pasta in\")\n```\n\nWhat do you think it shows? Guess first, then look:\n\n```output\nWater on\nPasta in\n```\n\n## Why in that order?\n\nPython reads the top line first and does it. Then it goes to the next line.\n\nIt's the same as a recipe: step 1, then step 2.\n\n## What if you change the order?\n\n```python\nprint(\"Pasta in\")\nprint(\"Water on\")\n```\n\nNow it shows:\n\n```output\nPasta in\nWater on\n```\n\nThat's a bad way to make pasta! But Python doesn't know that. It does what you wrote, in the order you wrote it.\n\n**Remember:** one `print`, one line on the screen, from top to bottom.\n\n*So far, everything has worked. What happens when you make a mistake?*",
+      "brief": "You can make the computer say one thing. Now let's make it say two.\n\n```python\nprint(\"Water on\")\nprint(\"Pasta in\")\n```\n\nWhat do you think it shows? Guess first, then look:\n\n```output\nWater on\nPasta in\n```\n\nWhat a program shows on the screen is called its **output**.\n\n## Why in that order?\n\nPython reads the top line first and does it. Then it goes to the next line.\n\nIt's the same as a recipe: step 1, then step 2.\n\n## What if you change the order?\n\n```python\nprint(\"Pasta in\")\nprint(\"Water on\")\n```\n\n```output\nPasta in\nWater on\n```\n\nThat's a bad way to make pasta! But Python doesn't know that. It does what you wrote, in your order.\n\n## As many lines as you like\n\n```python\nprint(\"Red\")\nprint(\"Yellow\")\nprint(\"Green\")\n```\n\n```output\nRed\nYellow\nGreen\n```\n\nEach `print` starts a new line, even for tiny words:\n\n```python\nprint(\"2 tickets\")\nprint(\"Seat 7\")\nprint(\"Enjoy the film\")\n```\n\n```output\n2 tickets\nSeat 7\nEnjoy the film\n```\n\n## Where you meet this\n\nA shop receipt comes out line by line. A cinema ticket does too. The program prints them from top to bottom.\n\n**Remember:** one `print`, one line on the screen, from top to bottom.\n\n*So far, everything has worked. What happens when you make a mistake?*",
       "quiz": [
         {
           "id": "FND1-p8-q1",
@@ -439,27 +545,132 @@
           "id": "FND1-p8-c1",
           "kind": "write",
           "title": "Morning steps",
-          "prompt": "Make the program show these two lines, in this order:\n\n```output\nWake up\nDrink water\n```\n\nThe first line is ready. You write the second one.",
+          "prompt": "Your morning has two steps. The first line is ready. Add the second step: drink water.",
           "template": "print(\"Wake up\")\n# write your line here\n",
           "solution": "print(\"Wake up\")\nprint(\"Drink water\")\n",
+          "output": "Wake up\nDrink water",
           "hints": [
             "Your line looks like the first one, with different text.",
-            "Don't forget the round brackets and the quotes."
+            "Start with `print(\"Drink`"
+          ]
+        },
+        {
+          "id": "FND1-p8-c2",
+          "kind": "write",
+          "title": "Leaving home",
+          "prompt": "Before you go out, you lock up. Add a second line after the first one.",
+          "template": "print(\"Shoes on\")\n# write your line here\n",
+          "solution": "print(\"Shoes on\")\nprint(\"Lock the door\")\n",
+          "output": "Shoes on\nLock the door",
+          "hints": [
+            "Copy the shape of line 1.",
+            "Start with `print(\"Lock`"
+          ]
+        },
+        {
+          "id": "FND1-p8-c3",
+          "kind": "fill",
+          "title": "A bus ticket",
+          "prompt": "Fill both sets of dots to make a bus ticket: the bus number, then the stop.",
+          "template": "print(\"...\")\nprint(\"...\")\n",
+          "solution": "print(\"Bus 42\")\nprint(\"Main Street\")\n",
+          "output": "Bus 42\nMain Street",
+          "hints": [
+            "Line 1 is the bus. Line 2 is the stop.",
+            "The first line is `print(\"Bus 42\")`"
+          ]
+        },
+        {
+          "id": "FND1-p8-c4",
+          "kind": "fix",
+          "title": "Socks first",
+          "prompt": "These two steps are in the wrong order. Socks go on before shoes. Fix the order.",
+          "template": "print(\"Put on shoes\")\nprint(\"Put on socks\")\n",
+          "solution": "print(\"Put on socks\")\nprint(\"Put on shoes\")\n",
+          "output": "Put on socks\nPut on shoes",
+          "hints": [
+            "Which line does Python read first?",
+            "Move the `socks` line to the top."
+          ]
+        },
+        {
+          "id": "FND1-p8-c5",
+          "kind": "write",
+          "title": "Making tea",
+          "prompt": "The first two steps of making tea are ready. Add the third one.",
+          "template": "print(\"Boil water\")\nprint(\"Add tea\")\n# write your line here\n",
+          "solution": "print(\"Boil water\")\nprint(\"Add tea\")\nprint(\"Pour\")\n",
+          "output": "Boil water\nAdd tea\nPour",
+          "hints": [
+            "A new line goes under the others.",
+            "`print(\"Pour`"
+          ]
+        },
+        {
+          "id": "FND1-p8-c6",
+          "kind": "fix",
+          "title": "Countdown",
+          "prompt": "A rocket countdown goes 3, 2, 1. This one is mixed up. Fix it.",
+          "template": "print(\"1\")\nprint(\"3\")\nprint(\"2\")\n",
+          "solution": "print(\"3\")\nprint(\"2\")\nprint(\"1\")\n",
+          "output": "3\n2\n1",
+          "hints": [
+            "Python prints from the top line to the bottom line.",
+            "The top line must be `print(\"3\")`"
+          ]
+        },
+        {
+          "id": "FND1-p8-c7",
+          "kind": "fix",
+          "title": "Game start",
+          "prompt": "This game screen has a spelling mistake and a wrong order. The hello comes first.",
+          "template": "print(\"Pres start\")\nprint(\"Welcome, player\")\n",
+          "solution": "print(\"Welcome, player\")\nprint(\"Press start\")\n",
+          "output": "Welcome, player\nPress start",
+          "hints": [
+            "There are two things to change.",
+            "Put the `Welcome` line on top. Then check the word `Press`."
           ],
-          "tests": "# --- checks ---\nimport io as _io, contextlib as _cl\n_src = open(__file__, encoding=\"utf-8\").read().split(\"# --- checks ---\")[0]\n_buf = _io.StringIO()\nwith _cl.redirect_stdout(_buf):\n    exec(compile(_src, \"your code\", \"exec\"), {})\n_out = [_l.rstrip() for _l in _buf.getvalue().splitlines()]\n_want = [\"Wake up\", \"Drink water\"]\nassert len(_out) == len(_want), f\"Your program should print {len(_want)} line(s), but it printed {len(_out)}\"\nfor _i, (_g, _w) in enumerate(zip(_out, _want), 1):\n    assert _g == _w, f\"Line {_i} should be {_w!r}, but it is {_g!r}\"\nprint(\"TESTS PASSED\")\n"
+          "concepts": [
+            "fnd.print"
+          ]
+        },
+        {
+          "id": "FND1-p8-c8",
+          "kind": "write",
+          "title": "A shopping list",
+          "prompt": "Make a shopping list on the screen: a title, then milk, then bread. Start from an empty box.",
+          "template": "# write your code here\n",
+          "solution": "print(\"Shopping\")\nprint(\"Milk\")\nprint(\"Bread\")\n",
+          "output": "Shopping\nMilk\nBread",
+          "hints": [
+            "You need one `print` for each line.",
+            "Start with `print(\"Shopping\")`"
+          ]
         }
-      ]
+      ],
+      "words": [
+        {
+          "word": "output",
+          "means": "what a program shows on the screen"
+        }
+      ],
+      "trap": {
+        "wrong": "print(\"Milk\") print(\"Bread\")",
+        "why": "Each step goes on its own line. Two on one line is a `SyntaxError`.",
+        "right": "print(\"Milk\")\nprint(\"Bread\")"
+      }
     },
     {
-      "id": "FND1-p9",
       "order": 9,
+      "id": "FND1-p9",
       "title": "When something goes wrong",
       "subtitle": "Your first error message",
       "concepts": [
         "fnd.errors"
       ],
       "passMark": 0.6,
-      "brief": "Everyone makes mistakes when they write code. People who have done it for twenty years make them every day.\n\nSo what does Python do when it finds one? Look closely at this line:\n\n```python\nprint(\"Hello)\n```\n\nCan you see what is missing?\n\n## Python stops and tells you\n\n```error\n  File \"main.py\", line 1\n    print(\"Hello)\n          ^\nSyntaxError: unterminated string literal (detected at line 1)\n```\n\nThis is an **error message**. It looks scary, but you need only two pieces of it.\n\n## Piece one: where?\n\n`main.py` is the name of the file with your code. `line 1` tells you which line to look at.\n\n## Piece two: what?\n\nRead the **last line**. `SyntaxError` means \"I can't read this\". The words after it are hard. They mean \"you opened a quote, but you didn't close it\".\n\nSo the answer is one small mark:\n\n```python\nprint(\"Hello\")\n```\n\n## The cook is asking for help\n\nPython checks all the marks before it starts. So here, nothing runs until you fix the line.\n\nNothing is broken, and you did nothing bad. The cook is only saying, \"I don't understand this step.\"\n\n**Remember:** find the line number, then read the last line.\n\n*Python found a missing mark. Can it also find a wrong word?*",
+      "brief": "Everyone who writes code makes mistakes, every day.\n\nSo what does Python do when it finds one? Look closely:\n\n```python\nprint(\"Hello)\n```\n\n```error\n  File \"main.py\", line 1\n    print(\"Hello)\n          ^\nSyntaxError: unterminated string literal (detected at line 1)\n```\n\nThis is an **error message**. You need only two pieces of it.\n\n## Where, and what?\n\n`line 1` tells you which line to look at. `main.py` is the file with your code.\n\nRead the **last line**. `SyntaxError` means \"I can't read this\". The other words are hard. Here they mean \"you didn't close your quote\".\n\n## A missing bracket\n\n```python\nprint(\"Tea is ready\"\n```\n\n```error\n  File \"main.py\", line 1\n    print(\"Tea is ready\"\n         ^\nSyntaxError: '(' was never closed\n```\n\n`'(' was never closed` means one `)` is missing.\n\n## The number helps you\n\n```python\nprint(\"Lights on\")\nprint(\"Door open)\n```\n\n```error\n  File \"main.py\", line 2\n    print(\"Door open)\n          ^\nSyntaxError: unterminated string literal (detected at line 2)\n```\n\nIt says `line 2`. Notice that `Lights on` did not show. Python checks these marks before it starts.\n\n## Where you meet this\n\nProgrammers read messages like these all day. When an app is being built, this is how they find mistakes.\n\nNothing is broken, and you did nothing bad. The cook is only saying, \"I don't understand this step.\"\n\n**Remember:** find the line number, then read the last line.\n\n*Python found a missing mark. Can it also find a wrong word?*",
       "quiz": [
         {
           "id": "FND1-p9-q1",
@@ -496,6 +707,18 @@
           ],
           "answer": 2,
           "explanation": "A quote opens the text, so another quote must close it: `\"Good night\"`."
+        },
+        {
+          "id": "FND1-p9-q4",
+          "type": "short",
+          "prompt": "You want to know **what** is wrong. Do you read the first line or the last line of the message? Type one word.",
+          "accept": [
+            "last",
+            "the last",
+            "the last line",
+            "last line"
+          ],
+          "explanation": "The last line says what is wrong. The lines above it help you see where."
         }
       ],
       "challenges": [
@@ -503,27 +726,135 @@
           "id": "FND1-p9-c1",
           "kind": "fix",
           "title": "Find the missing mark",
-          "prompt": "This program should show:\n\n```output\nGood night\n```\n\nPress **Run my code** first and read the message. Then fix the line.",
+          "prompt": "This program says good night, but it is broken. Press **Run my code** first and read the message. Then fix the line.",
           "template": "print(\"Good night)\n",
           "solution": "print(\"Good night\")\n",
+          "output": "Good night",
           "hints": [
             "Look at the text. Where does it start? Where does it end?",
             "Put a quote after the word `night`."
+          ]
+        },
+        {
+          "id": "FND1-p9-c2",
+          "kind": "fix",
+          "title": "The bakery sign",
+          "prompt": "The bakery sign will not show. Run it, read the message, and fix it.",
+          "template": "print(\"Warm bread)\n",
+          "solution": "print(\"Warm bread\")\n",
+          "output": "Warm bread",
+          "hints": [
+            "A string needs a quote at both ends.",
+            "Put a quote after `bread`."
+          ]
+        },
+        {
+          "id": "FND1-p9-c3",
+          "kind": "fix",
+          "title": "The missing start",
+          "prompt": "A parcel app has lost a mark. Run it, read the message, and fix it.",
+          "template": "print(Parcel sent\")\n",
+          "solution": "print(\"Parcel sent\")\n",
+          "output": "Parcel sent",
+          "hints": [
+            "Look where the text begins.",
+            "Put a quote just after `(`."
+          ]
+        },
+        {
+          "id": "FND1-p9-c4",
+          "kind": "fix",
+          "title": "The bracket",
+          "prompt": "A museum screen is broken. Run it, read the message, and fix it.",
+          "template": "print(\"Please do not touch\"\n",
+          "solution": "print(\"Please do not touch\")\n",
+          "output": "Please do not touch",
+          "hints": [
+            "Count the round brackets.",
+            "Add `)` at the very end."
+          ]
+        },
+        {
+          "id": "FND1-p9-c5",
+          "kind": "fix",
+          "title": "Look at the number",
+          "prompt": "Only one line of this gym screen is broken. Run it, read the message, and fix it.",
+          "template": "print(\"Welcome to the gym\")\nprint(\"Lockers are upstairs)\nprint(\"Have fun\")\n",
+          "solution": "print(\"Welcome to the gym\")\nprint(\"Lockers are upstairs\")\nprint(\"Have fun\")\n",
+          "output": "Welcome to the gym\nLockers are upstairs\nHave fun",
+          "hints": [
+            "Which line number is in the message?",
+            "Fix line 2: it needs a quote after `upstairs`."
+          ]
+        },
+        {
+          "id": "FND1-p9-c6",
+          "kind": "fix",
+          "title": "Two mistakes",
+          "prompt": "This pizza order has two broken lines. Fix one, run again, then fix the next. Run it, read the message, and fix it.",
+          "template": "print(\"Order 15\"\nprint(\"Cheese pizza)\n",
+          "solution": "print(\"Order 15\")\nprint(\"Cheese pizza\")\n",
+          "output": "Order 15\nCheese pizza",
+          "hints": [
+            "Each line has one missing mark.",
+            "Line 1 needs `)`. Line 2 needs a quote."
+          ]
+        },
+        {
+          "id": "FND1-p9-c7",
+          "kind": "fix",
+          "title": "Fix and put in order",
+          "prompt": "A car park screen has a missing mark. Its lines are also in the wrong order: the hello goes first. Run it, read the message, and fix it.",
+          "template": "print(\"Pay here)\nprint(\"Hello driver\")\n",
+          "solution": "print(\"Hello driver\")\nprint(\"Pay here\")\n",
+          "output": "Hello driver\nPay here",
+          "hints": [
+            "Fix the mark first. Then think about top and bottom.",
+            "The top line must be `print(\"Hello driver\")`"
           ],
-          "tests": "# --- checks ---\nimport io as _io, contextlib as _cl\n_src = open(__file__, encoding=\"utf-8\").read().split(\"# --- checks ---\")[0]\n_buf = _io.StringIO()\nwith _cl.redirect_stdout(_buf):\n    exec(compile(_src, \"your code\", \"exec\"), {})\n_out = [_l.rstrip() for _l in _buf.getvalue().splitlines()]\n_want = [\"Good night\"]\nassert len(_out) == len(_want), f\"Your program should print {len(_want)} line(s), but it printed {len(_out)}\"\nfor _i, (_g, _w) in enumerate(zip(_out, _want), 1):\n    assert _g == _w, f\"Line {_i} should be {_w!r}, but it is {_g!r}\"\nprint(\"TESTS PASSED\")\n"
+          "concepts": [
+            "fnd.errors",
+            "fnd.print"
+          ]
+        },
+        {
+          "id": "FND1-p9-c8",
+          "kind": "write",
+          "title": "A warning sign",
+          "prompt": "The floor is wet. Make a two-line warning: a big STOP, then the reason. If you get a message, read the last line.",
+          "template": "# write your code here\n",
+          "solution": "print(\"STOP\")\nprint(\"The floor is wet\")\n",
+          "output": "STOP\nThe floor is wet",
+          "hints": [
+            "You need two `print` lines.",
+            "Start with `print(\"STOP\")`"
+          ]
         }
-      ]
+      ],
+      "words": [
+        {
+          "word": "error message",
+          "means": "Python's note that says where it is stuck and why",
+          "later": "reading the lines above the last one, when code calls other code",
+          "later_in": "py.functions"
+        }
+      ],
+      "trap": {
+        "wrong": "print(\"Good night)",
+        "why": "Quotes and brackets come in pairs. If you open one, close it.",
+        "right": "print(\"Good night\")"
+      }
     },
     {
-      "id": "FND1-p10",
       "order": 10,
+      "id": "FND1-p10",
       "title": "One wrong letter",
       "subtitle": "Python reads every letter",
       "concepts": [
         "fnd.errors"
       ],
       "passMark": 0.6,
-      "brief": "A friend writes to you: \"Helo, my friend!\" The word \"Hello\" is wrong, but you still understand.\n\nDoes Python understand small spelling mistakes too?\n\n```python\nPrint(\"Hello\")\n```\n\nLook at the first letter. It's a big `P`.\n\n## Python doesn't know this word\n\n```error\nNameError: name 'Print' is not defined. Did you mean: 'print'?\n```\n\nYou will see a few more lines above this one. You can skip them. Read the last line slowly:\n\n- `NameError` means \"I don't know this name\".\n- `'Print'` is the name it doesn't know.\n- `Did you mean: 'print'?` is Python trying to help you.\n\n## Big and small letters are different\n\nTo you, `Print` and `print` are the same word. To Python, they are two different words, and it knows only the small one.\n\nIt's the cook again. The cook never guesses, not even about one letter.\n\n**Remember:** when you see `NameError`, check your spelling, and check for big letters.\n\n*You know enough for a real program now. Now you'll use all of it.*",
+      "brief": "A friend writes to you: \"Helo, my friend!\" One word is wrong, but you still understand.\n\nDoes Python understand small mistakes too?\n\n```python\nPrint(\"Hello\")\n```\n\n```error\nTraceback (most recent call last):\n  File \"main.py\", line 1, in <module>\n    Print(\"Hello\")\n    ^^^^^\nNameError: name 'Print' is not defined. Did you mean: 'print'?\n```\n\n## Read the last line slowly\n\nA **NameError** means \"I don't know this name\". `'Print'` is the name. `Did you mean: 'print'?` is Python trying to help.\n\nTo Python, `Print` and `print` are two different words. It knows only the small one.\n\n## A missing letter\n\n```python\nprnt(\"Taxi\")\n```\n\n```error\nTraceback (most recent call last):\n  File \"main.py\", line 1, in <module>\n    prnt(\"Taxi\")\n    ^^^^\nNameError: name 'prnt' is not defined. Did you mean: 'print'?\n```\n\n## The lines before it still run\n\n```python\nprint(\"Open\")\npritn(\"Come in\")\n```\n\n```error\nOpen\nTraceback (most recent call last):\n  File \"main.py\", line 2, in <module>\n    pritn(\"Come in\")\n    ^^^^^\nNameError: name 'pritn' is not defined. Did you mean: 'print'?\n```\n\n`Open` showed first. Python stopped only when it reached the unknown name. Fix that word, run again, and it works.\n\n## Where you meet this\n\nTyping slips happen to every programmer. In a real app, one wrong letter can stop a page from loading.\n\nIt's the cook again. The cook never guesses, not even about one letter.\n\n**Remember:** for a `NameError`, check your spelling and your big letters.\n\n*You know enough for a real program now. Now you'll use all of it.*",
       "quiz": [
         {
           "id": "FND1-p10-q1",
@@ -560,6 +891,15 @@
           ],
           "answer": 2,
           "explanation": "All the letters must be there, and they must all be small: `print`."
+        },
+        {
+          "id": "FND1-p10-q4",
+          "type": "short",
+          "prompt": "`pritn(\"Hi\")` gives a `NameError`. Type the word that should be there instead of `pritn`.",
+          "accept": [
+            "print"
+          ],
+          "explanation": "Two letters changed places. Python knows only `print`."
         }
       ],
       "challenges": [
@@ -567,21 +907,133 @@
           "id": "FND1-p10-c1",
           "kind": "fix",
           "title": "Fix one letter",
-          "prompt": "This program should show:\n\n```output\nThe kitchen is open\nCome in\n```\n\nPress **Run my code**, read the last line of the message, and fix the mistake.",
+          "prompt": "The kitchen wants to open, but one line has a mistake. Press **Run my code**, read the last line of the message, and fix it.",
           "template": "print(\"The kitchen is open\")\nPrint(\"Come in\")\n",
           "solution": "print(\"The kitchen is open\")\nprint(\"Come in\")\n",
+          "output": "The kitchen is open\nCome in",
           "hints": [
             "Which line does the message talk about?",
             "Look at the first letter on line 2."
+          ]
+        },
+        {
+          "id": "FND1-p10-c2",
+          "kind": "fix",
+          "title": "The big letter",
+          "prompt": "A library screen will not work. Run it, read the message, and fix it.",
+          "template": "Print(\"Quiet, please\")\n",
+          "solution": "print(\"Quiet, please\")\n",
+          "output": "Quiet, please",
+          "hints": [
+            "Look at the name before the bracket.",
+            "It must be `print`, all small."
+          ]
+        },
+        {
+          "id": "FND1-p10-c3",
+          "kind": "fix",
+          "title": "The lost letter",
+          "prompt": "A ferry sign is broken. Run it, read the message, and fix it.",
+          "template": "prin(\"Boat at noon\")\n",
+          "solution": "print(\"Boat at noon\")\n",
+          "output": "Boat at noon",
+          "hints": [
+            "Count the letters in the first word.",
+            "`print` has five letters. Add the `t`."
+          ]
+        },
+        {
+          "id": "FND1-p10-c4",
+          "kind": "fix",
+          "title": "Swapped letters",
+          "prompt": "A flower stall has a problem. Run it, read the message, and fix it.",
+          "template": "print(\"Roses\")\npirnt(\"Tulips\")\n",
+          "solution": "print(\"Roses\")\nprint(\"Tulips\")\n",
+          "output": "Roses\nTulips",
+          "hints": [
+            "Two letters are in each other's places.",
+            "Line 2 starts with `print(`"
+          ]
+        },
+        {
+          "id": "FND1-p10-c5",
+          "kind": "fix",
+          "title": "Twice wrong",
+          "prompt": "A swimming pool screen has two wrong names. Fix one, run again, then fix the other. Run it, read the message, and fix it.",
+          "template": "Print(\"Pool open\")\nprnt(\"Bring a towel\")\n",
+          "solution": "print(\"Pool open\")\nprint(\"Bring a towel\")\n",
+          "output": "Pool open\nBring a towel",
+          "hints": [
+            "Run again after your first fix.",
+            "Both lines must start with `print(`"
+          ]
+        },
+        {
+          "id": "FND1-p10-c6",
+          "kind": "fix",
+          "title": "Name and mark",
+          "prompt": "A pet shop screen has a wrong name and a missing mark. Run it, read the message, and fix it.",
+          "template": "print(\"Puppy food)\nPrint(\"Cat toys\")\n",
+          "solution": "print(\"Puppy food\")\nprint(\"Cat toys\")\n",
+          "output": "Puppy food\nCat toys",
+          "hints": [
+            "The first message is about a quote.",
+            "Line 1 needs a quote after `food`. Then look at line 2."
           ],
-          "tests": "# --- checks ---\nimport io as _io, contextlib as _cl\n_src = open(__file__, encoding=\"utf-8\").read().split(\"# --- checks ---\")[0]\n_buf = _io.StringIO()\nwith _cl.redirect_stdout(_buf):\n    exec(compile(_src, \"your code\", \"exec\"), {})\n_out = [_l.rstrip() for _l in _buf.getvalue().splitlines()]\n_want = [\"The kitchen is open\", \"Come in\"]\nassert len(_out) == len(_want), f\"Your program should print {len(_want)} line(s), but it printed {len(_out)}\"\nfor _i, (_g, _w) in enumerate(zip(_out, _want), 1):\n    assert _g == _w, f\"Line {_i} should be {_w!r}, but it is {_g!r}\"\nprint(\"TESTS PASSED\")\n"
+          "concepts": [
+            "fnd.errors",
+            "fnd.print"
+          ]
+        },
+        {
+          "id": "FND1-p10-c7",
+          "kind": "fix",
+          "title": "The bank queue",
+          "prompt": "The number must show before the desk. One line has a wrong name, and the order is wrong too. Run it, read the message, and fix it.",
+          "template": "pint(\"Go to desk 2\")\nprint(\"Ticket 31\")\n",
+          "solution": "print(\"Ticket 31\")\nprint(\"Go to desk 2\")\n",
+          "output": "Ticket 31\nGo to desk 2",
+          "hints": [
+            "There are two things to change.",
+            "Put the ticket line on top. Then fix `pint`."
+          ],
+          "concepts": [
+            "fnd.errors",
+            "fnd.print"
+          ]
+        },
+        {
+          "id": "FND1-p10-c8",
+          "kind": "write",
+          "title": "A birthday card",
+          "prompt": "Make a two-line birthday card: the wish, then who it is from (Mina). Check your small and big letters.",
+          "template": "# write your code here\n",
+          "solution": "print(\"Happy birthday!\")\nprint(\"From Mina\")\n",
+          "output": "Happy birthday!\nFrom Mina",
+          "hints": [
+            "One `print` for each line.",
+            "Start with `print(\"Happy`"
+          ]
         }
-      ]
+      ],
+      "words": [
+        {
+          "word": "NameError",
+          "means": "the error for a name Python doesn't know",
+          "later": "catching errors; the other kinds",
+          "later_in": "py.exceptions"
+        }
+      ],
+      "trap": {
+        "wrong": "Print(\"Come in\")",
+        "why": "Big and small letters are different to Python. It only knows the small `print`.",
+        "right": "print(\"Come in\")"
+      }
     }
   ],
   "synthesis": {
     "title": "Your first recipe",
-    "brief": "Look at what you know now:\n\n- The **CPU** works, the **RAM** holds what is in use now, and the **disk** keeps.\n- A **program** is a list of steps.\n- **Python** reads your steps, from top to bottom.\n- `print` shows text on the screen.\n- An **error message** tells you where to look.\n\nAt the start, these were only strange words.\n\n## Where does your code live?\n\nYou type your code in a box on this page. But the box is only for practice.\n\nWhen you press the button, your code goes into a **file** named `main.py`, on your own computer. Then Python runs that file.\n\nReal programs are files too. A small one is one file. A big app is many files, and people work on them together.\n\n## Now it's your turn\n\nHere are a few questions about all of it. Then you'll write a small program by yourself.\n\n*Next, your tutor will help you make your own file and run it, with no box and no website.*",
+    "brief": "Look at what you know now:\n\n- The **CPU** works, the **RAM** holds what is in use now, and the **disk** keeps.\n- A **program** is a list of steps.\n- **Python** reads your steps, from top to bottom.\n- `print` shows text on the screen.\n- An **error message** tells you where to look.\n\nAt the start, these were only strange words.\n\n## Where does your code live?\n\nYou type your code in a box on this page. But the box is only for practice.\n\nWhen you press the button, your code goes into a **file** named `main.py`, on your own computer. Then Python runs that file.\n\nReal programs are files too. A small one is one file. A big app is many files, and people work on them together.\n\n## Now it's your turn\n\nHere are a few questions about all of it. Then you'll make three small programs work.\n\n*Next, your tutor will help you make your own file and run it, with no box and no website.*",
     "explain_prompt": "Tell a friend what happens when you run a small Python program. Use the kitchen if it helps. Simple words are good.",
     "quiz": [
       {
@@ -660,19 +1112,52 @@
     "challenges": [
       {
         "id": "FND1-s-c1",
+        "kind": "fix",
+        "title": "The school bell",
+        "prompt": "A school screen has more than one mistake. Run it, read, fix, and run again.",
+        "template": "print(\"The bell rang)\nPrint(\"Go to class\")\n",
+        "solution": "print(\"The bell rang\")\nprint(\"Go to class\")\n",
+        "output": "The bell rang\nGo to class",
+        "hints": [
+          "Fix what the message says. Then run again.",
+          "Line 1 needs a quote. Then look at the first letter of line 2."
+        ],
+        "concepts": [
+          "fnd.errors"
+        ]
+      },
+      {
+        "id": "FND1-s-c2",
+        "kind": "fix",
+        "title": "The washing machine",
+        "prompt": "A washing machine shows its steps as wash, rinse, spin. This program has a broken line and a wrong order.",
+        "template": "print(\"Spin\")\nprint(\"Wash\")\nprnt(\"Rinse\")\n",
+        "solution": "print(\"Wash\")\nprint(\"Rinse\")\nprint(\"Spin\")\n",
+        "output": "Wash\nRinse\nSpin",
+        "hints": [
+          "First fix the name. Then look at the order.",
+          "The top line must be `print(\"Wash\")`"
+        ],
+        "concepts": [
+          "fnd.print",
+          "fnd.errors"
+        ]
+      },
+      {
+        "id": "FND1-s-c3",
         "kind": "write",
         "title": "A recipe card",
-        "prompt": "Write a program that shows these three lines:\n\n```output\nToast\n1. Put bread in the toaster\n2. Wait\n```\n\nThis time you start from an empty page. You can do it.",
+        "prompt": "Write a recipe card for toast: the name, then step 1 (put bread in the toaster), then step 2 (wait). This time you start from an empty box. You can do it.",
         "template": "# write your three lines here\n",
         "solution": "print(\"Toast\")\nprint(\"1. Put bread in the toaster\")\nprint(\"2. Wait\")\n",
         "hints": [
           "You need one `print` for each line.",
           "If you see an error, find the line number, then read the last line."
         ],
-        "tests": "# --- checks ---\nimport io as _io, contextlib as _cl\n_src = open(__file__, encoding=\"utf-8\").read().split(\"# --- checks ---\")[0]\n_buf = _io.StringIO()\nwith _cl.redirect_stdout(_buf):\n    exec(compile(_src, \"your code\", \"exec\"), {})\n_out = [_l.rstrip() for _l in _buf.getvalue().splitlines()]\n_want = [\"Toast\", \"1. Put bread in the toaster\", \"2. Wait\"]\nassert len(_out) == len(_want), f\"Your program should print {len(_want)} line(s), but it printed {len(_out)}\"\nfor _i, (_g, _w) in enumerate(zip(_out, _want), 1):\n    assert _g == _w, f\"Line {_i} should be {_w!r}, but it is {_g!r}\"\nprint(\"TESTS PASSED\")\n",
         "concepts": [
           "fnd.print"
-        ]
+        ],
+        "output": "Toast\n1. Put bread in the toaster\n2. Wait"
       }
     ]
   }

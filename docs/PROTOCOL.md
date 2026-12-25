@@ -96,12 +96,31 @@ spaces"), and run the snippet yourself to confirm the answer.
 | **`title`** | string | |
 | **`prompt`** | string | Markdown. State the exact function signature and the behaviour being tested. |
 | **`template`** | string | Starter code shown in the editor. **Must fail the tests.** |
-| **`tests`** | string | Hidden. Appended after the learner's code and run as one file. Must `print("TESTS PASSED")` at the end when everything passes. Never sent to the browser. |
+| `output` / `cases` / `must_use` | | The easy way to check a program that prints: see "Simple checks" below. One of `output`, `cases` or `tests` is required. |
+| `tests` | string | For anything else, e.g. a function they define. Hidden. Appended after the learner's code and run as one file. Must `print("TESTS PASSED")` at the end when everything passes. Never sent to the browser. |
 | `solution` | string | Complete code that passes. **Required by `push`.** Never sent to the browser. |
 | `kind` | `"fill"` \| `"fix"` \| `"write"` | Badge only. Default `write`. |
 | `hints` | string[] | Revealed on demand; opening them logs `hint_opened`. |
 | `stdin` | string | Optional. What the program's `input()` reads during the tests (lines separated by `\n`). Without it, `input()` gets nothing and raises `EOFError`. |
 | `timeout` | number | Seconds, max 10. Default 5. |
+
+**Simple checks.** For a program that prints, say what it must print; the app makes the hidden tests, the friendly messages and the
+"must print exactly this" screen in the prompt. Don't repeat the output in the prompt.
+
+```json
+{"id": "PY4-p4-c1", "kind": "write", "title": "One year older", "prompt": "Read an age and print the age next year.",
+ "template": "# write your code here\n", "solution": "age = int(input())\nprint(age + 1)\n",
+ "cases": [{"stdin": "7", "output": "8"}, {"stdin": "20", "output": "21"}],
+ "hints": ["What does input() give you: text or a number?", "Put int( ) around input()."]}
+```
+
+- `output`: the exact text, lines separated by `\n`. Use it when there's only one right answer to show (`print("Hello")`).
+- `cases`: the program must pass all of them; the learner sees the first. **Use two or more, so typing the answer in doesn't pass.**
+  `stdin` is what the person types (one line per `input()`). For a program with a given value, change it in the later cases:
+  `[{"output": "Hi Ada!"}, {"set": {"name": "Leo"}, "output": "Hi Leo!"}]` runs it again with `name = "Leo"`.
+- `must_use`: pieces that must be in the code, like `["int("]` or `["+"]`. Only when the output alone can't tell. Spaces, comments and the
+  kind of quote don't matter. Leave room for other good solutions.
+- The message in `input("Age? ")` isn't part of the checked output.
 
 How the runner works: `learner_code + "\n\n" + tests` is written to a temp file and run with
 the runner Python (3.10+, `-I -u`) in a fresh process group. It's killed at `timeout`. **Passed** means exit code 0
@@ -141,7 +160,9 @@ In a parts module the top level keeps `id`, `track`, `title`, `subtitle`, `order
 | `parts[]` | **`id`** | string | Same id rules as a lesson. Unique within the lesson and across lessons. |
 | | **`title`**, **`brief`** | string | |
 | | **`quiz`** | array | ≥1 question. 3–8 accepted (warning outside that range). With 4 questions, set `passMark` to 0.75 so one miss still passes (a warning says so if you don't). |
-| | `challenges` | array | Optional, same shape as flat challenges. |
+| | `challenges` | array | Optional, same shape as flat challenges. Once a part has code, 6–10 small ones, easy to harder. |
+| | `trap` | object | Optional. The one mistake people really make here: `{"wrong": "code", "why": "one plain sentence", "right": "code"}`. Shown side by side under the brief, and collected on the **My words** page. |
+| | `words` | array | Optional. `[{"word": "operator", "means": "a sign that does a job, like `+`"}]`. Shown in a box under the brief; listed by `labctl words`. Optional `also`: other answers to accept when they type it (`["text"]`). Optional `later` (what the simple version leaves out) and `later_in` (the concept that goes deeper) are notes for the tutor: `next --json` returns them as `already_met` when that concept is up. |
 | | `order` | number | Sort key; defaults to array position. Decimals are fine: `3.5` adds a part between 3 and 4. |
 | | `subtitle` | string | |
 | | `passMark` | number | Fraction in (0, 1]. Default 0.8. Pass = `ceil(total × passMark)`. |
@@ -311,6 +332,7 @@ lesson that owns the question or challenge, even during spaced review.
 | `lesson_finished` | `lesson_id` | first Finish lesson click |
 | `explain` | `lesson_id, text` | explain-back saved |
 | `feel` | `lesson_id, rating` (`too_easy`\|`just_right`\|`too_hard`), optional `part_id` | "How did that feel?" after a quiz and on the wrap-up. A fact for the tutor's pace judgment. |
+| `word_answer` | `word, correct, given, hint, picked` | The learner found a word from its meaning (picked from choices, or typed) on the **My words** page. `labctl words` counts them. |
 | `hint_opened` | `lesson_id, challenge_id`, optional `part_id` | The learner opened a challenge's hints. |
 | `feedback` | `lesson_id, signal` (`harder`\|`easier`) | only in old logs (no longer written); read as `too_easy`/`too_hard` |
 | `request_next` | `note`, optional `lesson_id` | Request next |
@@ -362,7 +384,8 @@ part that owns the question.
   "srs": {"A2D-q2": {"reps": 0, "interval": 1, "ease": 2.3, "lapses": 1, "due": "2026-12-16", "last": "2026-12-15"}},
   "fumbles": {"A2D-q2": {"qid": "A2D-q2", "moduleId": "A2-drill-timeouts", "count": 1, "last": "2026-12-15"}},
   "streak": {"count": 1, "lastDay": "2026-12-15"},
-  "seenInbox": {"A2-drill-timeouts": "2026-12-15T15:00:00Z"}
+  "seenInbox": {"A2-drill-timeouts": "2026-12-15T15:00:00Z"},
+  "words": {"operator": {"days": 2, "last": "2026-12-15"}}
 }
 ```
 

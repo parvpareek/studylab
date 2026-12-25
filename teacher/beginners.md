@@ -81,11 +81,13 @@ whose first language isn't English: warm and simple, never babyish. `teacher/tem
 5. **Use it.** A question about daily life: "The power goes out. Where is your letter?"
 
 **Keep the density low:**
-- 100–200 words in a part. If a part feels full, split it.
+- 100–200 words of explaining in a part before any code, 150–300 once there's code. If a part feels full, split it. Short doesn't
+  mean thin: give 3–4 small examples (they don't count as words) and say where they'd meet this in real life.
 - At most **one new idea** in a part. Meeting names (step 1) counts as one idea.
 - Short sentences: mostly under 12 words, never over 20. One thought in each.
 - Common words. If a ten-year-old wouldn't know it, use another word or explain it right there. No idioms, no wordplay.
 - Leave out what they don't need yet ("interpreter", "low-level language"). Later is fine.
+- **Do teach the real words**, one at a time, after they've seen the thing work: "This sign is called an *operator*" (`04-author.md` §4).
 - Never put a new term, its meaning and its analogy in one bullet. That's three things at once.
 - Say the important thing again, in the same words. Repeating helps; a new synonym each time confuses.
 - 3 easy questions in a part with nothing to type (`"passMark": 0.6`), and wrong answers that aren't tricky.
@@ -106,9 +108,36 @@ it. Two outlines to copy the step size from:
 | 9 | Mix: a name card that changes | Mix: a ticket price by age |
 | 10 | Mix: find and fix three broken lines | Mix: a tiny quiz that says right or wrong |
 
-**Every part ends with them doing something that works.** Once there's code, that's a tiny exercise in every part. The loop is:
+**Every part ends with them doing something that works.** Once there's code, that's about eight tiny exercises in every part (`04-author.md` §4), the first ones almost the same. The loop is:
 a little effort → it works → they see what they can do now → they want the next one. So make the effort real but small, let
 the result show on the screen, and name the win exactly ("You just made a program that decides"), never "Great job!".
 
 After a few lessons that go well, slowly make the parts a little fuller. Some learners tell you in chat that English is new
 to them, or write in short, simple English: keep this style for them at any level, even when the ideas get harder.
+
+## 5. The traps beginners in Python really fall into
+
+Show each one **in the part where it can first happen**, not as a list. One per part, as its `trap`.
+
+| Topic | They write | What happens |
+|---|---|---|
+| Text | `print(Hello)` | No quotes: Python looks for a *name* called Hello. NameError. |
+| | `'It's open'` | The apostrophe ends the text. Use `"It's open"`. |
+| | `"Good" + "day"` | No space appears by itself: `Goodday`. |
+| Names | `print("name")` | Quotes: prints the word *name*, not what's inside it. |
+| | `Score = 10`, then `print(score)` | Big and small letters make different names. |
+| f-strings | `print("Hi {name}")` | No `f`: the curly brackets are shown as they are. |
+| | `f"Next: {n} + 1"` | The sum is outside the brackets, so it's only text. |
+| Input | `input() + 1` | `input()` always gives text. TypeError. |
+| Numbers | `"5" + "3"` | Text is joined: `53`, not 8. |
+| | `int("3.5")` | ValueError. Use `float("3.5")`. |
+| | `10 / 2` | Division always gives a decimal number: `5.0`. |
+| `if` | `if age = 18:` | One `=` stores, two `==` compare. SyntaxError. |
+| | no `:` at the end, or no spaces before the next line | SyntaxError or IndentationError. |
+| Loops | `range(5)` | 0 to 4. It stops *before* 5. |
+| | `total = 0` inside the loop | It starts again from 0 every time. |
+| Lists | `items[3]` in a list of 3 | Counting starts at 0, so the last one is `items[2]`. IndexError. |
+| | `items = items.append("x")` | `append` changes the list and gives back `None`. |
+| Functions | `print` where `return` is needed | It shows the answer, but the program can't use it. |
+
+What *this* learner gets wrong comes first: `learner/mistakes.md`, then this list.

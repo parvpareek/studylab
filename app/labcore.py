@@ -110,7 +110,7 @@ MAX_CODE = 200_000
 DEFAULT_TIMEOUT = 5.0
 MAX_TIMEOUT = 10.0
 PASS_MARKER = "TESTS PASSED"
-SECRET_CHALLENGE_KEYS = ("tests", "solution")
+SECRET_CHALLENGE_KEYS = ("tests", "solution", "output", "cases", "must_use")
 
 
 MIN_PYTHON = (3, 10)
@@ -178,6 +178,7 @@ def _load_dir(folder: Path, origin: str) -> list:
             print(f"bad content file {p}: {e}", file=sys.stderr, flush=True)
             continue
         if isinstance(m, dict) and m.get("id"):
+            expand_checks(m)
             m["_file"] = str(p)
             # "content" = installed from a pack (source.pack set); "inbox" = pushed by the tutor
             src = m.get("source") if isinstance(m.get("source"), dict) else {}
@@ -310,6 +311,94 @@ def event_part_id(unit_key):
     return None if unit_key in (None, SYNTHESIS) else unit_key
 
 
+# Hidden tests made from an exercise's `output` / `cases` / `must_use` (docs/PROTOCOL.md, "Simple checks").
+_CHECKS = '''
+# --- checks ---
+import ast as _ast, contextlib as _cl, io as _io, tokenize as _tk
+_src = open(__file__, encoding="utf-8").read().split("# --- checks ---")[0]
+_code = "".join(_t.string for _t in _tk.generate_tokens(_io.StringIO(_src).readline) if _t.type != _tk.COMMENT).replace(" ", "").replace("'", '"')
+def _run(_case):
+    _tree, _typed = _ast.parse(_src), iter(_case.get("stdin", "").splitlines())
+    for _name, _value in _case.get("set", {}).items():
+        _line = next((_n for _n in _tree.body if isinstance(_n, _ast.Assign) and _ast.unparse(_n.targets[0]) == _name), None)
+        assert _line, f"Keep the line that starts with {_name} = "
+        _line.value = _ast.copy_location(_ast.parse(repr(_value), mode="eval").body, _line.value)
+        _ast.fix_missing_locations(_tree)
+    def _input(_message=""):
+        try:
+            return next(_typed)
+        except StopIteration:
+            raise EOFError("your program asks for more answers than the person typed") from None
+    _buf = _io.StringIO()
+    with _cl.redirect_stdout(_buf):
+        exec(compile(_tree, "main.py", "exec"), {"__name__": "__main__", "input": _input})
+    return [_l.rstrip() for _l in _buf.getvalue().rstrip().splitlines()]
+def _check(_case, _first):
+    _when = []
+    if _case.get("stdin"):
+        _when.append("the person types " + " then ".join(_case["stdin"].splitlines()))
+    _when += [f"{_k} is {_v!r}" for _k, _v in _case.get("set", {}).items()]
+    _pre = "" if _first or not _when else f"It works the first time. But when {' and '.join(_when)}: "
+    try:
+        _got = _run(_case)
+    except AssertionError:
+        raise
+    except Exception as _e:
+        raise AssertionError(f"{_pre}Python stopped with {type(_e).__name__}: {_e}") from None
+    _want = [_l.rstrip() for _l in _case["output"].rstrip().splitlines()]
+    for _i, (_g, _w) in enumerate(zip(_got, _want), 1):
+        assert _g == _w, f"{_pre}Line {_i} should be {_w!r}, but it is {_g!r}"
+    _n = f"{len(_want)} line" + "s" * (len(_want) != 1)
+    assert len(_got) == len(_want), f"{_pre}Your program should print {_n}, but it printed {len(_got)}"
+for _i, _case in enumerate(_CASES):
+    _check(_case, _i == 0)
+for _word in _MUST_USE:
+    assert _word.replace(" ", "").replace("'", '"') in _code, f"The output is right! Now do it with {_word} in your code"
+print("TESTS PASSED")
+'''
+
+
+def _cases(ch: dict) -> list:
+    return ch["cases"] if ch.get("cases") else [{"output": ch["output"]}] if _is_str(ch.get("output")) else []
+
+
+def expand_checks(m: dict) -> None:
+    """Give every exercise with a plain expected output its hidden tests, its input, and the output shown in its prompt."""
+    for _, _, _, ch in iter_challenges(m):
+        if not isinstance(ch, dict) or ch.get("tests") or not (_cases(ch) and _bad_checks(ch) is None):
+            continue
+        cases, first = _cases(ch), _cases(ch)[0]
+        ch["tests"] = _CHECKS.replace("# --- checks ---\n", f"# --- checks ---\n_CASES = {cases!r}\n_MUST_USE = {ch.get('must_use') or []!r}\n", 1)
+        if first.get("stdin"):
+            ch["stdin"] = first["stdin"]
+        if _is_str(ch.get("prompt")) and "```output" not in ch["prompt"]:
+            typed = " then ".join(f"`{line}`" for line in first.get("stdin", "").splitlines())
+            ch["prompt"] += (f"\n\nWhen the person types {typed}, the screen shows:" if typed else "") \
+                + f"\n\n```output\n{first['output'].rstrip()}\n```"
+            if len(cases) > 1:
+                names = sorted({k for c in cases for k in c.get("set", {})})
+                ch["prompt"] += "\n\nIt must also work for other " + ("answers." if typed else f"values of {' and '.join(f'`{n}`' for n in names)}.")
+
+
+def _bad_checks(ch: dict) -> str | None:
+    """What's wrong with an exercise's `output` / `cases` / `must_use`, or None."""
+    if "output" in ch and not _is_str(ch["output"]):
+        return "output must be the exact text the program prints"
+    if "cases" in ch:
+        cs = ch["cases"]
+        if "output" in ch:
+            return "use output or cases, not both"
+        if not (isinstance(cs, list) and cs and all(isinstance(c, dict) and _is_str(c.get("output")) for c in cs)):
+            return "cases must be a list like [{\"stdin\": \"7\", \"output\": \"8\"}]"
+        for c in cs:
+            if set(c) - {"stdin", "set", "output"} or not isinstance(c.get("stdin", ""), str) or not isinstance(c.get("set", {}), dict):
+                return "a case has only output, stdin (text) and set ({\"name\": value})"
+        if cs[0].get("set"):
+            return "the first case is the program as it stands; put 'set' in the later ones"
+    mu = ch.get("must_use", [])
+    return None if isinstance(mu, list) and all(_is_str(x) for x in mu) else "must_use must be a list of code pieces, like [\"int(\"]"
+
+
 def _strip_secrets(node) -> None:
     """Remove tests/solution from every challenge, at any depth (flat, parts, synthesis)."""
     if isinstance(node, dict):
@@ -428,10 +517,11 @@ KNOWN_MODULE_KEYS = {
 }
 LESSON_ROLES = ("lesson", "diagnostic", "review", "capstone")
 PART_KEYS = {"id", "order", "title", "subtitle", "minutes", "brief", "quiz", "challenges", "passMark", "connects",
-             "concepts", "planned"}
+             "concepts", "planned", "words", "trap"}
 INTRO_KEYS = {"title", "subtitle", "minutes", "brief", "goals"}
 SYNTHESIS_KEYS = {"title", "subtitle", "minutes", "brief", "quiz", "challenges", "passMark", "explain_prompt"}
 PART_QUIZ_RANGE = (3, 8)
+PART_CHALLENGE_RANGE = (6, 10)   # once a part has code; many small ones, easy to hard
 SYNTHESIS_QUIZ_RANGE = (5, 20)
 SYNTHESIS_CHALLENGE_RANGE = (1, 4)
 
@@ -480,7 +570,13 @@ def _check_challenge(c, i: int, errs: list, warns: list, prefix: str = ""):
         errs.append(f"{where}: must be an object")
         return
     where = f"{prefix}challenges[{i}] ({c.get('id', '?')})"
-    for key in ("id", "title", "prompt", "template", "tests"):
+    bad = _bad_checks(c)
+    if bad:
+        errs.append(f"{where}: {bad}")
+        return
+    if "tests" not in c:
+        errs.append(f"{where}: needs 'output', 'cases' or 'tests' to check it")
+    for key in ("id", "title", "prompt", "template"):
         if not _is_str(c.get(key)):
             errs.append(f"{where}: missing '{key}'")
     if c.get("kind", "write") not in CHALLENGE_KINDS:
@@ -559,6 +655,25 @@ def _check_part(p, i: int, errs: list, warns: list):
         _warn_range(n, PART_QUIZ_RANGE, "quiz questions", label, warns)
         if n > 3 and pass_need(n, _num(p.get("passMark"), PARTS_PASS)) == n:
             warns.append(f"{label}: one wrong answer fails this {n}-question quiz; set \"passMark\": 0.75")
+    chs, quiz = (p[k] if isinstance(p.get(k), list) else [] for k in ("challenges", "quiz"))
+    if chs:
+        _warn_range(len(chs), PART_CHALLENGE_RANGE, "exercises", label, warns)
+        if len(quiz) > 2 and all(isinstance(q, dict) and q.get("type") == "mcq" for q in quiz):
+            warns.append(f"{label}: every question is multiple choice; make one or two 'predict' or 'short', so they type the answer")
+    words = p.get("words", [])
+    if not (isinstance(words, list) and all(isinstance(w, dict) and _is_str(w.get("word")) and _is_str(w.get("means")) for w in words)):
+        errs.append(f"{label}: words must be a list like [{{\"word\": \"operator\", \"means\": \"a sign that does a job, like +\"}}]")
+    if any(isinstance(w, dict) and not (isinstance(w.get("also", []), list) and all(_is_str(a) for a in w.get("also", []))) for w in words if isinstance(words, list)):
+        errs.append(f"{label}: a word's 'also' must be a list of other answers to accept")
+    trap = p.get("trap")
+    if trap is not None and not (isinstance(trap, dict) and all(_is_str(trap.get(k)) for k in ("wrong", "why", "right"))):
+        errs.append(f"{label}: trap must be {{\"wrong\": code, \"why\": one plain sentence, \"right\": code}}")
+    known = curriculum_concepts()
+    for w in words if isinstance(words, list) else []:
+        if isinstance(w, dict) and not all(isinstance(w.get(k, ""), str) for k in ("later", "later_in")):
+            errs.append(f"{label}: 'later' (what you left out) and 'later_in' (the concept that goes deeper) must be text")
+        elif isinstance(w, dict) and w.get("later_in") and known is not None and w["later_in"] not in known:
+            warns.append(f"{label}: word {w.get('word')!r} says later_in {w['later_in']!r}, which isn't in the curriculum")
     unknown = sorted(set(p) - PART_KEYS)
     if unknown:
         warns.append(f"{label}: unknown keys (ignored by the app): {unknown}")
@@ -800,6 +915,8 @@ def validate_module(m, require_solution: bool = False, run_code: bool = True, ot
     warns: list = []
     if not isinstance(m, dict):
         return ["lesson must be a JSON object"], warns
+    m = copy.deepcopy(m)
+    expand_checks(m)
     _check_top(m, errs, warns)
     _check_concepts(m, errs, warns)
     _check_ids_and_refs(m, load_raw_modules() if others is None else others, errs, warns)
@@ -831,6 +948,7 @@ EVENT_TYPES = {
     "intro_read", "part_started", "part_finished", "synthesis_finished",
     "question",                                   # "Ask tutor" from the app (also an outbox message)
     "feel",                                       # one-tap "too easy / just right / too hard" after a quiz
+    "word_answer",                                # typed a word on the My words page
     "hint_opened",                                # learner opened a challenge's hints
 }
 FEEL_RATINGS = ("too_easy", "just_right", "too_hard")

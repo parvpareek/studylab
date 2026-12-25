@@ -7,6 +7,8 @@ The tutor gives you: the lesson file, its size limit, what earlier lessons taugh
 
 Parts marked `planned` aren't written yet: check only that their titles make a sensible path.
 
+Read `teacher/principles.md` first: a lesson that passes every check below but breaks one of those is a *must fix*.
+
 Look for:
 1. **Untaught:** a question or challenge needing something neither this lesson nor an earlier one taught.
 2. **Ambiguous:** more than one defensible answer, a trick wording, or an `accept` list missing an obvious variant.
@@ -16,9 +18,14 @@ Look for:
    solution and run it: `./labctl validate` runs only the official one. Also: failure messages that wouldn't tell
    the learner what to fix.
 5. **Repeats:** a synthesis challenge that is a worked example from the briefs, so passing it shows memory, not skill.
-6. **Size:** over the brief's limit on parts, questions or challenges. Always a *must fix*; say what to cut.
-7. **Fit:** nothing that works at the end of a part, jargon this learner doesn't have yet.
-8. **Reading it.** For each part, answer yes or no. Two or more "no" in a part is a *must fix*; quote the line.
+6. **Size:** too many parts, questions or words of explaining (code and exercises don't count), **or too little practice**: under 6
+   exercises or 3 examples in a part with code. Always a *must fix*.
+7. **Practice:** do the exercises in order. Do the first three feel easy? Is each one only a small step from the last? Does the last
+   start from an empty box? Try to **cheat**: type the answer in, or change the given values. If that passes, it's a *must fix*.
+8. **Words:** a real word (operator, argument…) used but never explained, explained loosely, or missing where one is needed.
+   Also **too deep too early**: anything they don't need to use it today (move it to `later`), or a simple version that isn't true.
+9. **Fit:** nothing that works at the end of a part, jargon this learner doesn't have yet.
+10. **Reading it.** For each part, answer yes or no. Two or more "no" in a part is a *must fix*; quote the line.
    - **Curious?** Does it open with a concrete problem and a real question, before any explanation or term?
    - **Answered?** Does the part answer that question, and does its end make you want the next one?
    - **Explained?** Is each idea explained (what for, what happened, when to use it), or only listed like notes?
@@ -27,7 +34,7 @@ Look for:
    - **Simple?** Would someone with basic English follow every sentence? Quote hard words, idioms, and any line that brings in
      two new things at once. For a first-time learner, also check `teacher/beginners.md` §4.
    - **Narrow quiz?** Does every question test this part's idea and nothing else?
-9. **Order:** list the parts' questions in sequence. Say where one doesn't follow from the last, or where two parts could swap
+11. **Order:** list the parts' questions in sequence. Say where one doesn't follow from the last, or where two parts could swap
    without anyone noticing.
 
 Return a list, most serious first, each item: `must fix` or `consider`, the item id, the problem in one line, and

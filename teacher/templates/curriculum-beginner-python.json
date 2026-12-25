@@ -81,7 +81,7 @@
     },
     {
       "id": "py.strings",
-      "title": "Text: strings, quotes, joining, f-strings",
+      "title": "Text: strings, quotes, joining",
       "track": "PY",
       "prereqs": [
         "fnd.print"
@@ -100,11 +100,31 @@
       "modules": []
     },
     {
+      "id": "py.sums",
+      "title": "Sums: + - * /, whole and leftover (// and %)",
+      "track": "PY",
+      "prereqs": [
+        "py.variables"
+      ],
+      "status": "todo",
+      "modules": []
+    },
+    {
+      "id": "py.f-strings",
+      "title": "Values inside a sentence: f-strings",
+      "track": "PY",
+      "prereqs": [
+        "py.sums"
+      ],
+      "status": "todo",
+      "modules": []
+    },
+    {
       "id": "py.input",
       "title": "Asking the user: input() always gives text",
       "track": "PY",
       "prereqs": [
-        "py.variables"
+        "py.f-strings"
       ],
       "status": "todo",
       "modules": []

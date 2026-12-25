@@ -14,6 +14,7 @@
 ## Build the concept map
 
 A **concept** is one topic that gets its own lesson: ten small parts by default.
+A skill they'll type all the time (f-strings, basic sums, `if`) is its own concept, never a line inside another one.
 "Dictionaries" is a concept; "dictionaries, lists and grouping data" is several, so split it; "the `get` method" is one
 part of a lesson, not a concept.
 

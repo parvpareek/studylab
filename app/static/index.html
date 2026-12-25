@@ -161,10 +161,11 @@
   .wrong-item .wa{color:var(--muted); font-size:15px; white-space:pre-line}
 
   /* code exercises */
-  .chips{display:flex; flex-wrap:wrap; gap:8px; margin-bottom:18px}
-  .chip{background:none; border:1px solid var(--line2); border-radius:16px; padding:4px 14px; font-size:14px; cursor:pointer}
-  .chip.active{border-color:var(--blue); background:var(--blue-soft); color:var(--blue); font-weight:600}
-  .chip.done::after{content:" ✓"; color:var(--good)}
+  .steps{display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:20px; padding-top:4px; font-size:14px; color:var(--muted)}
+  .steps span{margin-right:6px}
+  .step{width:30px; height:30px; border-radius:50%; background:none; border:2px solid var(--line2); font-size:14px; font-weight:600; line-height:1; padding:0; cursor:pointer}
+  .step.done{border-color:var(--good); color:var(--good)}
+  .step.active{border-color:var(--blue); background:var(--blue); color:var(--on-blue)}
   .code-head{font-size:22px; margin-bottom:8px}
   .ch-prompt{font-size:17px; margin-bottom:20px}
   .ch-prompt p{margin:0 0 12px}
@@ -195,6 +196,22 @@
   .part-card.now .btn{margin-top:14px}
   .pc-meta{font-size:14px; color:var(--muted); margin-top:2px}
   .part-card > .link{align-self:flex-start; line-height:34px}
+  .words{background:var(--blue-soft); border-radius:10px; padding:16px 20px; margin-top:24px}
+  .words h2{font-size:16px; margin-bottom:6px}
+  .words dl{display:grid; grid-template-columns:auto 1fr; gap:4px 18px; margin:0}
+  .words dt{font-weight:700} .words dd{margin:0}
+  .words code{background:var(--bg)}
+  .trap{border:1px solid var(--line); border-radius:10px; padding:16px 20px; margin-top:24px}
+  .trap h2{font-size:16px; margin-bottom:10px}
+  .trap-pair{display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:14px}
+  .trap-pair > div{min-width:0}
+  .trap-pair > div > span{display:block; font-size:14px; font-weight:600; margin-bottom:4px}
+  .trap-pair > div > .ok,.word-list .ok{color:var(--good)} .trap-pair > div > .no{color:var(--bad)}
+  .trap-pair pre{margin-bottom:10px}
+  .trap-row{border-bottom:1px solid var(--line); padding:12px 4px}
+  .trap-row summary{cursor:pointer} .trap-row[open] summary{margin-bottom:12px; font-weight:600}
+  .word-list > div{display:grid; grid-template-columns:170px 1fr; gap:4px 18px; padding:12px 4px; border-bottom:1px solid var(--line)}
+  .word-list dt{font-weight:700} .word-list dd{margin:0}
   .connects{font-size:14px; color:var(--muted); margin:18px 0 0}
   .legacy-note{font-size:14px; color:var(--muted); margin-top:12px}
   .goals{margin:0} .goals li{margin:5px 0}
@@ -257,6 +274,7 @@
     .main{overflow:visible; padding:24px 18px 72px}
     .mod-head h1,.home-head h1{font-size:26px}
     .card{padding:18px}
+    .word-list > div{grid-template-columns:1fr}
     .inbox-item{flex-direction:column; align-items:flex-start}
     #toast{left:12px; right:12px; bottom:12px; max-width:none}
   }
@@ -538,7 +556,7 @@ function unitOf(m, partId){
   const parts = orderedParts(m), p = parts.find(x => x.id === partId);
   if(!p) return null;
   return { kind: "part", m, partId: p.id, id: p.id, index: parts.indexOf(p) + 1, title: p.title || p.id,
-    subtitle: p.subtitle || "", brief: p.brief || "", quiz: p.quiz || [], challenges: p.challenges || [],
+    subtitle: p.subtitle || "", brief: p.brief || "", words: p.words || [], trap: p.trap || null, quiz: p.quiz || [], challenges: p.challenges || [],
     passMark: numOr(p.passMark, 0.8), needBrief: true,
     connects: Array.isArray(p.connects) ? p.connects : [], planned: p.planned === true };
 }
@@ -743,6 +761,10 @@ function checkAnswer(q, given){
 /* ---------- navigation ---------- */
 function goHome(){
   S.view = "home"; S.quiz = null; S.moduleId = null; S.partId = null; S.challengeId = null; S.run = null;
+  render(true);
+}
+function goWords(){
+  S.view = "words"; S.quiz = null; S.moduleId = null; S.partId = null; S.challengeId = null; S.run = null; S.words = null;
   render(true);
 }
 function goInbox(){
@@ -965,7 +987,9 @@ function renderLearn(u){
       <div class="learn-foot"><button class="btn primary" onclick="markBriefRead()">${u.quiz.length ? "Go to the quiz" : "Go to the code"}</button></div>`;
   }
   const connects = (u.connects || []).length ? `<p class="connects">Uses what you learned in ${u.connects.map(esc).join("; ")}.</p>` : "";
-  return `<article class="prose">${md(u.brief || "")}</article>${connects}
+  const words = (u.words || []).length ? `<section class="words"><h2>${u.words.length === 1 ? "A word to know" : "Words to know"}</h2><dl>${u.words.map(w =>
+    `<dt>${esc(w.word)}</dt><dd>${inline(w.means)}</dd>`).join("")}</dl></section>` : "";
+  return `<article class="prose">${md(u.brief || "")}</article>${u.trap ? `<section class="trap"><h2>Common mistake</h2>${trapHtml(u.trap)}</section>` : ""}${words}${connects}
     <div class="learn-foot"><button class="btn primary" onclick="markBriefRead()">Go to the quiz</button></div>`;
 }
 function renderQuiz(u){
@@ -1128,7 +1152,10 @@ function renderQuizSummary(){
 }
 
 /* ---------- code challenges ---------- */
-function setChallenge(cid){ S.challengeId = cid; S.run = null; render(); }
+function setChallenge(cid){
+  S.challengeId = cid; S.run = null; render();
+  const top = document.querySelector(".steps"); if(top) top.scrollIntoView({ block: "start" });
+}
 function toggleHint(cid){
   S.hintOpen[cid] = !S.hintOpen[cid];
   const u = curUnit();
@@ -1144,13 +1171,14 @@ function renderCode(u){
   const c = ensureChallenge(p, ch.id);
   const code = c.code || ch.template || "";
   const out = (S.run && S.run.challengeId === ch.id) ? S.run : null;
-  const nextCh = chs.find(x => x.id !== ch.id && !(p.challenges[x.id] && p.challenges[x.id].passed));
-  const chips = chs.length > 1 ? `<div class="chips">${chs.map(x => {
-    const done = p.challenges && p.challenges[x.id] && p.challenges[x.id].passed;
-    return `<button class="chip ${x.id === ch.id ? "active" : ""} ${done ? "done" : ""}" onclick="setChallenge('${x.id}')">${esc(x.title)}</button>`;
-  }).join("")}</div>` : "";
+  const todo = x => x !== ch && !(p.challenges[x.id] && p.challenges[x.id].passed);
+  const nextCh = chs.slice(chs.indexOf(ch) + 1).find(todo) || chs.find(todo);   // forward first, then the ones skipped
+  const isDone = x => !!(p.challenges[x.id] && p.challenges[x.id].passed);
+  const steps = chs.length > 1 ? `<div class="steps"><span>Exercise ${chs.indexOf(ch) + 1} of ${chs.length}</span>${chs.map((x, i) =>
+    `<button class="step ${x === ch ? "active" : ""} ${isDone(x) ? "done" : ""}" onclick="setChallenge('${x.id}')" title="${escAttr(x.title)}"
+      aria-label="Exercise ${i + 1}: ${escAttr(x.title)}${isDone(x) ? ", done" : ""}" ${x === ch ? 'aria-current="step"' : ""}>${isDone(x) ? "✓" : i + 1}</button>`).join("")}</div>` : "";
   const hintsOpen = !!S.hintOpen[ch.id];
-  return `${chips}
+  return `${steps}
     <div class="code-card">
       <h2 class="code-head">${esc(ch.title)}</h2>
       <div class="ch-prompt">${md(ch.prompt || "", true)}</div>
@@ -1164,7 +1192,7 @@ function renderCode(u){
       ${hintsOpen && (ch.hints || []).length ? `<div class="hints"><ul>${ch.hints.map(h => `<li>${inline(h)}</li>`).join("")}</ul></div>` : ""}
       ${runResultHtml(out)}
       ${out && out.output && out.output.passed ? `<div class="pass-note">
-          <span>${nextCh ? `Next: ${esc(nextCh.title)}` : "You finished the code for this part."}</span>
+          <span>${nextCh ? `${chs.filter(isDone).length} of ${chs.length} done` : chs.length > 1 ? `You solved all ${chs.length}!` : "You finished the code for this part."}</span>
           ${nextCh
             ? `<button class="btn primary small" onclick="setChallenge('${nextCh.id}')">Next exercise</button>`
             : u.kind === "flat" ? `<button class="btn primary small" onclick="finishLesson()">Finish lesson</button>`
@@ -1549,6 +1577,98 @@ function renderInbox(){
   }).join("")}</div>`;
 }
 
+/* ---------- my words: every word and common mistake from the parts they've read ---------- */
+function trapHtml(t){
+  return `<div class="trap-pair"><div><span class="no">✗ Not this</span>${codeHtml(t.wrong)}</div><div><span class="ok">✓ This</span>${codeHtml(t.right)}</div></div><p>${inline(t.why)}</p>`;
+}
+function wordsMet(){
+  const words = new Map(), traps = [];
+  const mods = (S.content.modules || []).filter(isParts)
+    .sort((a, b) => String((a.source || {}).created_at || "").localeCompare(String((b.source || {}).created_at || "")));
+  for(const m of mods) for(const p of orderedParts(m)){
+    const st = ((S.state.modules[m.id] || {}).parts || {})[p.id] || {};
+    if(!st.briefRead && !st.completedAt) continue;
+    for(const w of p.words || []) words.set(w.word.toLowerCase(), w);   // taught again, deeper: the newer meaning wins
+    if(p.trap) traps.push(Object.assign({ title: p.title }, p.trap));
+  }
+  return { words: [...words.values()], traps };
+}
+const WORD_KNOWN = 3, WORD_ROUND = 8;   // right on 3 different days = known
+function wordState(w){ return (S.state.words || {})[w.word.toLowerCase()] || { days: 0, last: "" }; }
+function startWords(){
+  const list = wordsMet().words.map((w, i) => ({ w, i, s: wordState(w) }))
+    .sort((a, b) => a.s.days - b.s.days || a.s.last.localeCompare(b.s.last) || a.i - b.i).slice(0, WORD_ROUND).map(x => x.w);
+  S.words = { queue: list, total: list.length, done: 0, missed: [], given: "", state: "ask", hint: false };
+  askWord(); render(true); focusWord();
+}
+/* New or just missed: pick it from a few. Known a little: type it. */
+function askWord(){
+  const q = S.words, w = q.queue[0];
+  if(!w) return;
+  const others = wordsMet().words.filter(x => x.word !== w.word).sort(() => Math.random() - .5).slice(0, 3);
+  q.options = wordState(w).days || others.length < 2 ? null : [w, ...others].map(x => x.word).sort(() => Math.random() - .5);
+}
+function sameWord(given, word){   // forgives a plural and, in longer words, one slip: a wrong, missing, extra or swapped letter
+  const g = normAns(given), a = normAns(word);
+  if(g === a || g === a + "s" || g + "s" === a) return true;
+  if(a.length < 5 || Math.abs(g.length - a.length) > 1) return false;
+  let i = 0; while(i < g.length && g[i] === a[i]) i++;
+  const rest = (s, n) => s.slice(i + n);
+  return rest(g, 1) === rest(a, 1) || rest(g, 1) === rest(a, 0) || rest(g, 0) === rest(a, 1)
+    || (g[i] === a[i + 1] && g[i + 1] === a[i] && rest(g, 2) === rest(a, 2));
+}
+function focusWord(){ const el = document.getElementById("word-input"); if(el) el.focus(); }
+function checkWord(picked){
+  const q = S.words, w = q.queue[0], el = document.getElementById("word-input");
+  q.given = picked != null ? q.options[picked] : el ? el.value.trim() : "";
+  if(!q.given){ focusWord(); return; }
+  const isOther = wordsMet().words.some(x => x.word !== w.word && normAns(x.word) === normAns(q.given));   // a near miss that is another word
+  const correct = q.options ? q.given === w.word : !isOther && [w.word, ...(w.also || [])].some(a => sameWord(q.given, a));
+  const all = S.state.words = S.state.words || {}, s = Object.assign({}, wordState(w)), again = q.missed.includes(w.word);
+  if(!correct){ s.days = 0; if(!again) q.missed.push(w.word); }
+  else if(!again && !q.hint && s.last !== todayStr()) s.days += 1;
+  s.last = todayStr(); all[w.word.toLowerCase()] = s;
+  logEvent("word_answer", { word: w.word, correct, given: q.given, hint: q.hint, picked: !!q.options });
+  q.state = correct ? "right" : "wrong";
+  markActivity(); saveState(); render();
+  const b = document.getElementById("word-next"); if(b) b.focus();
+}
+function nextWord(){
+  const q = S.words, w = q.queue.shift();
+  if(q.state === "wrong") q.queue.push(w); else q.done += 1;   // a missed word comes back until it's typed right
+  Object.assign(q, { state: "ask", given: "", hint: false });
+  askWord();
+  render(); focusWord();
+}
+function wordHint(){ S.words.hint = true; const v = document.getElementById("word-input").value; render(); document.getElementById("word-input").value = v; focusWord(); }
+function renderWords(){
+  const { words, traps } = wordsMet(), q = S.words;
+  if(q && q.queue.length){
+    const w = q.queue[0], asked = q.state !== "ask";
+    const hide = new RegExp("(^|[^\\w])" + w.word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?![\\w])", "gi");   // the meaning mustn't give the word away
+    return `${viewHeader("My words", "Read what it means. Which word is it?")}<div class="card quiz-wrap">
+      <div class="quiz-top"><span>${q.done} of ${q.total} done</span></div><div class="bar"><i style="width:${q.done / q.total * 100}%"></i></div>
+      <div class="q-prompt"><p>${inline(w.means.replace(hide, "$1…"))}</p></div>
+      ${q.options ? `<div class="options">${q.options.map((o, i) => `<button class="option ${asked && o === w.word ? "correct" : asked && o === q.given ? "wrong" : ""}"
+        onclick="checkWord(${i})" ${asked ? "disabled" : ""}><span class="letter">${LETTERS[i]}</span><span>${esc(o)}</span></button>`).join("")}</div>` : `<input id="word-input" class="answer-input" type="text" aria-label="The word" placeholder="Type the word" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"
+        value="${escAttr(q.given)}" ${asked ? "disabled" : ""} onkeydown="if(event.key==='Enter'){event.preventDefault(); checkWord();}">`}
+      ${q.hint && !asked ? `<p class="sub" style="margin-top:10px">It starts with <b>${esc(w.word[0])}</b> and has ${w.word.length} letters${w.word.includes(" ") ? ", counting the space" : ""}.</p>` : ""}
+      ${asked ? `<div class="feedback ${q.state === "right" ? "ok" : "bad"}" role="status"><div class="fb-title">${q.state === "right" ? "Correct" : `The word is ${esc(w.word)}`}</div>
+        ${q.state === "wrong" ? "<p>It comes back in a moment.</p>" : normAns(q.given) !== normAns(w.word) ? `<p>We write it <b>${esc(w.word)}</b>.</p>` : ""}</div>` : ""}
+      <div class="quiz-actions">${asked ? `<button id="word-next" class="btn primary" onclick="nextWord()">Next</button>`
+        : q.options ? "" : `<button class="btn primary" onclick="checkWord()">Check my answer</button>${q.hint ? "" : `<button class="btn ghost" onclick="wordHint()">Need a hint?</button>`}`}</div></div>`;
+  }
+  const known = words.filter(w => wordState(w).days >= WORD_KNOWN).length;
+  return `${viewHeader("My words", "The words you've met so far, and the mistakes to look out for.")}
+    ${q ? `<div class="card" style="margin-bottom:22px"><h2 style="font-size:20px">You practised ${q.total} word${q.total === 1 ? "" : "s"}</h2>
+      <p class="sub">${q.missed.length ? `Practise again soon: ${q.missed.map(esc).join(", ")}.` : "You got every one the first time."}</p></div>` : ""}
+    ${words.length ? `<div class="quiz-actions" style="margin:0 auto 24px"><button class="btn primary" onclick="startWords()">${q ? "Practise again" : "Practise my words"}</button>
+      <span class="sub">${known} of ${words.length} known well</span></div>
+    <dl class="word-list">${words.map(w => `<div><dt>${esc(w.word)}${wordState(w).days >= WORD_KNOWN ? ` <span class="ok">✓</span>` : ""}</dt><dd>${inline(w.means)}</dd></div>`).join("")}</dl>`
+      : `<div class="card empty"><h2>No words yet</h2><p>New words from your lessons are collected here.</p></div>`}
+    ${traps.length ? `<section class="lesson-group"><h2>Common mistakes</h2>${traps.map(t => `<details class="trap-row"><summary>${esc(t.title)}</summary>${trapHtml(t)}</details>`).join("")}</section>` : ""}`;
+}
+
 /* ---------- review / fumble views ---------- */
 function viewHeader(title, sub){
   return `<div class="crumbs"><button class="link" onclick="goHome()">Today</button></div>
@@ -1657,6 +1777,7 @@ function sidebarHtml(){
       ${nav("inbox", "goInbox", "Inbox", pendingInbox().length)}
       ${nav("review", "startReview", "Reviews", dueCount())}
       ${nav("fumble", "startFumble", "Try again", fumbleCount())}
+      ${wordsMet().words.length ? nav("words", "goWords", "My words") : ""}
     </nav>
     <div class="side-tracks">${tracksHtml}</div>
     <div class="side-flash" role="status">${esc(S.flash)}</div>
@@ -1673,6 +1794,7 @@ function mainHtml(){
   if(S.view === "review") return renderReview();
   if(S.view === "fumble") return renderFumble();
   if(S.view === "inbox") return renderInbox();
+  if(S.view === "words") return renderWords();
   if(S.view === "module"){
     const m = moduleById(S.moduleId);
     if(!m) return `<div class="card empty"><h2>Module not found</h2><button class="btn" onclick="goHome()">Today</button></div>`;

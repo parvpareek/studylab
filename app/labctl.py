@@ -576,6 +576,20 @@ def cmd_mistakes(args) -> int:
     return 0
 
 
+def cmd_words(args) -> int:
+    _need_course()
+    rows, typed = labplan.words_met(), {}
+    for e in core.read_events():
+        if e.get("type") == "word_answer":
+            typed.setdefault(str(e.get("word")).lower(), []).append(bool(e.get("correct")))
+    said = lambda w: typed.get(w.lower())
+    print("\n".join(f"{r['word']} ({r['part']}): {r['means']}\n    used again in: {', '.join(r['used_again'][:8]) or 'nowhere yet'}"
+                    + (f"\n    practised: {sum(said(r['word']))} of {len(said(r['word']))} right" if said(r["word"]) else "")
+                    + (f"\n    later ({r['later_in'] or 'no concept yet'}): {r['later']}" if r["later"] else "") for r in rows)
+          or "no words yet (a part's `words`, see teacher/04-author.md §4)")
+    return 0
+
+
 def cmd_outbox(args) -> int:
     _need_course()
     pending = labplan.pending_outbox()
@@ -728,6 +742,7 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--all", action="store_true", help="all time, not just since the last adapt")
     s.add_argument("--json", action="store_true")
     s.set_defaults(fn=cmd_mistakes)
+    sub.add_parser("words", help="the words taught so far, and where they were used again").set_defaults(fn=cmd_words)
     s = sub.add_parser("outbox", help="unread learner messages; --done marks them handled")
     s.add_argument("--done", action="append", metavar="FILE")
     s.add_argument("--done-all", action="store_true")

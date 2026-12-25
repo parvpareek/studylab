@@ -469,6 +469,36 @@ def templates():
     longest = max(len(s.split()) for t in texts for s in re.split(r"(?<=[.!?:])\s+|\n+", t))
     check(max(len(t.split()) for t in texts) <= 230 and longest <= 20, f"the first lesson stays short and simple (longest sentence {longest} words)")
     import labcore as core  # noqa: E402
+    ada = {"id": "SC-c1", "title": "t", "prompt": "Say hi.", "template": 'name = "Ada"\n', "solution": 'name = "Ada"\nprint(f"Hi {name}!")',
+           "cases": [{"output": "Hi Ada!"}, {"set": {"name": "Leo"}, "output": "Hi Leo!"}], "must_use": ["{name}"]}
+    age = {"id": "SC-c2", "title": "t", "prompt": "Add one.", "template": "#", "solution": "print(int(input('Age? ')) + 1)",
+           "cases": [{"stdin": "7", "output": "8"}, {"stdin": "20", "output": "21"}]}
+    simple = {"id": "SC", "track": "SC", "track_meta": {"name": "SC"}, "title": "t", "brief": "b", "challenges": [ada, age]}
+    errs, _ = core.validate_module(simple, require_solution=True)
+    check(not errs and "tests" not in ada, f"exercises with output/cases need no hand-written tests {errs or ''}")
+    core.expand_checks(simple)
+    says = lambda ch, code: (lambda r: "pass" if r["passed"] else core.error_summary(r))(core.run_challenge(code, ch))
+    check(says(ada, "name = 'Ada'\nprint(f'Hi {name}!')") == "pass" and says(age, "n = input()\nn = int(n)\nprint(n + 1)") == "pass",
+          "simple checks accept other correct solutions")
+    check("when name is 'Leo'" in says(ada, 'name = "Ada!"\nprint(f"Hi {name}")') and "types 20" in says(age, "print(8)"),
+          "typing the answer in, or changing the given value, doesn't pass")
+    check("```output\nHi Ada!" in ada["prompt"] and "types `7`" in age["prompt"], "the expected output is added to the prompt")
+    check(not {"cases", "output", "must_use", "solution", "tests"} & set(core.client_module(simple)["challenges"][0]), "the page never gets the answers")
+    check(any("needs 'output'" in e for e in core.validate_module({**simple, "challenges": [{k: v for k, v in ada.items() if k not in ("cases", "tests")}]})[0]),
+          "an exercise with nothing to check it is refused")
+    import labplan  # noqa: E402
+    err = {"word": "ValueError", "means": "a value Python can't use", "later": "catching it", "later_in": "py.exceptions"}
+    simple_then = [{"id": "W", "parts": [{"id": "W-p1", "brief": "x", "words": [err]}, {"id": "W-p2", "brief": "a ValueError again"}]}]
+    met = labplan.words_met(simple_then)
+    check([(w["part"], w["used_again"], w["later"]) for w in met] == [("W-p1", ["W-p2"], "catching it")], "words list where each word came back, and what was left for later")
+    up = labplan._to_teach([{"id": "py.exceptions"}, {"id": "py.files"}], {}, {}, simple_then)
+    check([w["word"] for w in up[0]["already_met"]] == ["ValueError"] and up[1]["already_met"] == [],
+          "the lesson that goes deeper is told the simple version they already know")
+    deeper = simple_then + [{"id": "X", "source": {"created_at": "2030"}, "parts": [{"id": "X-p1", "brief": "x", "words": [{"word": "ValueError", "means": "an error you can catch"}]}]}]
+    met = labplan.words_met(deeper)
+    check(len(met) == 1 and met[0]["deeper_in"] == "X-p1" and not met[0]["later"], "taught again deeper: nothing is left waiting")
+    trapped = json.loads(json.dumps(first)); trapped["parts"][6]["trap"] = {"wrong": "print(Hello)"}
+    check(any("trap must be" in e for e in core.validate_module(trapped, run_code=False)[0]), "a trap needs wrong, why and right")
     bare = json.loads(json.dumps(first).replace("```output", "```"))
     count = lambda m: sum("without a label" in w for w in core.validate_module(m, run_code=False)[1])
     check(count(first) == 0 and count(bare) == 1, "code blocks without a label (python/output/error) get a warning")
