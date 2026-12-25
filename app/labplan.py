@@ -18,6 +18,7 @@ import json
 import os
 import re
 from datetime import date, datetime, timedelta, timezone
+from statistics import median
 
 import labcore as core
 import labexam
@@ -305,7 +306,7 @@ def concept_mastery(mods: list | None = None, events: list | None = None) -> dic
     def row(cid):
         return stats.setdefault(cid, {"first_try": 0, "first_ok": 0, "answers": 0, "correct": 0, "recent": [],
                                       "review_ok": 0, "lapses": 0, "challenges": {},
-                                      "checks": []})
+                                      "seconds": [], "checks": []})
 
     seen_q: set = set()
     for e in events:
@@ -317,6 +318,8 @@ def concept_mastery(mods: list | None = None, events: list | None = None) -> dic
                 r["answers"] += 1
                 r["correct"] += ok
                 r["recent"] = (r["recent"] + [ok])[-RECENT_ANSWERS:]
+                if ok and isinstance(e.get("seconds"), (int, float)):          # how long the right ones took, oldest first
+                    r["seconds"] = (r["seconds"] + [round(e["seconds"])])[-RECENT_ANSWERS:]
                 if qid not in seen_q and e.get("mode") == "module":
                     r["first_try"] += 1
                     r["first_ok"] += ok
@@ -833,6 +836,19 @@ def _running_low(mods: list, state: dict) -> dict | None:
     return None
 
 
+def placement(mods: list, events: list) -> dict | None:
+    """The placement check, question by question: right, how long it took, and how long this learner usually takes."""
+    tests = [m for m in mods if m.get("role") == "diagnostic"]
+    last = {e.get("question_id"): e for e in events if e.get("type") == "answer" and e.get("lesson_id") in {m.get("id") for m in tests}}
+    qs = {q["id"]: q.get("concepts") or [] for m in tests for _, _, _, q in core.iter_questions(m) if isinstance(q, dict) and q.get("id") in last}
+    if not qs:
+        return None
+    right = [last[i]["seconds"] for i in qs if last[i].get("correct") and isinstance(last[i].get("seconds"), (int, float))]
+    return {"usual_seconds_when_right": round(median(right)) if right else None,
+            "answers": [{"question": i, "concepts": c, "correct": bool(last[i].get("correct")), "seconds": last[i].get("seconds"),
+                         **({"said": "I don't know"} if "don't know" in str(last[i].get("given")).replace("\u2019", "'").lower() else {})} for i, c in qs.items()]}
+
+
 def unopened_parts(mods: list, state: dict) -> list:
     """Written parts the learner hasn't opened, that fall short of today's rules for a part."""
     out = []
@@ -879,7 +895,7 @@ def next_step() -> dict:
         return _step("wait", f"The learner hasn't taken the placement check ({diag[0]['id']}) yet. "
                              "Ask them to open the app and do it.", lessons=rows)
     if cerrs or cur.get("status") != "approved":
-        return _step("plan", "The curriculum is missing, invalid, or not approved by the learner yet.", problems=cerrs)
+        return _step("plan", "The curriculum is missing, invalid, or not approved by the learner yet.", problems=cerrs, placement=placement(mods, events))
     if core.course_method() < core.METHOD:
         ahead, mastery = next_concepts(cur, limit=10), concept_mastery(mods, events)
         shaky = {s["concept"]: s for k in ahead for s in shaky_under(k, cur, mastery)}

@@ -944,17 +944,26 @@ function restartQuiz(){
   else startPractice();
 }
 
+/* Time actually spent looking at the page: it stops while the tab is hidden, so a tea break isn't "slow". */
+let awaySince = document.hidden ? performance.now() : null, awayTotal = 0;
+document.addEventListener("visibilitychange", () => {
+  if(document.hidden){ if(awaySince == null) awaySince = performance.now(); }
+  else if(awaySince != null){ awayTotal += performance.now() - awaySince; awaySince = null; }
+});
+function activeNow(){ return (awaySince == null ? performance.now() : awaySince) - awayTotal; }
+
 /* ---------- quiz flow ---------- */
 function selectOption(i){
   if(!S.quiz || S.quiz.submitted) return;
   const q = S.quiz.questions[S.quiz.i];
   S.quiz.selected = q.type === "multi" ? toggleIn(S.quiz.selected, i) : i; S.quiz.error = null; render();
 }
-function submitAnswer(){
+function submitAnswer(dontKnow){
   const qz = S.quiz; if(!qz || qz.submitted) return;
   const q = qz.questions[qz.i];
   let given, correct;
-  if(q.type === "mcq"){
+  if(dontKnow){ given = null; correct = false; }
+  else if(q.type === "mcq"){
     if(qz.selected === null || qz.selected === undefined){ qz.error = "Pick an option first."; render(); return; }
     given = qz.selected; correct = (given === q.answer);
   } else if(q.type === "multi"){
@@ -966,6 +975,7 @@ function submitAnswer(){
     if(!given){ qz.error = "Write an answer first."; render(); return; }
     correct = checkAnswer(q, given);
   }
+  const seconds = Math.round((activeNow() - qz.from) / 100) / 10;
   qz.submitted = true; qz.correct = correct; qz.given = given; qz.error = null;
   if(isDiagnostic(q.moduleId)){
     // placement check: measures what you know; nothing is scheduled for review
@@ -982,8 +992,8 @@ function submitAnswer(){
   qz.answers.push({ qid: q.id, correct, given });
   logEvent("answer", Object.assign({
     lesson_id: q.moduleId, question_id: q.id, correct,
-    given: answerText(q, given),
-    mode: qz.mode,
+    given: dontKnow ? "I don't know" : answerText(q, given),
+    mode: qz.mode, seconds,
   }, evPart(q.partId)));
   markActivity(); saveState(); render();
 }
@@ -1041,7 +1051,8 @@ function renderQuiz(u){
   if(!n) return `<div class="card empty"><h2>No quiz on this page</h2><p>Go to the Code tab.</p></div>`;
   return `<div class="card quiz-start">
     <h2>${n} question${n === 1 ? "" : "s"}, without looking back</h2>
-    <p class="sub">Get ${pr.need} right to pass. If you miss one, it comes back later so you can practise it.</p>
+    <p class="sub">${isDiagnostic(m.id) ? "Not graded. If you don't know something, say so: that helps more than a guess." : `Get ${pr.need} right to pass. If you miss one, it comes back later so you can practise it.`}</p>
+    <p class="sub">No time limit. The app notes how long each answer takes, so your tutor can see what already comes easily.</p>
     ${pr.best ? `<p class="sub">Your best so far: ${pr.best} of ${n}</p>` : ""}
     <div class="quiz-actions">
       <button class="btn primary" onclick="startUnitQuiz('${m.id}', ${jsArg(pid)})">${pr.best ? "Retake quiz" : "Start quiz"}</button>
@@ -1053,7 +1064,8 @@ function renderQuizShell(header, body){
 }
 function renderQuizCard(){
   const qz = S.quiz, q = qz.questions[qz.i], n = qz.questions.length;
-  const letters = LETTERS;
+  if(!qz.submitted && qz.timing !== qz.i){ qz.timing = qz.i; qz.from = activeNow(); }
+  const letters = LETTERS, unsure = isDiagnostic(q.moduleId) && !(q.options || []).some(o => /don.t know/i.test(o));
   let answerArea = "";
   if(q.type === "mcq" || q.type === "multi"){
     const right = i => q.type === "mcq" ? i === q.answer : q.answer.includes(i), on = i => q.type === "mcq" ? qz.selected === i : (qz.selected || []).includes(i);
@@ -1108,7 +1120,7 @@ function renderQuizCard(){
     <div class="quiz-actions">
       ${qz.submitted
         ? `<button class="btn primary" onclick="nextQuestion()">${qz.i === n - 1 ? "See how you did" : "Next question"}</button>`
-        : `<button class="btn primary" onclick="submitAnswer()">Check my answer</button>`}
+        : `<button class="btn primary" onclick="submitAnswer()">Check my answer</button>${unsure ? `<button class="btn ghost" onclick="submitAnswer(true)">I don't know this yet</button>` : ""}`}
     </div>`;
   return renderQuizShell("", card);
 }
@@ -1844,6 +1856,7 @@ function mainHtml(){
   if(S.view === "exam") return renderExam();
   if(S.view === "past" && EX.q) return renderPast();
   if(S.view === "drill" && EX.drill) return renderDrill();
+  if(S.view === "ready" && EX.plan) return renderReady();
   if(S.view === "test") return renderTest();
   if(S.view === "result") return renderResult();
   if(S.view === "redo" && S.redo) return renderRedo();

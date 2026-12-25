@@ -332,7 +332,7 @@ lesson that owns the question or challenge, even during spaced review.
 |---|---|---|
 | `lesson_started` | `lesson_id` | first open of a lesson in a browser session |
 | `brief_read` | `lesson_id` | first "I read this" click |
-| `answer` | `lesson_id, question_id, correct, given, mode` | every submitted answer. `mode`: `module` \| `review` (SRS) \| `fumble` (retry) \| `past` (a question from the bank) \| `test`; the last two have `seconds` and no lesson. For MCQ, `given` is `"<letter>. <option text>"`. |
+| `answer` | `lesson_id, question_id, correct, given, mode` | every submitted answer. `mode`: `module` \| `review` (SRS) \| `fumble` (retry) \| `past` (a question from the bank) \| `test`; the last two have no lesson. `seconds` is the time on that question (paused while the tab is hidden, except in tests). For MCQ, `given` is `"<letter>. <option text>"`. |
 | `quiz_finished` | `lesson_id` (null outside module mode), `score, total, mode` | end of any quiz run |
 | `code_run` | `lesson_id, challenge_id, passed, attempt, elapsed_ms, error` | every run (server-side). `attempt` counts all runs of that challenge in the log. `mode: "review"` = written again from the Reviews page. |
 | `lesson_finished` | `lesson_id` | first Finish lesson click |

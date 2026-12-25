@@ -79,7 +79,7 @@ function pickQuestions(skill){
 function startPast(skill){
   const qs = pickQuestions(skill);
   if(!qs.length) return;
-  EX.q = { skill, qs, i: 0, given: null, done: false, results: [], from: Date.now() };
+  EX.q = { skill, qs, i: 0, given: null, done: false, results: [], from: activeNow() };
   S.view = "past"; render(true); focusEx();
 }
 function focusEx(){ const el = document.getElementById("ex-input"); if(el && !el.disabled) el.focus(); }
@@ -92,7 +92,7 @@ function pickPastEnter(){ checkPast(); }
 function checkPast(gaveUp){
   const x = EX.q, q = x.qs[x.i];
   if(x.done || (!gaveUp && isBlank(x.given))) return;
-  const secs = Math.round((Date.now() - x.from) / 1000), ok = !gaveUp && isRight(q, x.given);
+  const secs = Math.round((activeNow() - x.from) / 1000), ok = !gaveUp && isRight(q, x.given);
   x.done = true; x.secs = secs; x.ok = ok; x.gaveUp = !!gaveUp;
   x.results.push({ q, ok, secs });
   noteAnswer(q, gaveUp ? null : x.given, ok, secs, "past");
@@ -100,7 +100,7 @@ function checkPast(gaveUp){
   const b = document.getElementById("ex-next"); if(b) b.focus();
 }
 function nextPast(){
-  const x = EX.q; x.i += 1; x.given = null; x.done = false; x.from = Date.now(); render(true); focusEx();
+  const x = EX.q; x.i += 1; x.given = null; x.done = false; x.from = activeNow(); render(true); focusEx();
 }
 const clock = s => `${Math.floor(s / 60)}:${String(Math.round(s) % 60).padStart(2, "0")}`;
 function solutionHtml(q){ return `<div class="solution"><h3>How to solve it</h3>${md(q.explanation)}</div>`; }
@@ -132,12 +132,12 @@ function startDrill(id){
   EX.drill = { d, queue: shuffle(order), total: order.length, first: {}, shown: false, from: 0 };
   S.view = "drill"; render(true); askDrill();
 }
-function askDrill(){ EX.drill.from = performance.now(); const el = document.getElementById("drill-input"); if(el) el.focus(); }
+function askDrill(){ EX.drill.from = activeNow(); const el = document.getElementById("drill-input"); if(el) el.focus(); }
 function drillRight(given, answer){ return readNumber(answer) ? sameNumber(given, answer, 0, true) : normAns(given) === normAns(answer); }
 function answerDrill(){
   const x = EX.drill, el = document.getElementById("drill-input"), given = el ? el.value.trim() : "";
   if(x.shown || !given) return;
-  const i = x.queue[0], [, answer] = x.d.items[i], ms = Math.round(performance.now() - x.from), ok = drillRight(given, answer);
+  const i = x.queue[0], [, answer] = x.d.items[i], ms = Math.round(activeNow() - x.from), ok = drillRight(given, answer);
   if(!(i in x.first)){ x.first[i] = { ok, ms }; drillState(x.d).items[x.d.items[i][0]] = { ok, ms }; }
   const tries = Object.values(x.first), sure = tries.length >= DRILL_ENOUGH && tries.every(r => r.ok && r.ms <= x.d.seconds * 1000);
   if(ok){ x.queue.shift(); x.queue.length && !sure ? (render(), askDrill()) : endDrill(); }
@@ -195,17 +195,34 @@ function papersInBank(){
   for(const q of EX.bank.questions){ const s = q.source || {}; if(s.kind === "past" && s.paper){ const k = `${s.exam} ${s.year} ${s.paper}`; (by[k] = by[k] || []).push(q); } }
   return Object.entries(by).filter(([, qs]) => qs.length >= 10).sort((a, b) => b[0].localeCompare(a[0]));
 }
-function startTest(kind, key){
-  const exam = bankInfo().exam; if(!exam) return;
+function planTest(kind, key){
+  const exam = bankInfo().exam; if(!exam) return null;
   const used = new Set(), paper = kind === "paper" ? new Set((papersInBank().find(([k]) => k === key) || [, []])[1].map(q => q.id)) : null;
   const secs = exam.sections.filter((s, i) => kind !== "section" || i === key).map(s => {
     const qs = paper ? EX.bank.questions.filter(q => paper.has(q.id) && s.tracks.includes(questionTrack(q))) : fillSection(s, kind === "full", used);
     return { name: s.name, qs: qs.map(q => q.id), secs: Math.max(60, Math.round(s.minutes * 60 * Math.min(1, qs.length / s.questions))), marks: s.marks, negative: s.negative || 0, types: s.types || {} };
   }).filter(s => s.qs.length);
-  if(!secs.length) return;
+  if(!secs.length) return null;
   const name = kind === "paper" ? key : kind === "full" ? `${exam.name} full test` : `${secs[0].name} test`;
   const blocks = exam.locked_sections ? secs.map((_, i) => [i]) : [secs.map((_, i) => i)];     // each block has its own clock
-  const len = b => b.reduce((n, i) => n + secs[i].secs, 0);
+  return { name, secs, blocks };
+}
+/* Before the clock: how many questions, how long, what a mistake costs. Nothing runs until they press Start. */
+function askTest(kind, key){ const plan = planTest(kind, key); if(!plan) return; EX.plan = plan; S.view = "ready"; render(true); }
+const mins = s => plural(Math.max(1, Math.round(s / 60)), "minute");
+function renderReady(){
+  const p = EX.plan, n = p.secs.reduce((k, s) => k + s.qs.length, 0), len = p.secs.reduce((k, s) => k + s.secs, 0);
+  const costs = p.secs.some(s => s.qs.some(id => EX.bank.by[id] && worth(EX.bank.by[id], s).minus));
+  return `${viewHeader(esc(p.name), "This one is timed.")}<div class="card quiz-start"><h2>${plural(n, "question")} in ${mins(len)}</h2>
+    ${p.secs.length > 1 ? `<dl class="word-list">${p.secs.map(s => `<div><dt>${esc(s.name)}</dt><dd>${plural(s.qs.length, "question")}, ${mins(s.secs)}</dd></div>`).join("")}</dl>` : ""}
+    <p class="sub">The clock starts when you press Start. It keeps going if you close the page, and the test ends by itself when time is up.${p.blocks.length > 1 ? " Each section has its own time, and you can't go back to one you finished." : ""}</p>
+    <p class="sub">${costs ? "Some wrong answers cost marks. Skipping costs nothing." : "Wrong answers cost nothing, so answer everything."} Afterwards you'll see how long each question took.</p>
+    <div class="quiz-actions"><button class="btn primary" onclick="startTest()">Start the clock</button><button class="btn ghost" onclick="goExam()">Not now</button></div></div>`;
+}
+function startTest(kind, key){
+  const plan = kind ? planTest(kind, key) : EX.plan; if(!plan) return;
+  const { name, secs, blocks } = plan, len = b => b.reduce((n, i) => n + secs[i].secs, 0);
+  EX.plan = null;
   S.state.test = { name, secs, blocks, b: 0, i: 0, answers: {}, spent: {}, marked: {}, ends: Date.now() + len(blocks[0]) * 1000, at: Date.now() };
   S.view = "test"; saveState(true); render(true); testClock();
 }
@@ -217,10 +234,12 @@ function testClock(){
     const t = test(); if(!t){ clearInterval(EX.timer); return; }
     const left = Math.max(0, Math.round((t.ends - Date.now()) / 1000)), el = document.getElementById("test-clock");
     if(el){ el.textContent = clock(left); el.classList.toggle("low", left <= 60); }
+    const on = document.getElementById("q-clock"); if(on) on.textContent = clock(onQuestion(t));
     if(left <= 0) endBlock();
   }, 500);
 }
 function spend(){ const t = test(), id = blockQs(t)[t.i]; if(id) t.spent[id] = (t.spent[id] || 0) + Math.min(Date.now(), t.ends) - t.at; t.at = Date.now(); }
+function onQuestion(t){ return ((t.spent[blockQs(t)[t.i]] || 0) + Math.min(Date.now(), t.ends) - t.at) / 1000; }
 function goTest(i){ spend(); test().i = i; saveState(true); render(true); focusEx(); }
 function pickTest(v){
   const t = test(), q = EX.bank.by[blockQs(t)[t.i]];
@@ -280,7 +299,7 @@ function renderTest(){
   return `<div class="test-top"><div><b>${esc(t.name)}</b><span class="sub">${esc(sec.name)}</span></div><div id="test-clock" role="timer">${clock(Math.max(0, Math.round((t.ends - Date.now()) / 1000)))}</div></div>
     <div class="palette">${ids.map((id, i) => `<button class="step ${i === t.i ? "active" : ""} ${isBlank(t.answers[id]) ? "" : "done"} ${t.marked[id] ? "marked" : ""}" onclick="goTest(${i})"
       aria-label="Question ${i + 1}${isBlank(t.answers[id]) ? "" : ", answered"}${t.marked[id] ? ", marked" : ""}">${i + 1}</button>`).join("")}</div>
-    <div class="card quiz-wrap"><div class="quiz-top"><span>Question ${t.i + 1} of ${ids.length}</span><span>+${plus}${part ? `, +${part} for each right one if none are wrong` : ""}${minus ? `, −${+minus.toFixed(2)} if wrong` : ", nothing lost if wrong"}</span></div>
+    <div class="card quiz-wrap"><div class="quiz-top"><span>Question ${t.i + 1} of ${ids.length}, <span id="q-clock">${clock(onQuestion(t))}</span> on it</span><span>+${plus}${part ? `, +${part} for each right one if none are wrong` : ""}${minus ? `, −${+minus.toFixed(2)} if wrong` : ", nothing lost if wrong"}</span></div>
     ${questionHtml(q, t.answers[q.id], false, "pickTest")}
     <div class="quiz-actions">${t.i + 1 < ids.length ? `<button class="btn primary" onclick="goTest(${t.i + 1})">Next</button>` : ""}
       <button class="btn ghost" onclick="markTest()">${t.marked[q.id] ? "Remove the mark" : "Mark, come back later"}</button>
@@ -297,7 +316,7 @@ function renderResult(){
     ${r.secs.length > 1 ? `<dl class="word-list">${r.secs.map(s => `<div><dt>${esc(s.name)}</dt><dd>${s.score} of ${s.max}</dd></div>`).join("")}</dl>` : ""}
     ${weak.length ? `<h3>Where the marks went</h3><dl class="word-list">${weak.map(([id, v]) => `<div><dt>${v.all - v.right} lost</dt><dd>${esc(skillById(id).title)}</dd></div>`).join("")}</dl>` : ""}
     <p class="sub">Your tutor plans what comes next from this.</p><div class="quiz-actions"><button class="btn primary" onclick="goExam()">Back to exam practice</button></div></div>
-    <section class="lesson-group"><h2>Every question</h2>${r.rows.map((x, i) => { const q = EX.bank && EX.bank.by[x.id]; return q ? `<details class="trap-row"><summary>${i + 1}. ${x.ok ? `<span class="ok">Right</span>` : x.blank ? "Skipped" : `<span class="no">Wrong</span>`}, ${clock(x.took)}</summary>
+    <section class="lesson-group"><h2>Every question</h2>${r.rows.map((x, i) => { const q = EX.bank && EX.bank.by[x.id]; return q ? `<details class="trap-row"><summary>${i + 1}. ${x.ok ? `<span class="ok">Right</span>` : x.blank ? "Skipped" : `<span class="no">Wrong</span>`}, ${clock(x.took)} (aim for ${clock(q.seconds)})</summary>
       ${questionHtml(q, x.given, true, "void")}${q.options ? "" : `<p>The answer is <b>${inline(rightText(q))}</b>.</p>`}${solutionHtml(q)}<p class="sub">${sourceText(q)}</p></details>` : ""; }).join("")}</section>`;
 }
 
@@ -347,8 +366,8 @@ function renderExam(){
       ${open.length ? "" : `<p class="sub">Questions open up here once you have every skill they need.</p>`}
       ${later.length ? `<p class="sub" style="margin-top:14px">Still to open: ${later.map(x => esc(x.k.title)).join(", ")}.</p>` : ""}</section>
     ${exam ? `<section class="lesson-group"><h2>Timed tests</h2>
-      ${exam.sections.map((s, i) => { const n = Math.min(can(s), s.questions); return n >= 5 ? row(esc(s.name), `${n} questions, ${Math.max(1, Math.round(s.minutes * n / s.questions))} minutes. Only what you've learned`, `<button class="btn small" onclick="startTest('section', ${i})">Start</button>`) : ""; }).join("")}
-      ${total < 10 ? "" : now < total / 2 ? `<p class="sub">Full tests open once you have the skills for half the questions.</p>` : row("Full test", "Everything, like the real exam", `<button class="btn small" onclick="startTest('full')">Start</button>`)}
-      ${(now < total / 2 ? [] : papers).map(([k, qs]) => row(esc(k), `The real paper: ${qs.length} questions`, `<button class="btn small" onclick="startTest('paper', '${escAttr(k.replace(/['\\]/g, ""))}')">Start</button>`)).join("")}
+      ${exam.sections.map((s, i) => { const n = Math.min(can(s), s.questions); return n >= 5 ? row(esc(s.name), `${n} questions, ${Math.max(1, Math.round(s.minutes * n / s.questions))} minutes. Only what you've learned`, `<button class="btn small" onclick="askTest('section', ${i})">Start</button>`) : ""; }).join("")}
+      ${total < 10 ? "" : now < total / 2 ? `<p class="sub">Full tests open once you have the skills for half the questions.</p>` : row("Full test", "Everything, like the real exam", `<button class="btn small" onclick="askTest('full')">Start</button>`)}
+      ${(now < total / 2 ? [] : papers).map(([k, qs]) => row(esc(k), `The real paper: ${qs.length} questions`, `<button class="btn small" onclick="askTest('paper', '${escAttr(k.replace(/['\\]/g, ""))}')">Start</button>`)).join("")}
       ${(S.state.tests || []).map((r, i) => row(esc(r.name), `${r.day}: ${r.score} of ${r.max}`, `<button class="btn small ghost" onclick="showResult(${i})">Look back</button>`)).join("")}</section>` : ""}`;
 }

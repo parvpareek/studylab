@@ -282,19 +282,25 @@ TEST_MODES = ("past", "test")
 ENOUGH = 5                      # answers on a skill before its accuracy means much
 
 
+SLOW = 1.5      # times the target: above this, right answers are slow (the app says so too)
+
+
 def skill_states(cur, events: list, mods: list, state: dict, bank: dict) -> dict:
     """How solid each skill is. A question opens when its skills are (the gate in opens()):
     taught = its lesson is finished; fluent = its drills went right and fast; ready = taught, fluent, not shaky;
-    solid = ready, and it has held up: automatic on three days, or 4 of the last 5 exam questions right, or marked mastered."""
+    solid = ready, and it has held up: automatic on three days, or 4 of the last 5 exam questions right and quick enough, or marked mastered."""
     import labplan
     cur = cur if isinstance(cur, dict) else {}
     by_id, mastery = {m.get("id"): m for m in mods}, labplan.concept_mastery(mods, events)
-    rounds, answers, main = {}, {}, {q["id"]: q["concepts"][0] for q in bank["questions"]}
+    rounds, answers, times = {}, {}, {}
+    main, target = {q["id"]: q["concepts"][0] for q in bank["questions"]}, {q["id"]: q["seconds"] for q in bank["questions"]}
     for e in events:
         if e.get("type") == "drill_finished":
             rounds.setdefault(e.get("drill_id"), []).append(e)
         elif e.get("type") == "answer" and e.get("mode") in TEST_MODES and e.get("question_id") in main:
             answers.setdefault(main[e["question_id"]], []).append(bool(e.get("correct")))
+            if e.get("correct") and _num(e.get("seconds")):
+                times.setdefault(main[e["question_id"]], []).append(e["seconds"] / target[e["question_id"]])
     out = {}
     for k in cur.get("concepts") or []:
         if not isinstance(k, dict):
@@ -309,7 +315,8 @@ def skill_states(cur, events: list, mods: list, state: dict, bank: dict) -> dict
         shaky = [] if done else labplan.shaky_under({"prereqs": [cid]}, {}, mastery)
         ready = fluent and not shaky
         last, asked = answers.get(cid, [])[-5:], sum(1 for c in main.values() if c == cid)
-        solid = ready and (done or (len(last) >= 4 and sum(last) >= len(last) - 1) or (asked < 4 and all((rounds.get(d) or [{}])[-1].get("automatic") for d in mine)))
+        quick = median(times.get(cid, [0])[-5:]) <= SLOW          # right but slow isn't solid yet: there is no time for it in a harder question
+        solid = ready and (done or (len(last) >= 4 and sum(last) >= len(last) - 1 and quick) or (asked < 4 and all((rounds.get(d) or [{}])[-1].get("automatic") for d in mine)))
         out[cid] = {"taught": taught, "fluent": fluent, "ready": ready, "solid": solid,
                     "why": "" if ready else "not taught yet" if not taught else f"not quick enough yet: {', '.join(slow)}" if not fluent else shaky[0]["why"]}
     return out

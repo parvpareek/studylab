@@ -38,6 +38,9 @@ part of a lesson, not a concept.
   e.g. a prerequisite that something the learner chose deep relies on ("deeper: how data moves through
   functions, because RAG builds on it"). If they keep asking "why?" later, offer to go deeper (update `target.md`).
 - **Status from the placement check**:
+  - `next` gives you `placement`: each answer, its seconds, and what this learner usually takes. **Right and quick:** they own it. **Right but much slower than usual:**
+    they know how, but it isn't automatic: easy practice, not teaching from the start. **Quick and wrong:** a slip or a wrong idea: look at what they answered. **"I don't know":** teach it.
+    One slow answer proves nothing (a long prompt, a phone call); two on the same skill do.
   - `tested_out`: strong evidence they know it, e.g. all its placement questions right and no "I don't know".
     For programming, they must also have **written** it (a placement challenge), not only picked the right answer.
   - **Rusty learners:** concepts they recognized but couldn't write fluently stay `todo`, but the lesson

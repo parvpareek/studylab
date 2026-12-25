@@ -200,9 +200,13 @@ def learner_and_tutor():
     # learner takes the placement check
     for q in diag["quiz"]:
         event({"type": "answer", "lesson_id": diag["id"], "question_id": q["id"], "correct": q["id"] in ("PY0-q1", "PY0-q4"),
-               "given": "x", "mode": "module"})
+               "given": "x" if q["id"] != "PY0-q2" else "I don't know", "mode": "module", "seconds": 40 if q["id"] == "PY0-q4" else 8})
     event({"type": "quiz_finished", "lesson_id": diag["id"], "score": 2, "total": len(diag["quiz"]), "mode": "module"})
-    check(next_step()["step"] == "plan", "placement taken → plan")
+    st = next_step()
+    check(st["step"] == "plan", "placement taken → plan")
+    took = {a["question"]: a for a in st["placement"]["answers"]}
+    check(st["placement"]["usual_seconds_when_right"] == 24 and took["PY0-q4"]["seconds"] == 40 and took["PY0-q2"]["said"] == "I don't know",
+          "the plan step shows what was right, how long it took, and what they said they don't know")
 
     cur = json.loads((TEMPLATES / "curriculum.json").read_text())
     write(course() / "plan" / "curriculum.json", cur)
@@ -805,6 +809,26 @@ def exams():
         check(safe, f"a drill can't run code: {evil}")
     check(any("make doesn't work" in e for e in labexam.check_drill({**drills[-1], "make": {"let": {}, "ask": "[[z]]", "answer": "1"}}, None, set())), "a broken generator is explained")
     check(lab("bank", "fetch", "http://example.org/x.pdf", ok=False).returncode == 1, "papers come over https only")
+    # a site that blocks programs: the learner downloads it, the tutor keeps it with its link
+    mine = HOME / "Paper 2024 (1).pdf"
+    mine.write_bytes(b"%PDF-1.4 test")
+    check(lab("bank", "fetch", str(mine), ok=False).returncode == 2, "a downloaded paper needs the link it came from")
+    out = lab("bank", "fetch", str(mine), "--link", "https://example.org/papers").stdout
+    kept = [p for p in (core.DATA / "papers").glob("Paper-2024*.pdf")]
+    check(len(kept) == 1 and mine.exists() and json.loads((core.DATA / "papers" / "index.json").read_text())[kept[0].name] == "https://example.org/papers",
+          "a paper the learner downloaded is copied in with its link; their file stays")
+    check("already have" in lab("bank", "fetch", str(mine), "--link", "https://example.org/papers").stdout, "the same file isn't kept twice")
+    mine.write_bytes(b"<html>are you human?</html>")
+    check(lab("bank", "fetch", str(mine), "--link", "https://example.org/papers", ok=False).returncode == 1, "a saved web page isn't a paper")
+    sys.path.insert(0, str(REPO / "app"))
+    import labctl as cli
+    http = lambda code: urllib.error.HTTPError("u", code, "x", {}, None)
+    check(cli._blocked(http(403)) and cli._blocked(http(429)) and not cli._blocked(http(404)), "blocked: ask the learner; missing: don't")
+    # right but slow isn't solid
+    qs = [{"id": f"SL{i}", "concepts": ["s"], "seconds": 60} for i in range(4)]
+    said = lambda secs: [{"type": "answer", "mode": "past", "question_id": f"SL{i}", "correct": True, "seconds": secs, "ts": core.now_iso()} for i in range(4)]
+    solid = lambda secs: labexam.skill_states({"concepts": [{"id": "s", "status": "active"}]}, said(secs), [], {}, {"questions": qs, "drills": []})["s"]["solid"]
+    check(solid(50) and not solid(200), "four right and quick is solid; four right but slow isn't yet")
     check("Most marks to gain" in lab("exam").stdout, "labctl exam prints it")
     maths = {"id": "M-p1", "brief": "x", "quiz": [{"type": "number"}] * 5 + [{"type": "mcq"}] * 3}
     check(core.house_rules(maths) == [] and core.house_rules({**maths, "quiz": [{"type": "mcq"}] * 8}), "in maths the questions are the exercises, mostly typed")

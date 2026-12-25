@@ -12,12 +12,13 @@ skips what they don't. Self-reported background is a starting guess; this is the
   easy, a third medium, a third hard.
 - **Tag every question with `concepts`**: the concept ids you expect to use in the curriculum
   (e.g. `py.functions.closures`). That's how results map to the plan.
-- **Make guessing unnecessary.** Give every MCQ an option such as *"I don't know yet"*. Tell the
+- **Make guessing unnecessary.** Every question has an *"I don't know this yet"* button (you can also make it an option). Tell the
   learner in the brief that choosing it is the most useful answer when it's true.
 - **For programming, add 2–3 tiny "write it" challenges** (for anyone who isn't a total beginner). Recognition
   comes back before writing, so a quiz alone overestimates, and nothing can be marked `tested_out` without one
   (`03-plan.md`).
 - **Prefer `predict` questions** (what does this code print?) for programming. They show mental models better than definitions.
+- **Time counts too.** The app notes how long each answer takes, without a clock on the screen. Keep prompts short, so the time is thinking and not reading.
 - In the app, placement checks never go into review and show no pass/fail.
 
 Lesson skeleton (flat lesson; see `docs/PROTOCOL.md` for every field):

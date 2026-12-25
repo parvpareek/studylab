@@ -43,7 +43,9 @@ addresses every `watching` line: a short *"Watch out"* note in the brief and one
 
 ## 3. Decide, per concept they touched
 
-Read the facts (first try, latest answers, review results, runs, chat-check notes) and judge:
+Read the facts (first try, latest answers, review results, runs, how long right answers took, chat-check notes) and judge.
+**Time tells you if it's automatic:** `mastery` lists the seconds of the latest right answers, oldest first. Getting shorter: it's settling. Right but still slow for them: more easy practice, no new
+teaching. Compare them with themselves, never with others, and never tell a beginner to hurry.
 
 **Lesson still in progress?** Adjust the parts they haven't started: add, merge or remove (`04-author.md` §7), and update
 `plan/outlines.md`.

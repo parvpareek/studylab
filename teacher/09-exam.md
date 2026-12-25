@@ -36,7 +36,9 @@ Tell the learner the short version, with where they stand. `./labctl journal res
 ## 2. The question bank
 
 **Get the papers.** Free, public pages only, official ones first: `./labctl bank fetch <page> --every --match 2023` takes every paper a page links to (`--list` only shows them); `bank fetch <link>…` takes single files. They land in the course's `papers/` with their links. Aim for every paper of the last 5 years, more if the
-pattern hasn't changed. No logins, no paid material, no leaks. If a site says no, use another.
+pattern hasn't changed. No logins, no paid material, no leaks.
+**A site blocks programs?** `fetch` tells you which links. Try another free source first. If there is none, ask the learner, with the exact links: *"This site only opens in a browser. Could you download these
+two files? Desktop is fine. Tell me when they're there."* Then `./labctl bank fetch ~/Desktop/<file> --link <its link>`. Look only for the files you asked for. Ask once, for a few papers that matter, not for twenty.
 Can't open a PDF? It needs a PDF reader (`poppler`, or `pypdfium2` in a temporary Python environment): ask before installing anything. Look at the page as a picture too: extracted text loses powers, fractions and signs.
 
 **Turn them into questions.** One paper is one job, for a fresh subagent if you have them: `roles/tree-matcher.md`. Then:
@@ -107,7 +109,7 @@ Section tests from the first few skills on (the app uses only open questions). F
 | didn't know how | find the exact skill underneath; teach that |
 | it needed a skill nobody listed | add it to the tree, and to that question |
 | knew it, made a slip | the same slip twice → `learner/mistakes.md`, and a quick check to build in |
-| right, but slow | a drill, or the faster way |
+| right, but slow | a drill, or the faster way. Until most right answers take under 1.5 times the target, the skill isn't `solid` and questions that mix it stay closed |
 | guessed wrong | when to leave it: is the gain bigger than the likely loss? |
 | never reached it | choosing: easy ones first, a limit per question |
 

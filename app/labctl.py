@@ -579,7 +579,7 @@ def cmd_mastery(args) -> int:
         runs = max(((c["passed_on"] or c["runs"]) for c in r["challenges"].values()), default=0)
         hints = sum(1 for c in r["challenges"].values() if c.get("hints"))
         print(f"{cid:<28} first try {ft:<6} latest {latest:<5} reviews right {r['review_ok']:<3} "
-              f"review misses(14d) {r['lapses']}  most runs {runs}  hints used {hints}")
+              f"review misses(14d) {r['lapses']}  most runs {runs}  hints used {hints}" + (f"  right answers took {', '.join(map(str, r['seconds']))}s" if r["seconds"] else ""))
         for note in r["checks"][-1:]:
             print(f"{'':<28} last chat check: {note}")
     if units:
@@ -743,9 +743,50 @@ def _paper_links(page: str, match: str | None) -> list:
     return list(out.items())
 
 
+def _ask_for(links: list):
+    """The site refuses programs, but a person can open the page: hand it over, clearly."""
+    print("\nThese need a person. Ask the learner to open each link in their browser and save the file (Desktop or Downloads is fine):")
+    print("\n".join(f"  {u}" for u in links))
+    print("When they say it's done, find that file and keep it:  ./labctl bank fetch <the file> --link <its link>")
+
+
+def _keep_paper(path: Path, link: str | None) -> int:
+    """A paper the learner downloaded: copy it in (their own file stays where it is), with where it came from."""
+    if not (link or "").startswith("https://"):
+        raise UsageError("add --link <https link>: the page it came from, so every question has its source")
+    if path.stat().st_size > PAPER_MAX:
+        print(f"✗ {path.name}: too big")
+        return 1
+    data = path.read_bytes()
+    ext = ".pdf" if b"%PDF-" in data[:1024] else ".zip" if data[:4] == b"PK\x03\x04" else ".png" if data[:4] == b"\x89PNG" else ".jpg" if data[:3] == b"\xff\xd8\xff" else None
+    if not ext:
+        print(f"✗ {path.name} isn't a PDF, zip or picture. The site may have saved a web page instead: ask them to try the download button again")
+        return 1
+    folder = core.DATA / "papers"
+    folder.mkdir(exist_ok=True)
+    index = folder / "index.json"
+    known = core.read_json(index) if index.exists() else {}
+    stem = re.sub(r"[^A-Za-z0-9_-]+", "-", path.stem).strip("-")[:70] or "paper"
+    name, n = stem + ext, 2
+    while (folder / name).exists():
+        if (folder / name).read_bytes() == data:
+            print(f"= already have {folder / name}")
+            return 0
+        name, n = f"{stem}-{n}{ext}", n + 1
+    (folder / name).write_bytes(data)
+    core.write_json_atomic(index, {**known, name: link})
+    print(f"✓ {folder / name}  ({len(data) // 1024} KB, downloaded by the learner)")
+    return 0
+
+
+def _blocked(e: Exception) -> bool:
+    """Would a person in a browser probably get through? (A missing page is missing for them too.)"""
+    return getattr(e, "code", None) not in (400, 404, 410) and "nodename" not in str(e) and "not known" not in str(e)
+
+
 def _fetch_papers(urls: list, pause: float = 0) -> int:
     """Save public papers next to the course, with where they came from. They stay on this computer."""
-    folder, bad = core.DATA / "papers", 0
+    folder, bad, ask = core.DATA / "papers", 0, []
     folder.mkdir(exist_ok=True)
     index = folder / "index.json"
     known = core.read_json(index) if index.exists() else {}
@@ -765,6 +806,13 @@ def _fetch_papers(urls: list, pause: float = 0) -> int:
         except (OSError, ValueError) as e:
             print(f"✗ {url}: {e}")
             bad += 1
+            if _blocked(e):
+                ask.append(url)
+            continue
+        if kind == "text/html" and re.search(r"\.(pdf|zip)($|\?)", url, re.I):       # a "are you human?" page, not the paper
+            print(f"✗ {url}: the site sent a web page instead of the file")
+            bad += 1
+            ask.append(url)
             continue
         if len(data) > PAPER_MAX:
             print(f"✗ {url}: too big")
@@ -779,6 +827,8 @@ def _fetch_papers(urls: list, pause: float = 0) -> int:
         known[name] = url
         core.write_json_atomic(index, known)
         print(f"✓ {folder / name}  ({len(data) // 1024} KB{', a web page, not a PDF' if ext == '.html' else ''})")
+    if ask:
+        _ask_for(ask)
     return 1 if bad else 0
 
 
@@ -790,13 +840,19 @@ def cmd_bank(args) -> int:
     if args.action == "fetch":
         if not args.file:
             raise UsageError("bank fetch <https link>...   or   bank fetch <page> --every [--match 2023]")
+        if len(args.file) == 1 and Path(args.file[0]).expanduser().is_file():
+            return _keep_paper(Path(args.file[0]).expanduser(), args.link)
         if args.every or args.list:
-            links = []
+            links, shut = [], []
             for page in args.file:
                 try:
                     links += _paper_links(page, args.match)
                 except (OSError, ValueError, re.error) as e:
                     print(f"✗ {page}: {e}")
+                    if isinstance(e, OSError) and _blocked(e):
+                        shut.append(page)
+            if shut:
+                _ask_for(shut)
             print(f"{len(links)} papers linked" + (f", taking the first {PAPER_BATCH}: narrow it with --match" if len(links) > PAPER_BATCH and not args.list else ""))
             if args.list:
                 print("\n".join(f"  {u}   {t}" for u, t in links))
@@ -1020,6 +1076,7 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("file", nargs="*")
     s.add_argument("--every", action="store_true", help="fetch: every PDF linked from the page")
     s.add_argument("--list", action="store_true", help="fetch: only list the papers a page links to")
+    s.add_argument("--link", help="fetch <file>: where a paper the learner downloaded came from")
     s.add_argument("--match", help="with --every or --list: only links whose address or text matches this")
     s.add_argument("--replace", action="store_true")
     s.set_defaults(fn=cmd_bank)
