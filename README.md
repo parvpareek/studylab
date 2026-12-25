@@ -40,6 +40,8 @@ and never checks whether last week stuck. StudyLab gives the agent what a tutor 
 - **Real files, not just a box.** After each programming lesson, the tutor helps you write and run the same thing in your
   own files, the way software is really made.
 - **Real practice.** Quizzes you answer without notes, code that has to pass hidden tests, and reviews spaced over weeks.
+- **Exams.** Say "I want to ace CAT" or "JEE". The tutor researches the exam, collects past papers on your computer, and breaks the questions
+  into skills. You make each skill automatic, and real questions open up as soon as you have every skill they need.
 - **Honest evidence.** The code records facts; the agent judges them and writes down why. Something counts as learned only
   when it holds up in a later session.
 
@@ -75,6 +77,8 @@ This is an early version.
   paragraph you wrote, is practised in chat with the tutor. No non-programming course has been tested properly yet.
 - **Tested so far with simulated learners, not real ones** (see [`evals/`](evals/README.md)). If you try it, please open an
   issue about anything boring, confusing or too long.
+- **Exam courses are new.** Past questions are found, tagged and checked by the AI, so an answer can still be wrong: tell your tutor. Questions
+  that need a picture are described in words or left out. No score or rank is promised.
 - **macOS and Linux.** It should work in WSL on Windows, but that's untested.
 - **Lessons are written by an AI.** Every code solution is run before you see it, and a second agent reviews each lesson
   when your tool supports that, but mistakes are still possible.
@@ -115,7 +119,8 @@ The agent does all of this for you, but you can too:
 ## Contributing
 
 Run `python3 tests/run_all.py` before opening a pull request. Keep `app/` free of dependencies and the web app free of a build
-step. The main design rule is that **the agent judges and the code keeps facts**: no formulas that decide what someone knows.
+step. Everything follows from one truth: the skill tree, and how solid each skill is (`teacher/principles.md`). A feature that doesn't make a skill solid,
+or show whether it is, doesn't belong. The other design rule is that **the agent judges and the code keeps facts**: no formulas that decide what someone knows.
 
 To change how it teaches, edit the playbooks in `teacher/`, then compare before and after with [`evals/`](evals/README.md).
 Lesson packs for new subjects are welcome; the format is in [`docs/PROTOCOL.md`](docs/PROTOCOL.md).

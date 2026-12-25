@@ -46,7 +46,7 @@ Ten parts that all look the same are boring even when each one is good. Surprise
 | `teach_at` | how deep to go. Never less; anything deeper is marked optional |
 | `words`, `words_missed` | terms to introduce now, and planned ones nobody has taught yet |
 | `already_met` | the simple version they know, and what was left out. Start from it |
-| `shaky` | what this stands on that isn't solid. Warm it up in the first two parts; stop for it only if they can't follow without it |
+| `shaky` | what this stands on that isn't solid. If `next` says `revisit`, that skill is this lesson (§6) |
 
 | In `student` (who it's for) | |
 |---|---|
@@ -137,9 +137,15 @@ where they'd use it → one line to remember → the question that leads to the 
 
 Format: `teacher/lesson-format.md`. One finished part to match: `teacher/templates/example-part.json`.
 
-## 6. Mixed check
+**No code in this subject?** The questions are the exercises: 6–10 per part, at least half typed. For an exam: `09-exam.md` §4.
 
-Every few lessons, a flat `"role": "review"`: 8–12 new questions across everything so far, in mixed order, and three to five small exercises written from an empty box.
+## 6. Going back to a skill, and mixed checks
+
+**Going back to one skill** (`revisit` in `next`). `"role": "review"`, tagged with that concept, and written in `parts`: 3–5 short ones. Read `./labctl mistakes` first and aim at
+what actually went wrong. A new angle and new examples, never the old lesson again. Start with something they can do, end with them doing it alone, then
+one exercise that uses it the way the waiting skill (`holds_up`) will. Came easily? Stop early. Disagree with going back? Write the next lesson, and the reason in the journal.
+
+**A mixed check.** Every few lessons, a flat `"role": "review"`: 8–12 new questions across everything so far, in mixed order, and three to five small exercises written from an empty box.
 
 ## 7. The next parts, and changing the plan
 

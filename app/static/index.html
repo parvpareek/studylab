@@ -203,6 +203,18 @@
   .words dl{display:grid; grid-template-columns:auto 1fr; gap:4px 18px; margin:0}
   .words dt{font-weight:700} .words dd{margin:0}
   .words code{background:var(--bg)}
+  .table-wrap{overflow-x:auto; margin:0 0 18px}
+  table{border-collapse:collapse; font-size:16px} th,td{border:1px solid var(--line2); padding:7px 14px; text-align:left} th{background:var(--soft)}
+  math{font-size:1.1em} math[display=block]{margin:10px 0 18px; overflow-x:auto; overflow-y:hidden}
+  .q-context{background:var(--soft); border-radius:10px; padding:16px 20px; margin-bottom:18px; max-height:420px; overflow:auto}
+  .solution{margin-top:18px} .solution h3{font-size:16px; margin-bottom:8px}
+  .drill-prompt{font-size:34px; font-weight:700; text-align:center; margin:26px 0 20px} .drill-input{text-align:center; font-size:24px !important}
+  .ex-row{display:flex; align-items:center; justify-content:space-between; gap:16px; padding:12px 4px; border-bottom:1px solid var(--line)}
+  .ex-row .sub{display:block} .ex-subject{font-size:16px; margin:20px 0 4px}
+  .test-top{position:sticky; top:0; z-index:2; display:flex; align-items:center; justify-content:space-between; gap:16px; background:var(--bg); padding:12px 0; border-bottom:1px solid var(--line)}
+  .test-top .sub{display:block} #test-clock{font-size:26px; font-weight:700; font-variant-numeric:tabular-nums} #test-clock.low{color:var(--bad)}
+  .palette{display:flex; flex-wrap:wrap; gap:8px; margin:16px auto} .step.marked{box-shadow:0 0 0 3px var(--blue-soft), 0 0 0 5px var(--blue)}
+  .test-stats{display:flex; flex-wrap:wrap; gap:14px 34px; margin:16px 0} .trap-row .ok{color:var(--good); font-weight:600} .trap-row .no{color:var(--bad); font-weight:600}
   .trap{border:1px solid var(--line); border-radius:10px; padding:16px 20px; margin-top:24px}
   .trap h2{font-size:16px; margin-bottom:10px}
   .trap-pair{display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:14px}
@@ -288,6 +300,8 @@
 <div id="toast"></div>
 <div id="save-banner" role="alert"></div>
 <div id="modal"></div>
+<script src="/math.js"></script>
+<script src="/exam.js"></script>
 <script>
 /* ---------- tiny helpers ---------- */
 function esc(s){
@@ -295,13 +309,15 @@ function esc(s){
 }
 function escAttr(s){ return esc(s).replace(/"/g,"&quot;"); }
 function inline(s){
-  const code = [];      // set code spans aside first, so nothing inside them is styled
-  return esc(s)
+  const code = [], math = [];      // set code and maths aside first, so nothing inside them is styled
+  return esc(String(s == null ? "" : s).replace(/`[^`]*`|\\\(([\s\S]+?)\\\)|\\\[([\s\S]+?)\\\]/g, (all, a, b) =>
+      a == null && b == null ? all : `\u0001${math.push(texToMathml(a == null ? b : a, a == null)) - 1}\u0001`))
     .replace(/`([^`]+)`/g, (_, c) => `\u0000${code.push(c) - 1}\u0000`)
     .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
     // *italic* only around whole words, so 2 * 3 and *args stay as typed
     .replace(/(^|[\s(>])\*([^\s*](?:[^*]*[^\s*])?)\*(?=$|[\s.,;:!?)<])/g, "$1<em>$2</em>")
-    .replace(/\u0000(\d+)\u0000/g, (_, n) => `<code>${code[n]}</code>`);
+    .replace(/\u0000(\d+)\u0000/g, (_, n) => `<code>${code[n]}</code>`)
+    .replace(/\u0001(\d+)\u0001/g, (_, n) => math[n]);
 }
 /* What a program shows is always drawn as a dark screen; what you type never is. */
 function screenHtml(text, label, cls){
@@ -328,7 +344,7 @@ function fenceHtml(text, lang, before, task){
   return lang === "text" ? `<pre class="code"><code>${esc(text)}</code></pre>` : codeHtml(text);
 }
 function md(src, task){
-  const lines = String(src || "").replace(/\r/g,"").split("\n");
+  const lines = String(src || "").replace(/\r/g,"").replace(/\\\[[\s\S]+?\\\]/g, m => m.replace(/\n/g, " ")).split("\n");
   let out = "", i = 0, para = [], list = null, before = "";
   const flushPara = () => { if(para.length){ before = para.join(" "); out += `<p>${inline(before)}</p>`; para = []; } };
   const closeList = () => { if(list){ out += `</${list}>`; list = null; } };
@@ -339,6 +355,13 @@ function md(src, task){
       const code = [], lang = line.trim().slice(3).trim().toLowerCase(); i++;
       while(i < lines.length && !lines[i].trim().startsWith("```")){ code.push(lines[i]); i++; }
       i++; out += fenceHtml(code.join("\n"), lang, before, task); before = ""; continue;
+    }
+    if(/^\s*\|.*\|\s*$/.test(line)){          // a table: | a | b |, with a |---|---| line under the headings
+      flushPara(); closeList(); before = "";
+      const rows = [];
+      while(i < lines.length && /^\s*\|.*\|\s*$/.test(lines[i])){ rows.push(lines[i].trim().slice(1, -1).split("|").map(c => c.trim())); i++; }
+      const head = rows[1] && rows[1].every(c => /^:?-+:?$/.test(c)) ? rows.splice(0, 2)[0] : null, tr = (r, t) => `<tr>${r.map(c => `<${t}>${inline(c)}</${t}>`).join("")}</tr>`;
+      out += `<div class="table-wrap"><table>${head ? `<thead>${tr(head, "th")}</thead>` : ""}<tbody>${rows.map(r => tr(r, "td")).join("")}</tbody></table></div>`; continue;
     }
     const h = line.match(/^(#{1,3})\s+(.*)$/);
     if(h){
@@ -488,6 +511,8 @@ function renderSaveBanner(){
     : (save.failed || eventsFailed) ? "Not saved: can't reach the app's server. Keep this tab open; retrying…" : "";
   el.className = el.innerHTML ? "show" : "";
 }
+// Closing or reloading right after an answer: send what hasn't been saved yet.
+window.addEventListener("pagehide", () => { if(save.dirty && !save.conflict){ clearTimeout(save.timer); save.dirty = false; const body = JSON.stringify(S.state); fetch("/api/state", { method: "POST", keepalive: body.length < 60000, headers: {"Content-Type": "application/json", ...(save.rev ? {"If-Match": save.rev} : {})}, body }).catch(() => {}); } });
 window.addEventListener("beforeunload", e => { if(!save.conflict && (save.failed || eventsFailed)) e.preventDefault(); });
 function markActivity(){
   const t = todayStr(), st = S.state.streak;
@@ -766,6 +791,7 @@ function normAns(s){
     .replace(/[.?!]+$/g, "");
 }
 function checkAnswer(q, given){
+  if(q.type === "number") return sameNumber(given, q.answer, q.tolerance);
   const g = normAns(given);
   if(!g) return false;
   const acc = (q.accept || []).map(normAns);
@@ -926,7 +952,8 @@ function restartQuiz(){
 /* ---------- quiz flow ---------- */
 function selectOption(i){
   if(!S.quiz || S.quiz.submitted) return;
-  S.quiz.selected = i; S.quiz.error = null; render();
+  const q = S.quiz.questions[S.quiz.i];
+  S.quiz.selected = q.type === "multi" ? toggleIn(S.quiz.selected, i) : i; S.quiz.error = null; render();
 }
 function submitAnswer(){
   const qz = S.quiz; if(!qz || qz.submitted) return;
@@ -935,6 +962,9 @@ function submitAnswer(){
   if(q.type === "mcq"){
     if(qz.selected === null || qz.selected === undefined){ qz.error = "Pick an option first."; render(); return; }
     given = qz.selected; correct = (given === q.answer);
+  } else if(q.type === "multi"){
+    if(isBlank(qz.selected)){ qz.error = "Pick at least one."; render(); return; }
+    given = qz.selected; correct = isRight(q, given);
   } else {
     const el = document.getElementById("answer-input");
     given = el ? el.value.trim() : "";
@@ -956,7 +986,7 @@ function submitAnswer(){
   qz.answers.push({ qid: q.id, correct, given });
   logEvent("answer", Object.assign({
     lesson_id: q.moduleId, question_id: q.id, correct,
-    given: q.type === "mcq" ? `${LETTERS[given]}. ${(q.options || [])[given] || ""}` : given,
+    given: answerText(q, given),
     mode: qz.mode,
   }, evPart(q.partId)));
   markActivity(); saveState(); render();
@@ -1029,13 +1059,14 @@ function renderQuizCard(){
   const qz = S.quiz, q = qz.questions[qz.i], n = qz.questions.length;
   const letters = LETTERS;
   let answerArea = "";
-  if(q.type === "mcq"){
-    answerArea = `<div class="options">${(q.options || []).map((o, i) => {
+  if(q.type === "mcq" || q.type === "multi"){
+    const right = i => q.type === "mcq" ? i === q.answer : q.answer.includes(i), on = i => q.type === "mcq" ? qz.selected === i : (qz.selected || []).includes(i);
+    answerArea = `${q.type === "multi" ? `<p class="sub">Pick every right answer.</p>` : ""}<div class="options">${(q.options || []).map((o, i) => {
       let cls = "option";
-      if(!qz.submitted && qz.selected === i) cls += " selected";
+      if(!qz.submitted && on(i)) cls += " selected";
       if(qz.submitted){
-        if(i === q.answer) cls += " correct";
-        else if(i === qz.selected) cls += " wrong";
+        if(right(i)) cls += " correct";
+        else if(on(i)) cls += " wrong";
       }
       return `<button class="${cls}" onclick="selectOption(${i})" ${qz.submitted ? "disabled" : ""}>
         <span class="letter">${letters[i]}</span><span>${inline(o)}</span></button>`;
@@ -1061,7 +1092,8 @@ function renderQuizCard(){
     if(!ok){
       if(q.type === "mcq") ans = `<p class="fb-answer">Correct answer: <b>${letters[q.answer] || ""}. ${inline((q.options || [])[q.answer] || "")}</b></p>`;
       else if(q.type === "predict") ans = screenHtml((q.accept || [])[0] || "", "What it prints");
-      else ans = `<p class="fb-answer">Correct answer: <code>${esc((q.accept || [])[0] || "")}</code></p>`;
+      else if(q.type === "multi") ans = `<p class="fb-answer">Right answers: <b>${q.answer.map(i => letters[i]).join(", ")}</b></p>`;
+      else ans = `<p class="fb-answer">Correct answer: <code>${esc(rightText(q))}</code></p>`;
     }
     feedback = `<div class="feedback ${ok ? "ok" : "bad"}">
       <div class="fb-title">${ok ? "Correct" : "Not quite"}</div>
@@ -1131,7 +1163,7 @@ function renderQuizSummary(){
     let ans = "";
     if(q){
       if(q.type === "mcq") ans = `Correct: ${esc((q.options || [])[q.answer] || "")}`;
-      else ans = `Correct: ${esc((q.accept || [])[0] || "")}`;
+      else ans = `Correct: ${inline(rightText(q))}`;
     }
     return `<div class="wrong-item"><div class="wq">${inline(q ? q.prompt : a.qid)}</div><div class="wa">${ans}</div></div>`;
   }).join("")}</div>` : `<p class="sub">Every answer was right.</p>`;
@@ -1862,6 +1894,7 @@ function renderHome(){
     <header class="home-head"><h1>${esc(courseInfo().title)}</h1>${streak > 1 ? `<span class="sub">${streak} days in a row</span>` : ""}</header>
     ${upNextHtml(currentLesson())}
     ${reviews}
+    ${hasBank() && bestNext() ? `<section class="card review-strip"><span>Exam practice: <b>${esc(bestNext().title)}</b></span><div class="card-actions"><button class="btn small" onclick="${bestNext().go}">Start</button></div></section>` : ""}
     ${tracksWithModules().map(t => `<section class="lesson-group"><h2>${esc(t.name)}</h2>${t.modules.map(m =>
       `<button class="lesson-row" onclick="openModule('${m.id}','learn')"><span>${esc(m.title)}</span><span>${lessonStatus(m)}</span></button>`).join("")}</section>`).join("")}`;
 }
@@ -1891,6 +1924,7 @@ function sidebarHtml(){
       ${nav("inbox", "goInbox", "Inbox", pendingInbox().length)}
       ${nav("review", "startReview", "Reviews", dueCount() + redoDue().length)}
       ${nav("fumble", "startFumble", "Try again", fumbleCount())}
+      ${hasBank() ? nav("exam", "goExam", test() ? "Test running" : "Exam practice") : ""}
       ${wordsMet().words.length ? nav("words", "goWords", "My words") : ""}
     </nav>
     <div class="side-tracks">${tracksHtml}</div>
@@ -1909,6 +1943,11 @@ function mainHtml(){
   if(S.view === "fumble") return renderFumble();
   if(S.view === "inbox") return renderInbox();
   if(S.view === "words") return renderWords();
+  if(S.view === "exam") return renderExam();
+  if(S.view === "past" && EX.q) return renderPast();
+  if(S.view === "drill" && EX.drill) return renderDrill();
+  if(S.view === "test") return renderTest();
+  if(S.view === "result") return renderResult();
   if(S.view === "redo" && S.redo) return renderRedo();
   if(S.view === "module"){
     const m = moduleById(S.moduleId);
@@ -1993,7 +2032,7 @@ async function pollContent(manual){
   if(raw === lastContentRaw){ if(manual) flash("Up to date"); return; }
   lastContentRaw = raw;
   S.content = JSON.parse(raw);
-  migrateAll();
+  migrateAll(); loadBank();
   const pm = S.view === "module" ? moduleById(S.moduleId) : null;
   const safeToRerender = S.view === "home" || S.view === "inbox"
     || (S.view === "module" && (S.tab === "learn" || (isParts(pm) && (!S.partId || S.partId === INTRO))));
@@ -2013,6 +2052,7 @@ async function boot(){
     S.state = normalizeState(state);
     migrateAll();
     render(true);
+    loadBank(); if(test()) testClock();
     setInterval(pollContent, 2000);
   } catch(e){
     document.getElementById("app").innerHTML = `<div class="fatal">Could not reach the local server. Start it with <code>./start</code> in the StudyLab folder.<br><br>${esc(String(e))}</div>`;

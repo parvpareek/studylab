@@ -29,6 +29,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import shutil
 import signal
 import socket
@@ -40,8 +41,10 @@ import webbrowser
 from pathlib import Path
 
 import labcore as core
+import labexam
 import labplan
 import labreport
+import labtree
 
 
 class UsageError(Exception):
@@ -298,6 +301,9 @@ def cmd_validate(args) -> int:
     if args.all:
         _need_course()
         files += [str(p) for p in sorted(core.LESSONS.glob("*.json"))]
+    if not files and args.all:
+        print("no lessons yet, so nothing to validate (./labctl check looks at the plan)")
+        return 0
     if not files:
         raise UsageError("validate <file>... | --all")
     results = [_check(f, args.strict, not args.no_run)[1] for f in files]
@@ -683,6 +689,247 @@ def cmd_concept(args) -> int:
     return 0
 
 
+PAPER_MAX = 80_000_000
+PAPER_BATCH = 100        # links taken from one page
+BROWSER = {"User-Agent": "Mozilla/5.0 (compatible; StudyLab)"}
+
+
+class _Redirects(urllib.request.HTTPRedirectHandler):
+    """Python before 3.11 doesn't follow a 308 (moved for good)."""
+
+    def http_error_308(self, req, fp, code, msg, headers):
+        return self.http_error_301(req, fp, 301, msg, headers)
+
+
+urllib.request.install_opener(urllib.request.build_opener(_Redirects))
+
+
+def _paper_links(page: str, match: str | None) -> list:
+    """Every PDF or zip linked from a page (public, https, and allowed by the site's robots.txt), as [(link, its text)]."""
+    from html.parser import HTMLParser
+    from urllib.parse import quote, urldefrag, urljoin, urlsplit
+    from urllib.robotparser import RobotFileParser
+
+    class Links(HTMLParser):
+        def __init__(self):
+            super().__init__()
+            self.found, self.href = [], None
+
+        def handle_starttag(self, tag, attrs):
+            if tag == "a":
+                self.href = dict(attrs).get("href")
+                if self.href:
+                    self.found.append([self.href, ""])
+
+        def handle_data(self, data):
+            if self.href:
+                self.found[-1][1] += data
+
+        def handle_endtag(self, tag):
+            if tag == "a":
+                self.href = None
+
+    if not page.startswith("https://"):
+        raise UsageError("only https links")
+    with urllib.request.urlopen(urllib.request.Request(page, headers=BROWSER), timeout=40) as r:
+        base, html = r.geturl(), r.read(10_000_000).decode("utf-8", "replace")
+    parser, robots, out = Links(), {}, {}
+    parser.feed(html)
+    for href, text in parser.found:
+        url = quote(urldefrag(urljoin(base, href.strip()))[0], safe=":/?&=%+,;@~()!$'*")
+        text = " ".join(text.split())
+        if not (url.startswith("https://") and re.search(r"\.(pdf|zip)($|\?)", url, re.I)) or (match and not re.search(match, f"{url} {text}", re.I)):
+            continue
+        host = urlsplit(url).netloc
+        if host not in robots:
+            robots[host] = RobotFileParser()
+            try:
+                with urllib.request.urlopen(urllib.request.Request(f"https://{host}/robots.txt", headers=BROWSER), timeout=15) as r:
+                    robots[host].parse(r.read(500_000).decode("utf-8", "replace").splitlines())
+            except (OSError, ValueError):
+                robots[host].parse([])
+        if robots[host].can_fetch("StudyLab", url):
+            out.setdefault(url, text)
+    return list(out.items())
+
+
+def _fetch_papers(urls: list, pause: float = 0) -> int:
+    """Save public papers next to the course, with where they came from. They stay on this computer."""
+    folder, bad = core.DATA / "papers", 0
+    folder.mkdir(exist_ok=True)
+    index = folder / "index.json"
+    known = core.read_json(index) if index.exists() else {}
+    for url in urls:
+        if not url.startswith("https://"):
+            print(f"✗ {url}: only https links")
+            bad += 1
+            continue
+        if url in known.values():
+            print(f"= already have {url}")
+            continue
+        time.sleep(pause)
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=BROWSER), timeout=40) as r:
+                data = r.read(PAPER_MAX + 1)
+                kind = r.headers.get_content_type()
+        except (OSError, ValueError) as e:
+            print(f"✗ {url}: {e}")
+            bad += 1
+            continue
+        if len(data) > PAPER_MAX:
+            print(f"✗ {url}: too big")
+            bad += 1
+            continue
+        ext = ".pdf" if b"%PDF-" in data[:1024] else ".zip" if data[:4] == b"PK\x03\x04" else ".html" if kind == "text/html" else ".bin"
+        stem = re.sub(r"[^A-Za-z0-9_-]+", "-", Path(url.split("?")[0]).stem).strip("-")[:70] or "paper"
+        name, n = stem + ext, 2
+        while (folder / name).exists():
+            name, n = f"{stem}-{n}{ext}", n + 1
+        (folder / name).write_bytes(data)
+        known[name] = url
+        core.write_json_atomic(index, known)
+        print(f"✓ {folder / name}  ({len(data) // 1024} KB{', a web page, not a PDF' if ext == '.html' else ''})")
+    return 1 if bad else 0
+
+
+def cmd_bank(args) -> int:
+    """Add researched questions and speed drills, or show what's there."""
+    _need_course()
+    old = labexam.load_bank()
+    cur = labplan.load_curriculum()
+    if args.action == "fetch":
+        if not args.file:
+            raise UsageError("bank fetch <https link>...   or   bank fetch <page> --every [--match 2023]")
+        if args.every or args.list:
+            links = []
+            for page in args.file:
+                try:
+                    links += _paper_links(page, args.match)
+                except (OSError, ValueError, re.error) as e:
+                    print(f"✗ {page}: {e}")
+            print(f"{len(links)} papers linked" + (f", taking the first {PAPER_BATCH}: narrow it with --match" if len(links) > PAPER_BATCH and not args.list else ""))
+            if args.list:
+                print("\n".join(f"  {u}   {t}" for u, t in links))
+            if args.list or not links:
+                return 0 if links else 1
+            return _fetch_papers([u for u, _ in links[:PAPER_BATCH]], pause=1)
+        return _fetch_papers(args.file)
+    if args.action == "add":
+        if len(args.file) != 1:
+            raise UsageError("bank add <file>")
+        args.file = args.file[0]
+        try:
+            new = core.read_json(Path(args.file))
+        except (OSError, ValueError) as e:
+            print(f"✗ can't read JSON: {e}")
+            return 1
+        name = re.sub(r"[^A-Za-z0-9_-]+", "-", Path(args.file).stem)
+        dest = core.DATA / "bank" / f"{name}.json"
+        if dest.exists():
+            if not args.replace:
+                print(f"✗ bank/{dest.name} exists; use another file name, or --replace")
+                return 1
+            mine = core.read_json(dest)
+            gone = {x["id"] for key in ("questions", "drills") for x in mine.get(key) or []}
+            old = {key: [x for x in old[key] if x["id"] not in gone] for key in old}
+        concepts = {k["id"] for k in cur["concepts"]} if isinstance(cur, dict) and not labplan.check_curriculum(cur)[0] else None
+        errs, warns = labexam.check_bank(new, old, concepts)
+        for w in warns:
+            print(f"  warning: {w}")
+        if errs:
+            print("\n".join(f"  ERROR: {e}" for e in errs[:40]) + (f"\n  … and {len(errs) - 40} more" if len(errs) > 40 else ""))
+            print("✗ nothing was added")
+            return 1
+        dest.parent.mkdir(exist_ok=True)
+        core.write_json_atomic(dest, new)
+        print(f"✓ added {len(new.get('questions') or [])} question(s) and {len(new.get('drills') or [])} drill(s) -> {dest}")
+        return 0
+    past = [q for q in old["questions"] if q["source"]["kind"] == "past"]
+    print(f"{len(old['questions'])} questions ({len(past)} from real papers, {sum(1 for q in old['questions'] if q.get('hold'))} held back for tests), {len(old['drills'])} drills")
+    for k in (cur or {}).get("concepts") or []:
+        mine = [q for q in old["questions"] if q["concepts"][0] == k["id"]]
+        if mine or k.get("weight"):
+            print(f"  {k['id']:<28} weight {k.get('weight', 0):>4}   " + "  ".join(f"level {n}: {sum(1 for q in mine if q['level'] == n)}" for n in labexam.LEVELS))
+    return 0
+
+
+def cmd_tree(args) -> int:
+    """The skill tree's shape, and what is worth a second look. Facts only: teacher/roles/tree-critic.md judges."""
+    _need_course()
+    cur = labplan.load_curriculum()
+    errs, _ = labplan.check_curriculum(cur)
+    if errs:
+        print("\n".join(f"  ERROR: {e}" for e in errs))
+        return 1
+    if args.apply:
+        try:
+            change = json.loads(Path(args.apply).read_text(encoding="utf-8"))
+        except (OSError, ValueError) as e:
+            raise UsageError(f"can't read {args.apply}: {e}")
+        new, errs, n = labtree.apply(cur, change, {c for q in labexam.load_bank()["questions"] for c in q["concepts"]})
+        errs = errs or labplan.check_curriculum(new)[0]
+        files = {f: core.read_json(f) for f in labexam.bank_files()}
+        bad, touched, settled = ([], [], 0) if errs else labtree.settle(change, files)
+        errs = errs or bad
+        if errs:
+            print("\n".join(f"  ERROR: {e}" for e in errs) + "\nNothing was changed.")
+            return 1
+        if cur.get("status") == "approved" and not args.because:
+            raise UsageError('say why: --because "Q12 and Q30 need it" (what a skill is stays; where it sits may change, with a reason)')
+        core.write_json_atomic(core.CURRICULUM, new)
+        for f in touched:
+            core.write_json_atomic(f, files[f])
+        labplan.journal("note", f"tree: {', '.join(f'{v} {k}' for k, v in n.items() if v)}. {args.because or 'first draft'}")
+        print(f"{len(cur['concepts'])} → {len(new['concepts'])} skills: " + ", ".join(f"{v} {k}" for k, v in n.items() if v) + (f"; {settled} missing steps settled in the bank" if settled else ""))
+        return 0
+    if args.weigh:
+        new, said = labtree.weigh(cur, labexam.load_bank())
+        if new:
+            core.write_json_atomic(core.CURRICULUM, new)
+        print(said)
+        return 0 if new else 1
+    r = labtree.look(cur)
+    if args.json:
+        print(json.dumps(r, indent=2, ensure_ascii=False))
+        return 0
+    print(f"{r['skills']} skills, longest path {r['longest_path']}. " + ", ".join(f"{t}: {n}" for t, n in r["tracks"].items()))
+    if r["real_questions"]:
+        print(f"{r['covered']} of {r['real_questions']} real questions are fully covered by the tree")
+    print("Most others stand on: " + ", ".join(f"{i} ({n})" for i, n in r["holds_up_most"] if n))
+    for name, found in r["look_at"].items():
+        print(f"\n{name} ({len(found)}):")
+        print("\n".join("  " + (" · ".join(map(str, f)) if isinstance(f, list) else f) for f in found[:15]) + (f"\n  … {len(found) - 15} more (--json)" if len(found) > 15 else ""))
+    return 0
+
+
+def cmd_exam(args) -> int:
+    """How ready they are: what each skill is worth, how they do on real questions, and what to gain."""
+    _need_course()
+    exam, cur = labexam.load_exam(), labplan.load_curriculum()
+    tracks = {t.get("id") for t in cur.get("tracks") or []} if isinstance(cur, dict) else None
+    errs, warns = labexam.check_exam(exam, tracks)
+    for x in errs:
+        print(f"  ERROR: {x}")
+    for x in warns:
+        print(f"  warning: {x}")
+    if errs:
+        return 1
+    r = labexam.report(exam, cur, core.read_events(), None, core.load_raw_modules(), core.load_state())
+    if args.json:
+        print(json.dumps(r, indent=2, ensure_ascii=False))
+        return 0
+    print(f"{r['exam']}: {r['goal']}\n\nMost marks to gain:")
+    print("\n".join(f"  {s['id']:<28} {s['to_gain']:>5}  {s['why']}" for s in r["most_to_gain"]) or "  (give concepts a `weight` in the curriculum)")
+    c = r["coverage"]
+    print(f"\nCan try now: {c['open_now']} of {c['questions']} questions. To open more:")
+    print("\n".join(f"  {s['id']:<28} opens {s['opens_alone']}, needed by {s['needed_by']}   ({s['why']})" for s in c["opens_most"]) or "  nothing: every question is open")
+    if r["no_questions"]:
+        print(f"\nSkills no question in the bank needs yet: {', '.join(r['no_questions'])}")
+    for t in r["tests"]:
+        print(f"\n{(t['ts'] or '')[:10]} {t['name']}: {t['score']} of {t['max']}, {t['wrong']} wrong (cost {t['lost_to_wrong']}), {t['skipped']} skipped")
+    return 0
+
+
 def cmd_journal(args) -> int:
     _need_course()
     try:
@@ -784,6 +1031,23 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("concepts", nargs="+", metavar="concept")
     s.add_argument("--status", required=True, choices=labplan.CONCEPT_STATUSES)
     s.set_defaults(fn=cmd_concept)
+    s = sub.add_parser("bank", help="exam questions and drills: `bank` shows them, `bank add <file>` checks and adds, `bank fetch <link>...` saves papers")
+    s.add_argument("action", nargs="?", choices=("show", "add", "fetch"), default="show")
+    s.add_argument("file", nargs="*")
+    s.add_argument("--every", action="store_true", help="fetch: every PDF linked from the page")
+    s.add_argument("--list", action="store_true", help="fetch: only list the papers a page links to")
+    s.add_argument("--match", help="with --every or --list: only links whose address or text matches this")
+    s.add_argument("--replace", action="store_true")
+    s.set_defaults(fn=cmd_bank)
+    s = sub.add_parser("tree", help="the skill tree's shape, and what is worth a second look; --apply changes it")
+    s.add_argument("--because", help="with --apply: why, for the journal")
+    s.add_argument("--weigh", action="store_true", help="set every weight by counting the past questions in the bank")
+    s.add_argument("--apply", metavar="FILE", help="apply a file of changes: add, change, remove, split (teacher/03-plan.md)")
+    s.add_argument("--json", action="store_true")
+    s.set_defaults(fn=cmd_tree)
+    s = sub.add_parser("exam", help="check plan/exam.json and show which skills have the most marks to gain")
+    s.add_argument("--json", action="store_true")
+    s.set_defaults(fn=cmd_exam)
     s = sub.add_parser("journal", help="record a tutor decision and why")
     s.add_argument("action", choices=labplan.JOURNAL_ACTIONS)
     s.add_argument("text", nargs="+")

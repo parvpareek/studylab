@@ -425,7 +425,10 @@ def client_module(m: dict) -> dict:
 
 def load_client_content() -> dict:
     mods = load_raw_modules()
-    return {"course": course_info(), "tracks": merged_tracks(mods), "modules": [client_module(m) for m in mods]}
+    import labexam
+    import labplan
+    return {"course": course_info(), "tracks": merged_tracks(mods), "modules": [client_module(m) for m in mods],
+            "bank": labexam.for_browser(labexam.load_exam(), labplan.load_curriculum(), read_events(), mods, load_state()) if labexam.bank_files() else {}}
 
 
 def find_challenge(challenge_id: str):
@@ -508,7 +511,9 @@ def error_summary(res: dict) -> str | None:
 
 ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")
 COLOR_RE = re.compile(r"^#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$")
-QUIZ_TYPES = ("mcq", "short", "predict")
+QUIZ_TYPES = ("mcq", "short", "predict", "number", "multi")
+TYPED = ("short", "predict", "number")
+NUMBER_RE = re.compile(r"^-?\d[\d,]*(\.\d+)?(/\d+)?%?$|^-?\.\d+%?$")
 CHALLENGE_KINDS = ("fill", "fix", "write")
 KNOWN_MODULE_KEYS = {
     "id", "track", "order", "title", "subtitle", "minutes", "brief", "quiz", "challenges",
@@ -520,7 +525,7 @@ PART_KEYS = {"id", "order", "title", "subtitle", "minutes", "brief", "quiz", "ch
              "concepts", "planned", "words", "trap"}
 INTRO_KEYS = {"title", "subtitle", "minutes", "brief", "goals"}
 SYNTHESIS_KEYS = {"title", "subtitle", "minutes", "brief", "quiz", "challenges", "passMark", "explain_prompt"}
-PART_QUIZ_RANGE = (3, 8)
+PART_QUIZ_RANGE = (3, 10)
 PART_CHALLENGE_RANGE = (6, 10)   # once a part has code; many small ones, easy to hard
 SYNTHESIS_QUIZ_RANGE = (5, 20)
 SYNTHESIS_CHALLENGE_RANGE = (1, 4)
@@ -546,6 +551,17 @@ def _check_question(q, i: int, errs: list, warns: list, prefix: str = ""):
         errs.append(f"{where}: type must be one of {QUIZ_TYPES}, got {q.get('type')!r}")
     if not _is_str(q.get("prompt")):
         errs.append(f"{where}: missing prompt")
+    if q.get("type") == "number":
+        if not (_is_num(q.get("answer")) or isinstance(q.get("answer"), str) and NUMBER_RE.match(q["answer"])):
+            errs.append(f"{where}: number needs an 'answer' like 12.5, \"3/8\" or \"40%\"")
+        if not (_is_num(q.get("tolerance", 0)) and q.get("tolerance", 0) >= 0):
+            errs.append(f"{where}: tolerance must be a number (how far off still counts)")
+    if q.get("type") == "multi":
+        opts, ans = q.get("options"), q.get("answer")
+        if not (isinstance(opts, list) and 2 <= len(opts) <= 6 and all(_is_str(o) for o in opts)
+                and isinstance(ans, list) and ans and len(set(map(str, ans))) == len(ans)
+                and all(isinstance(a, int) and not isinstance(a, bool) and 0 <= a < len(opts) for a in ans)):
+            errs.append(f"{where}: multi needs 2-6 options and an 'answer' list with every right position, like [0, 2]")
     if q.get("type") == "mcq":
         opts = q.get("options")
         if not (isinstance(opts, list) and 2 <= len(opts) <= 6 and all(_is_str(o) for o in opts)):
@@ -634,9 +650,12 @@ def house_rules(p: dict) -> list:
     if words > MAX_EXPLAINING:
         out.append(f"{words} words of explaining (at most {MAX_EXPLAINING}): split the part")
     quiz, chs = _items(p, "quiz"), _items(p, "challenges")
-    if len(quiz) > 5:
+    typed = sum(1 for q in quiz if q.get("type") in TYPED)
+    if chs and len(quiz) > 5:
         out.append(f"{len(quiz)} questions (at most 5)")
-    if not chs:
+    if not chs:                                  # maths and the like: solving the questions is the practice
+        if len(quiz) > 10 or len(quiz) > 5 and typed * 2 < len(quiz):
+            out.append(f"{len(quiz)} questions, {typed} typed (at most 10, and half typed when there are more than 5)")
         return out
     if not PART_CHALLENGE_RANGE[0] <= len(chs) <= PART_CHALLENGE_RANGE[1]:
         out.append(f"{len(chs)} exercise(s) (needs {PART_CHALLENGE_RANGE[0]}-{PART_CHALLENGE_RANGE[1]})")
@@ -644,8 +663,8 @@ def house_rules(p: dict) -> list:
         out.append("the last exercise must be written alone (kind \"write\")")
     if sum(1 for lang in blocks if lang not in ("output", "error")) < 2:
         out.append("fewer than 2 examples in the brief")
-    if not any(q.get("type") in ("short", "predict") for q in quiz):
-        out.append("no typed question (short or predict)")
+    if not typed:
+        out.append("no typed question (short, predict or number)")
     if not p.get("trap"):
         out.append("no trap (the mistake people really make here)")
     free = [c.get("id") for c in chs if len(c.get("cases") or []) > 0 and not c.get("must_use") and len({str(x.get("output")) for x in c["cases"]}) == 1]
@@ -981,6 +1000,7 @@ EVENT_TYPES = {
     "intro_read", "part_started", "part_finished", "synthesis_finished",
     "question",                                   # "Ask tutor" from the app (also an outbox message)
     "feel",                                       # one-tap "too easy / just right / too hard" after a quiz
+    "test_finished", "drill_finished",            # a timed test; a round of a speed drill
     "word_answer",                                # typed a word on the My words page
     "set_aside",                                  # left an exercise for later; it comes back in Reviews
     "hint_opened",                                # learner opened a challenge's hints

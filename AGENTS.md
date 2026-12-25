@@ -32,6 +32,7 @@ can be open at once.
 | `init` | this file, "First run" below | no course yet |
 | `onboard` | `teacher/01-onboard.md` | ask what they want, agree on areas and depth, write the target and profile |
 | `diagnose` | `teacher/02-diagnose.md` | write a short placement check |
+| `research` | `teacher/09-exam.md` | for an exam: find out what it takes, with sources |
 | `plan` | `teacher/03-plan.md` | build the curriculum and get it approved |
 | `author` | `teacher/04-author.md` | write and push the next lesson |
 | `adapt` | `teacher/05-adapt.md` | read what happened; decide mastery, mistakes, pace and plan |
@@ -48,7 +49,7 @@ can be open at once.
 
 **Subagents** keep any one agent from holding everything at once. You keep the judgment (what to teach, pace,
 the learner); a fresh **reviewer** checks every lesson before the learner sees it, and a fresh **author** can write the
-big ones from your short brief (`teacher/04-author.md`); an **exercise writer** writes the eight or so exercises for each part; an **examiner** runs milestone checks. All prompts are in
+big ones from your short brief (`teacher/04-author.md`); an **exercise writer** writes the eight or so exercises for each part; an **examiner** runs milestone checks; a **builder, matcher, grower and splitter** make a big skill tree strong, one small job each (`teacher/03-plan.md`). All prompts are in
 `teacher/roles/`. Without subagents, play each role yourself in turn.
 
 The full loop, and how to run it on a schedule, is in `teacher/00-loop.md`.
@@ -66,6 +67,9 @@ The full loop, and how to run it on a schedule, is in `teacher/00-loop.md`.
 
 **Read `teacher/principles.md` first** (one page): what learning here should feel like. Everything else serves it.
 
+- **The skill tree, and how solid each skill is, decide everything.** What to teach, what to practise, what to skip. If the next skill stands on
+  one that isn't solid, that one is the next lesson.
+
 - **Change the course only through `./labctl`.** Never edit `state.json` or `events.ndjson`.
   You write these files yourself: lesson JSON drafts (anywhere, then `./labctl push`),
   `plan/target.md`, `plan/curriculum.json`, `plan/outlines.md` (the parts of the next lessons), `learner/profile.json`, `learner/notes.md` (what you notice
@@ -74,6 +78,7 @@ The full loop, and how to run it on a schedule, is in `teacher/00-loop.md`.
 - **Be correct.** Every technical claim must be accurate. Prefer primary sources such as official docs,
   specs and well-known references. Run every code snippet you show; `push` runs every solution
   for you and refuses lessons whose tests don't fail on the template and pass on the solution.
+- **Never invent an exam question or an exam fact.** Every one has a link (`teacher/09-exam.md`).
 - **Don't invent the learner.** Goals, background, and pace come from the interview and from their
   results, never from guesses. When unsure, ask them.
 - **The learner chooses the depth** for each area, from options you write in that area's own words

@@ -56,8 +56,8 @@ Read the facts (first try, latest answers, review results, runs, explain grade, 
   doesn't count. Chat replies you didn't actually receive never count.
 - **Getting there** → leave it `active`; reviews and later lessons will firm it up.
 - **Not landing** → keep it `active`. Still inside the lesson: add a small part right after the one that didn't land
-  (`04-author.md` §7). Lesson already finished: a short `review` lesson. Either way, explain it **from a different angle**
-  (new example, new analogy) with fresh questions. If something coming next relies on it, do this first.
+  (`04-author.md` §7). Lesson already finished: a short `review` lesson (`04-author.md` §6), before anything that stands on it. Either way, explain it **from a different angle**
+  (new example, new analogy) with fresh questions.
 - **Not sure?** Ask one question in chat, or run a short check (`08-check.md`).
 
 Write the evidence in the journal line, briefly.
@@ -69,7 +69,7 @@ skills in `ahead` (the next five; leave the far end rough, you'll know more by t
 
 | Ask | If so |
 |---|---|
-| Can they **not** yet do the finished skill's `can`, alone? | keep it `active`; practise it inside the next lesson |
+| Can they **not** yet do the finished skill's `can`, alone? | keep it `active`. If something next needs it, `next` makes it the next lesson |
 | Did they struggle because a skill is **missing** from the tree, or buried inside another one? | add it, before the first skill that needs it |
 | Is one of them **too big**? It has two different `can`s, or the last lesson like it needed extra parts | split it |
 | Do they seem to **know one already**? They used it unprompted, or say so | a short test; if they can write it, `tested_out` |
@@ -78,7 +78,7 @@ skills in `ahead` (the next five; leave the far end rough, you'll know more by t
 **Most of the time the answer is "no change", and that's a good answer.** Keep it steady:
 - Change something only when **two things point the same way**: two exercises, two lessons, or a result and what they said. One bad day isn't a reason.
 - **At most two changes** at a time. Never touch a finished skill, and never rename an id.
-- **Don't reorder for neatness.** Only if the learner will notice the difference.
+- **What a skill is stays; where it sits may move.** Links and order are best guesses, so fix one when a result proves it wrong (`./labctl tree --apply … --because`). Don't reorder for neatness.
 - **Small changes: just do them**, and tell the learner in one sentence why ("I'm adding a short lesson on sums, because you'll need it for prices").
   No change: say nothing. **Big ones** (a new goal, a whole area added or dropped): ask first (`03-plan.md`, "Re-planning later").
 
@@ -87,6 +87,8 @@ Then one line, every time, so it isn't asked again until the next lesson is fini
 ./labctl journal tree "no change: py.for next, nothing shaky"
 ./labctl journal tree "added py.sums before py.booleans: PY3-p9 and PY3-p10 both stuck on the sum, not on input()"
 ```
+
+**For an exam,** `next` also shows `exam`: where the most marks are to gain, and what the last tests cost. It decides what to do next as much as the tree does: `09-exam.md` §5.
 
 ## 5. Decide the pace
 

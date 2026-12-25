@@ -1,0 +1,86 @@
+{
+  "questions": [
+    {
+      "id": "PCT-01",
+      "type": "mcq",
+      "prompt": "A price goes up by 20%, then down by 20%. What is the change overall?",
+      "options": [
+        "No change",
+        "4% less",
+        "4% more",
+        "2% less"
+      ],
+      "answer": 1,
+      "explanation": "Start from 100. Up 20% is 120. Down 20% of **120** is 24, so 96.\n\n**Faster:** up and down by the same x% always loses \\( \\frac{x^2}{100} \\)%. Here \\( \\frac{400}{100} = 4 \\)%.",
+      "concepts": [
+        "qa.percent-change"
+      ],
+      "level": 1,
+      "seconds": 40,
+      "checked": "solved twice, both ways agree",
+      "source": {
+        "kind": "practice"
+      }
+    },
+    {
+      "id": "PCT-02",
+      "type": "number",
+      "prompt": "40% of a number is 18 more than 25% of it. What is the number?",
+      "answer": 120,
+      "explanation": "The difference, \\( 40\\% - 25\\% = 15\\% \\), is 18. So 1% is 1.2 and the number is \\( 120 \\).",
+      "concepts": [
+        "qa.percent-change"
+      ],
+      "level": 2,
+      "seconds": 45,
+      "checked": "solved twice, both ways agree",
+      "source": {
+        "kind": "practice"
+      }
+    },
+    {
+      "id": "ALG-01",
+      "type": "multi",
+      "prompt": "Which of these are true for every real \\( x \\)?",
+      "options": [
+        "\\( x^2 \\ge 0 \\)",
+        "\\( \\sqrt{x^2} = x \\)",
+        "\\( (x+1)^2 = x^2 + 2x + 1 \\)"
+      ],
+      "answer": [
+        0,
+        2
+      ],
+      "explanation": "\\( \\sqrt{x^2} = |x| \\), so the second one fails for \\( x = -3 \\).",
+      "concepts": [
+        "qa.algebra-basics"
+      ],
+      "level": 2,
+      "seconds": 60,
+      "checked": "solved twice, both ways agree",
+      "source": {
+        "kind": "practice"
+      }
+    },
+    {
+      "id": "DI-01",
+      "type": "number",
+      "prompt": "By what percentage did sales grow from 2024 to 2025?",
+      "answer": "25%",
+      "explanation": "From 80 to 100 is 20 more. \\( \\frac{20}{80} = \\frac{1}{4} = 25\\% \\).",
+      "concepts": [
+        "lr.tables",
+        "qa.percent-change"
+      ],
+      "level": 1,
+      "seconds": 40,
+      "checked": "solved twice, both ways agree",
+      "source": {
+        "kind": "practice"
+      },
+      "set": "DI-SHOP",
+      "context": "Sales of a shop, in thousands:\n\n| Year | Sales |\n|---|---|\n| 2024 | 80 |\n| 2025 | 100 |"
+    }
+  ],
+  "drills": []
+}

@@ -24,6 +24,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
 import labcore as core
+import labexam
 import labreport
 
 PORT = int(os.environ.get("STUDYLAB_PORT", "8765"))
@@ -177,6 +178,11 @@ class Handler(BaseHTTPRequestHandler):
         if path in ("/", "/index.html"):
             p = core.STATIC / "index.html"
             self._send(200, p.read_bytes(), "text/html; charset=utf-8")
+        elif path in ("/math.js", "/exam.js"):
+            self._send(200, (core.STATIC / path[1:]).read_bytes(), "text/javascript; charset=utf-8")
+        elif path == "/api/bank":
+            bank = labexam.load_bank()
+            self._send(200, {**bank, "drills": labexam.drills_for_browser(bank["drills"])})
         elif path == "/api/content":
             self._send(200, core.load_client_content())
         elif path == "/api/state":

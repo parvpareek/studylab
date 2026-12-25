@@ -30,6 +30,9 @@ The active course is in `~/.studylab/current`, or `STUDYLAB_COURSE`, or `./labct
 | `plan/target.md` | tutor (`teacher/01-onboard.md`), created by `init` | Goal, areas with the depth the learner chose, not now, done when, re-check. `next` stays on `onboard` while its first line is the `<!-- draft:` marker. |
 | `learner/notes.md` | tutor, created by `init` | What the tutor has noticed about the learner, dated, ~10 lines max. |
 | `plan/curriculum.json` | tutor (`teacher/03-plan.md`) | Tracks (= areas, each with the learner's chosen `depth` in plain words), concepts with prerequisites, optional `depth_note`, and status. Template: `teacher/templates/curriculum.json`. Its `tracks` are app tracks too. |
+| `plan/exam.json`, `plan/exam.md` | tutor (`teacher/09-exam.md`) | For an exam: sections, marks, time and sources; and what it really takes, in words. |
+| `bank/*.json` | `labctl bank add` | Past and practice questions, and speed drills. Format: `teacher/templates/bank.json`, `drills-arithmetic.json`. `missing`: steps a question needs that no skill covers yet; it stays closed until `labctl tree --apply` settles them. |
+| `papers/` | `labctl bank fetch` | Downloaded papers, and `index.json` with their links. |
 | `plan/outlines.md` | tutor (`teacher/03-plan.md`, `04-author.md` §1) | The list of parts for the current lesson and the next two. Plain notes; the app doesn't read it. |
 | `plan/journal.md` | `labctl journal` | One line per tutor decision. |
 | `events.ndjson` | app, server, labctl | Append-only activity log. Never edit. |
@@ -79,6 +82,8 @@ All question types: **`id`** (unique across **all** lessons, e.g. `A2D-q1`), **`
 
 | `type` | Extra fields | Grading |
 |---|---|---|
+| `number` | **`answer`**: `12.5`, `"3/8"`, `"40%"`; `tolerance` | equal as a number (`0.375` = `3/8`; for `"40%"`, `40` or `40%`, not `0.4`) |
+| `multi` | **`options`**; **`answer`**: list of every right index | all of them and no others |
 | `mcq` | **`options`**: 2–6 strings; **`answer`**: 0-based int index | exact index |
 | `short` | **`accept`**: non-empty list of strings | normalised exact match against any `accept` entry |
 | `predict` | **`accept`**; `code`: snippet shown in a code block | same as `short` |
@@ -296,6 +301,7 @@ with another site's `Origin` (`403`), and accepts only `application/json` posts 
 | Method & path | Body / query | Response |
 |---|---|---|
 | `GET /api/content` | — | `{"course": {...}, "tracks": [...], "modules": [...]}`. Each module has `inbox: true` when the tutor pushed it (false for pack lessons). `tests` and `solution` are stripped at every level. |
+| `GET /api/bank` | — | `{"questions": [...], "drills": [...]}`, with answers. `/api/content` has `bank.rev`, which changes when it does. |
 | `GET /api/state` | — | `state.json` contents; its revision is in the `ETag` header |
 | `POST /api/state` | full state object (must contain `modules`); optional `If-Match: <revision>` | `{"ok": true, "rev": "..."}`. Atomic write. `409` if the state changed since that revision (another tab). |
 | `POST /api/run` | `{"challenge_id": "...", "code": "..."}` | `{stdout, stderr, exit_code, elapsed_ms, timed_out, passed, attempt}`. **Logs a `code_run` event server-side.** |
@@ -327,12 +333,14 @@ lesson that owns the question or challenge, even during spaced review.
 |---|---|---|
 | `lesson_started` | `lesson_id` | first open of a lesson in a browser session |
 | `brief_read` | `lesson_id` | first "I read this" click |
-| `answer` | `lesson_id, question_id, correct, given, mode` | every submitted answer. `mode`: `module` \| `review` (SRS) \| `fumble` (retry). For MCQ, `given` is `"<letter>. <option text>"`. |
+| `answer` | `lesson_id, question_id, correct, given, mode` | every submitted answer. `mode`: `module` \| `review` (SRS) \| `fumble` (retry) \| `past` (a question from the bank) \| `test`; the last two have `seconds` and no lesson. For MCQ, `given` is `"<letter>. <option text>"`. |
 | `quiz_finished` | `lesson_id` (null outside module mode), `score, total, mode` | end of any quiz run |
 | `code_run` | `lesson_id, challenge_id, passed, attempt, elapsed_ms, error` | every run (server-side). `attempt` counts all runs of that challenge in the log. `mode: "review"` = written again from the Reviews page. |
 | `lesson_finished` | `lesson_id` | first Finish lesson click |
 | `explain` | `lesson_id, text` | explain-back saved |
 | `feel` | `lesson_id, rating` (`too_easy`\|`just_right`\|`too_hard`), optional `part_id` | "How did that feel?" after a quiz and on the wrap-up. A fact for the tutor's pace judgment. |
+| `drill_finished` | `drill_id, concept, right, total, median_ms, target_ms, good, automatic` | One round of a speed drill. `good`: 90% right and fast enough. |
+| `test_finished` | `name, score, max, right, wrong, skipped, partly, lost_to_wrong, sections, skipped_ids, slow_ids` | A timed test. Its answers are also logged as `answer` with `mode: "test"` and `seconds`. |
 | `word_answer` | `word, correct, given, hint, picked` | The learner found a word from its meaning (picked from choices, or typed) on the **My words** page. `labctl words` counts them. |
 | `set_aside` | `lesson_id, challenge_id, runs`, optional `part_id` | The learner left an exercise for later (offered after 5 runs, one per part). The part can finish; the exercise comes back in Reviews. |
 | `hint_opened` | `lesson_id, challenge_id`, optional `part_id` | The learner opened a challenge's hints. |

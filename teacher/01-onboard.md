@@ -20,8 +20,8 @@ It's a conversation, not a form: 2–3 questions per message, about 3–5 exchan
 **Don't ask how much time they have.** They'll do as much as they want to. Your job is to make the next part worth doing. (If
 they mention an exam or interview date themselves, note it in profile `deadline` and teach what matters most for it first.)
 
-If the goal is a job or an exam, offer to look at a few real job posts or the syllabus together. It's a quick
-way to see what's really needed, but it's optional.
+**An exam?** Set profile `exam` to its name and year (`"CAT 2026"`). Ask for the score, rank or college they're aiming for, what they've scored so far, and which section worries
+them. You'll research the rest (`09-exam.md`), so don't quiz them on the pattern. **A job?** Offer to look at a few real job posts together.
 
 ## 2. Propose areas, each with depth options
 

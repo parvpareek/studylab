@@ -20,6 +20,7 @@ import re
 from datetime import date, datetime, timedelta, timezone
 
 import labcore as core
+import labexam
 
 SCHEMA_VERSION = 1
 DEPTHS = ("L0", "L1", "L2", "L3")
@@ -32,11 +33,12 @@ RECENT_EXERCISES = 6
 MAX_WORDS = 8            # new terms one lesson can introduce without becoming a word list
 DONE_STATUSES = ("mastered", "tested_out", "skipped")
 CONCEPT_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$")
-JOURNAL_ACTIONS = ("onboard", "diagnose", "plan", "author", "adapt", "grade", "answer", "note", "tree")
+JOURNAL_ACTIONS = ("onboard", "diagnose", "plan", "author", "adapt", "grade", "answer", "note", "tree", "research")
 PLAYBOOKS = {
     "init": "AGENTS.md (First run)",
     "onboard": "teacher/01-onboard.md",
     "diagnose": "teacher/02-diagnose.md",
+    "research": "teacher/09-exam.md",
     "plan": "teacher/03-plan.md",
     "author": "teacher/04-author.md",
     "adapt": "teacher/05-adapt.md",
@@ -165,6 +167,8 @@ def check_curriculum(c) -> tuple[list, list]:
                 errs.append(f"{where}: {key} must be text (plain words)")
         if k.get("status") not in CONCEPT_STATUSES:
             errs.append(f"{where}: status must be one of {CONCEPT_STATUSES}")
+        if "weight" in k and not (_num(k["weight"]) and 0 <= k["weight"] <= 100):
+            errs.append(f"{where}: weight must be 0-100: about how much of the exam's marks need it")
         if "can" in k and not _str(k["can"]):
             errs.append(f"{where}: can must be one sentence: what they can write alone when it's learned")
         if not (isinstance(k.get("words", []), list) and all(_str(w) for w in k.get("words", []))):
@@ -238,6 +242,7 @@ def _concept_index(mods: list) -> tuple[dict, dict]:
         for _, _, ukey, c in core.iter_challenges(m):
             if isinstance(c, dict) and c.get("id"):
                 cmap[c["id"]] = tags(c, ukey)
+    qmap.update({q["id"]: q["concepts"] for q in labexam.load_bank()["questions"] if isinstance(q.get("concepts"), list)})
     return qmap, cmap
 
 
@@ -444,6 +449,21 @@ def shaky_under(concept: dict, cur, mastery: dict) -> list:
     return out
 
 
+def revisit(upcoming: list, cur, mods: list, events: list) -> dict | None:
+    """The learned skill to teach again before anything new: something coming next stands on it, and it isn't solid.
+    The deepest one first, because the others may only be hard because of it. (teacher/principles.md, "The one truth")"""
+    mastery, waiting = concept_mastery(mods, events), {}
+    for k in upcoming:
+        for s in shaky_under(k, cur, mastery):
+            waiting.setdefault(s["concept"], {**s, "holds_up": []})["holds_up"].append(k["id"])
+    first = next((k for k in learned(cur) if k["id"] in waiting), None)          # curriculum order: foundations come first
+    if not first:
+        return None
+    again = {m.get("id") for m in mods if m.get("role") == "review" and core.is_parts_module(m) and first["id"] in lesson_concepts(m)}
+    done = {e.get("lesson_id") for e in events if e.get("type") == "lesson_finished"} & again
+    return {"skill": first, "times_before": len(done), **waiting[first["id"]]}
+
+
 TREE_AHEAD = 5           # how far ahead a tree check looks; the rest stays rough
 
 
@@ -501,7 +521,9 @@ def _to_teach(concepts: list, profile, cur, mods: list, events: list | None = No
     known = {w["word"].lower() for w in words}
     late = [w for k in (cur or {}).get("concepts") or [] if isinstance(k, dict) and k.get("status") in ("active", "mastered")
             for w in k.get("words") or [] if w.lower() not in known]
-    return [{**k, "shaky": shaky_under(k, cur, mastery), "words_missed": late[:MAX_WORDS], "teach_at": concept_depth(k, profile, cur),
+    bank = labexam.load_bank()["questions"]
+    return [{**k, **({"past_questions": [q["id"] for q in bank if k["id"] in q["concepts"]][:12]} if bank else {}),
+             "shaky": shaky_under(k, cur, mastery), "words_missed": late[:MAX_WORDS], "teach_at": concept_depth(k, profile, cur),
              "already_met": [{x: w[x] for x in ("word", "means", "part", "later")} for w in words if w["later_in"] == k["id"]]}
             for k in concepts]
 
@@ -836,6 +858,11 @@ def next_step() -> dict:
     if questions:
         return _step("answer", f"{len(questions)} question(s) from the learner are waiting.",
                      messages=[{"file": f, **m} for f, m in questions])
+    exam = labexam.load_exam()
+    if _str(profile.get("exam")) and (exam is None or labexam.check_exam(exam)[0]):
+        return _step("research", f"They want to do well in {profile['exam']}, and plan/exam.json isn't ready. Find out what it really takes.",
+                     problems=labexam.check_exam(exam)[0])
+    marks = {"exam": {k: v for k, v in labexam.report(exam, cur if isinstance(cur, dict) else None, events, None, mods, state).items() if k != "skills" and v}} if exam else {}
     diag = [r for r in rows if r["role"] == "diagnostic"]
     if not profile.get("skip_diagnostic") and not diag and not core.CURRICULUM.exists():
         return _step("diagnose", "No placement check yet. Write one before planning.")
@@ -856,7 +883,7 @@ def next_step() -> dict:
     last_adapt = _last_index(events, lambda e: e.get("type") == "tutor_note" and e.get("action") in ("adapt", "plan"))
     last_finish = _last_index(events, lambda e: e.get("type") in ("part_finished", "lesson_finished", "synthesis_finished"))
     if others or last_finish > last_adapt:
-        return _step("adapt", "New results or messages since the last adaptation.", **due,
+        return _step("adapt", "New results or messages since the last adaptation.", **due, **marks,
                      messages=[{"file": f, **m} for f, m in others], recent_units=recent_units(events),
                      flags=attention_flags(mods, events, state, cur))
     low = _running_low(mods, state)
@@ -866,6 +893,8 @@ def next_step() -> dict:
                      **low, recent_units=recent_units(events), flags=attention_flags(mods, events, state, cur),
                      student=student(mods, events, state, cur, profile, [c for m in mods if m.get("id") == low["lesson_id"] for c in lesson_concepts(m)]))
     upcoming = next_concepts(cur)
+    if exam:
+        upcoming = labexam.frontier(cur, next_concepts(cur, limit=999), labexam.skill_states(cur, events, mods, state, labexam.load_bank()))
     teaching = [r for r in rows if r["role"] != "diagnostic" and r["status"] != "finished"]
     unstarted = [r for r in teaching if r["status"] == "new"]
     being_taught = [k for k in cur.get("concepts") or [] if k.get("status") not in DONE_STATUSES]
@@ -878,7 +907,16 @@ def next_step() -> dict:
     if not upcoming and not teaching:
         return _step("complete", "Every concept in the curriculum is done. Propose a capstone or new goals.")
     if upcoming and (not teaching or (not unstarted and all(r["pct"] >= 50 for r in teaching))):
-        return _step("author", "Nothing new is queued. Write the next lesson.", **due,
+        back = revisit(upcoming, cur, mods, events)
+        if back:
+            skill = back.pop("skill")
+            reason = f"Next lesson: {skill['id']} again, before anything new. {back['why']}, and {', '.join(back['holds_up'])} needs it (teacher/04-author.md §6)."
+            if back["times_before"]:
+                reason += " It has been revisited before and still isn't solid: look for a smaller skill underneath that the tree is missing, and teach that."
+            return _step("author", reason, **due, **marks, revisit=back, concepts=_to_teach([skill], profile, cur, mods, events),
+                         recent_units=recent_units(events), flags=attention_flags(mods, events, state, cur),
+                         student=student(mods, events, state, cur, profile))
+        return _step("author", "Nothing new is queued. Write the next lesson.", **due, **marks,
                      concepts=_to_teach(upcoming, profile, cur, mods, events),
                      recent_units=recent_units(events), flags=attention_flags(mods, events, state, cur),
                      student=student(mods, events, state, cur, profile))

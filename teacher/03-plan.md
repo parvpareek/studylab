@@ -23,11 +23,12 @@ part of a lesson, not a concept.
   what exercise 8 looks like, and how you decide it's learned.
 - **`words`: the terms this lesson introduces**, 2–5 of them. Put a word where they **first use the thing**, never earlier and never as a list to
   learn. A word that gets deeper later belongs in the later concept too (*ValueError* when converting; *exception* when catching).
-- **15–60 concepts** for a full goal, as many as the depth they chose really needs.
+- **For an exam**, add `weight` and speed skills: `09-exam.md` §3.
+- **15–60 concepts** for a full goal, as many as the depth they chose really needs. A big exam needs more, often 100+: `09-exam.md` §3.
 - **Tracks = the areas in `target.md`**, one each, with a distinct color and the learner's chosen depth in
   plain words (`"depth": "get things done: write and debug scripts yourself"`). Every concept belongs to an
   area; a concept that serves no area doesn't belong in the plan.
-- **Order = teaching order.** List prerequisites before the concepts that need them; `check` enforces this.
+- **Order = teaching order.** Keep lookalikes apart (permutations and combinations, `==` and `=`): one solid first, the other later, then a skill for telling them apart. List prerequisites before the concepts that need them; `check` enforces this.
 - **Prerequisites are what it really needs**, not just what comes before it in the list. f-strings need variables, not sums. A plan where everything
   waits for the one before it can't move on when one thing is hard.
 - **Split what's crowded:** True/False, then `if`; `for`, then `while`. **Skip what isn't needed yet:** a concept comes just before something uses it.
@@ -49,6 +50,34 @@ part of a lesson, not a concept.
   rename a concept that lessons already use.
 
 Start from `teacher/templates/curriculum.json`, or `curriculum-beginner-python.json` for a beginner in Python.
+
+## A strong tree (an exam, or any goal with more than about 40 concepts)
+
+**What a skill is, is a fact:** a real task needs it or it doesn't. **Where it sits is a best guess:** links and order can move whenever the learner shows a better way.
+
+Small jobs, each done by a fresh subagent or by you, one at a time. No job needs a strong model; more real questions make up for it.
+
+| Job | Reads | Writes |
+|---|---|---|
+| 1. **Build** (`roles/tree-builder.md`) | target, syllabus, three or four papers | the first whole tree. Broad is fine |
+| 2. **Match**, once per paper (`roles/tree-matcher.md`) | one paper, the list of skills | its questions for the bank, each with the skills it needs, and `missing`: the steps no skill says |
+| 3. **Grow**, after every two or three papers (`roles/tree-grower.md`) | the `missing` steps, the tree | a few general skills and links |
+| 4. **Split**, only what's coming next (`roles/tree-splitter.md`) | the next 10–15 skills | smaller ones, where a skill is really several |
+
+```
+./labctl bank add drafts/2023-p1.json        # job 2
+./labctl tree                                # how many real questions the tree covers, the missing steps, loose ends
+./labctl tree --apply drafts/grow.json --because "steps from 2022 and 2023"      # jobs 3 and 4: checked first, all or nothing
+./labctl tree --weigh                        # weights counted from the bank, once it has 60 recent questions
+```
+**Enough** when a new paper brings almost nothing new: 9 of 10 questions have no `missing` step. Then stop; more papers only add tricks. Skills no paper used aren't deleted: they weigh little, so they come last. Later papers still go into the bank for practice.
+
+**Then walk three of the hardest tasks down to the ground:** follow `prereqs` from the main skill. Is each step one new thing? Does the bottom start where this learner is?
+
+**Without past papers,** the real tasks are things they want to do: 20 of them, from easy to the final goal.
+
+**Don't split the whole tree at once.** We tried: twice as many skills, and worse cover. You'll split better just before teaching, when you know the learner. Small skills get small
+lessons: 3–5 parts, not ten.
 
 ## Get approval (in conversation)
 
@@ -72,7 +101,14 @@ Once approved, write `plan/outlines.md`: the list of parts for the first **three
 
 ## Re-planning later
 
-The first tree is a good guess. After every finished lesson you check the next few skills against what really happened (`05-adapt.md` §4).
+After every finished lesson you check the next few skills against what really happened (`05-adapt.md` §4).
 
-`05-adapt.md` may change statuses, depths, or order. Bigger changes, such as a new goal,
-go back through this playbook: set `"status": "draft"`, revise, and get approval again.
+| | Changes |
+|---|---|
+| **Skills real tasks need** | stay. The app refuses to remove one that a question in the bank needs |
+| **Links and order** | move whenever a result shows a better way, also for skills already taught. One line why |
+| **New skills** | when a real question or a stuck learner shows one is missing. At most two at a time, once lessons have started |
+| **Size** | split just before teaching |
+| **The goal, an area, the depth** | only with the learner: set `"status": "draft"`, revise, get approval again |
+
+Nothing changes because it looks nicer.

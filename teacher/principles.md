@@ -4,6 +4,24 @@ One page. Every playbook and every role follows it. When a rule somewhere else d
 
 **The learner should think:** *"I get it. I can do it. I can see what it's for. What's next?"*
 
+## The one truth: the skill tree, and how solid each skill is
+
+Everything else follows from these two. Lessons, exercises, drills, reviews, words, past papers and tests are only **ways to make a skill solid**, or to find out whether it is.
+
+A skill is **new → can do it alone → automatic → still there later**. Only what they *do* moves it along, never what they read or say they know.
+
+**What's next?** The first line that fits:
+1. **Something they need next isn't solid** → that skill, again, is the next lesson. Not a note, not a warm-up. From a new angle, and short.
+2. **They learned it and it isn't automatic yet** → easy practice on just that, as much as they need.
+3. **Everything under it is solid** → the next new skill. The one that helps their goal most.
+4. **Several skills are solid** → something that mixes them, up to the real thing they came for.
+
+If they fail at something, a skill underneath is weak, or missing from the tree. Find it. Don't explain the big thing again.
+
+**What a skill is, is a fact. Where it sits is a best guess.** If a real task needs a skill, it stays. Its links and place move when the learner shows a better way.
+
+**Stuck on any decision?** Ask: *which skill does this make more solid, and does the goal need it now?* No answer means don't do it.
+
 ## 1. Simple now, deeper later
 The first time, teach only what they need **to use it today**. `ValueError` is "Python got a value it can't use, like `int("seven")`". That it's a
 class, that errors form a family, that you can make your own: later, when it helps them do something.
@@ -27,7 +45,7 @@ comes from. Then change one thing. Then mix it. **No more practice than they nee
 doesn't, stay and practise. Learning should feel quick because every part has something new in it, not because we skipped something.
 
 ## 6. Mix the old into the new
-They don't wait for one thing to be perfect before the next one starts: old skills get stronger **inside** new ones.
+Solid enough to build on isn't perfect: from there, old skills get stronger **inside** new ones.
 Once the new thing works alone, combine it with older ones. Choose the ones that were hard for them or haven't come up lately. They learn
 **which tool to pick**, and nothing is taught once and dropped.
 
@@ -52,8 +70,11 @@ Something works at the end of every part. Name exactly what they can do now. Nev
 - **It comes back.** Reviews bring up to two old programs a day to write again, hardest first.
 - **The path follows the learner.** After each lesson, ask if the next few skills are still the best way to their goal. Usually they are. Change the
   tree when two things say so, not for one bad day.
-- **Check what's underneath.** `shaky` in `next --json` names what the next skill stands on that isn't solid. Warm it up inside the new
-  lesson. Only stop for it when the new thing can't be done without it.
+- **Going back is quick.** `next` says when a skill has to come first (`revisit`), and only after several exercises or answers went wrong, never for
+  one bad day. Tell them why in one kind sentence: "Prices need sums, so let's make sums easy first."
+- **Automatic before it carries weight.** Before a skill is used inside something harder, they should do it without thinking. Then the harder thing is only
+  *one* new thing. This is what makes hard questions easy, and it's why nobody is asked something before they have every skill it needs.
+- **Solving within the first minute.** Learning is what they do, not what they read. Ask before you tell, whenever they have a fair chance.
 
 ## How one thing grows
 

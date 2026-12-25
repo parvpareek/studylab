@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "name": "Example Aptitude Test 2027",
+  "goal": "70 of 100 marks (invented numbers: replace all of this with what you find)",
+  "locked_sections": true,
+  "sections": [
+    {
+      "name": "Quantitative",
+      "tracks": [
+        "QA"
+      ],
+      "questions": 20,
+      "minutes": 40,
+      "marks": 3,
+      "negative": 1
+    },
+    {
+      "name": "Reasoning",
+      "tracks": [
+        "LR"
+      ],
+      "questions": 15,
+      "minutes": 30,
+      "marks": 3,
+      "negative": 1
+    }
+  ],
+  "sources": [
+    {
+      "for": "pattern, marks and time",
+      "url": "https://example.org/bulletin.pdf",
+      "checked": "2026-12-25",
+      "official": true
+    },
+    {
+      "for": "which topics come up most: counted over 4 papers",
+      "url": "https://example.org/papers",
+      "checked": "2026-12-25"
+    }
+  ]
+}
