@@ -409,7 +409,8 @@
           "hints": [
             "A number inside quotes is just part of the text.",
             "Type `Floor 3` between the quotes, with one space."
-          ]
+          ],
+          "repeat": true
         },
         {
           "id": "FND1-p7-c4",
@@ -435,7 +436,8 @@
           "hints": [
             "You need `print`, round brackets and quotes.",
             "Start with `print(\"`"
-          ]
+          ],
+          "repeat": true
         },
         {
           "id": "FND1-p7-c6",
@@ -578,7 +580,8 @@
           "hints": [
             "Line 1 is the bus. Line 2 is the stop.",
             "The first line is `print(\"Bus 42\")`"
-          ]
+          ],
+          "repeat": true
         },
         {
           "id": "FND1-p8-c4",
@@ -604,7 +607,8 @@
           "hints": [
             "A new line goes under the others.",
             "`print(\"Pour`"
-          ]
+          ],
+          "repeat": true
         },
         {
           "id": "FND1-p8-c6",
@@ -759,7 +763,8 @@
           "hints": [
             "Look where the text begins.",
             "Put a quote just after `(`."
-          ]
+          ],
+          "repeat": true
         },
         {
           "id": "FND1-p9-c4",
@@ -785,7 +790,8 @@
           "hints": [
             "Which line number is in the message?",
             "Fix line 2: it needs a quote after `upstairs`."
-          ]
+          ],
+          "repeat": true
         },
         {
           "id": "FND1-p9-c6",
@@ -940,7 +946,8 @@
           "hints": [
             "Count the letters in the first word.",
             "`print` has five letters. Add the `t`."
-          ]
+          ],
+          "repeat": true
         },
         {
           "id": "FND1-p10-c4",
@@ -966,7 +973,8 @@
           "hints": [
             "Run again after your first fix.",
             "Both lines must start with `print(`"
-          ]
+          ],
+          "repeat": true
         },
         {
           "id": "FND1-p10-c6",

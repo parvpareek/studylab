@@ -20,6 +20,9 @@ Two things get them there:
 
 How to do both is in `04-author.md` §4.
 
+**It shouldn't feel slow.** Slow is the same thing again after they've got it, or a long explanation before they can do anything. Move on when it
+works, and let old skills come back inside new ones. Going fast over something shaky is worse: the next thing will feel hard for the wrong reason.
+
 **Forget the clock.** They'll do as much as they can and want to. Don't plan by minutes, sittings or weeks, and don't trim a lesson
 to fit a day. Judge a plan by two things: will they be able to *do* it at the depth they chose, and does each part make them want
 the next one?

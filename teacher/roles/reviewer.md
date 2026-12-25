@@ -9,6 +9,8 @@ Parts marked `planned` aren't written yet: check only that their titles make a s
 
 Read `teacher/principles.md` first: a lesson that passes every check below but breaks one of those is a *must fix*.
 
+Also check: does the lesson reach the concept's `can`, written alone? Is there a part that teaches nothing new and mixes nothing old?
+
 Look for:
 1. **Untaught:** a question or challenge needing something neither this lesson nor an earlier one taught.
 2. **Ambiguous:** more than one defensible answer, a trick wording, or an `accept` list missing an obvious variant.

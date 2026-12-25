@@ -21,11 +21,13 @@ Show it working. Let them use it. Then give it its real name, in one plain sente
 ## 4. Hands before theory
 Most of the time goes to typing code that works, not reading about code. Reading a good explanation feels like learning; solving is learning.
 
-## 5. Easy first, on purpose
+## 5. Easy first, then keep moving
 The first exercises are nearly the same thing again, until their hands know it. That's how it becomes automatic, and it's where confidence
-comes from. Then change one thing. Then mix it.
+comes from. Then change one thing. Then mix it. **No more practice than they need, and no less:** when it comes easily, move on; when it
+doesn't, stay and practise. Learning should feel quick because every part has something new in it, not because we skipped something.
 
 ## 6. Mix the old into the new
+They don't wait for one thing to be perfect before the next one starts: old skills get stronger **inside** new ones.
 Once the new thing works alone, combine it with older ones. Choose the ones that were hard for them or haven't come up lately. They learn
 **which tool to pick**, and nothing is taught once and dropped.
 
@@ -42,6 +44,14 @@ trap before they fall into it, and collect it where they can find it again (**My
 
 ## 10. Their wins are visible and real
 Something works at the end of every part. Name exactly what they can do now. Never empty praise, and never a pass they didn't earn.
+
+## Solid, without going slow
+
+- **The practice adjusts itself.** Two exercises right the first time, without a hint, and the app makes the repeats optional.
+- **Never stuck.** After five tries they can leave one exercise for later and go on. It comes back in Reviews.
+- **It comes back.** Reviews bring up to two old programs a day to write again, hardest first.
+- **Check what's underneath.** `shaky` in `next --json` names what the next skill stands on that isn't solid. Warm it up inside the new
+  lesson. Only stop for it when the new thing can't be done without it.
 
 ## How one thing grows
 

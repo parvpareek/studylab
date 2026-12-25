@@ -491,7 +491,7 @@ def templates():
     simple_then = [{"id": "W", "parts": [{"id": "W-p1", "brief": "x", "words": [err]}, {"id": "W-p2", "brief": "a ValueError again"}]}]
     met = labplan.words_met(simple_then)
     check([(w["part"], w["used_again"], w["later"]) for w in met] == [("W-p1", ["W-p2"], "catching it")], "words list where each word came back, and what was left for later")
-    up = labplan._to_teach([{"id": "py.exceptions"}, {"id": "py.files"}], {}, {}, simple_then)
+    up = labplan._to_teach([{"id": "py.exceptions"}, {"id": "py.files"}], {}, {}, simple_then, [])
     check([w["word"] for w in up[0]["already_met"]] == ["ValueError"] and up[1]["already_met"] == [],
           "the lesson that goes deeper is told the simple version they already know")
     deeper = simple_then + [{"id": "X", "source": {"created_at": "2030"}, "parts": [{"id": "X-p1", "brief": "x", "words": [{"word": "ValueError", "means": "an error you can catch"}]}]}]
@@ -575,6 +575,25 @@ def templates():
     for name in ("curriculum.json", "curriculum-beginner-python.json"):
         errs, _ = labplan.check_curriculum(json.loads((REPO / "teacher" / "templates" / name).read_text()))
         check(not errs, f"teacher/templates/{name} passes check_curriculum {errs or ''}")
+    tree = json.loads((REPO / "teacher" / "templates" / "curriculum-beginner-python.json").read_text())
+    check(not labplan.check_curriculum(tree)[1] and all(k["can"] and (k["words"] or k["id"] == "web.project") for k in tree["concepts"]), "every skill in the beginner plan says what they can do and which words it brings")
+    bad = json.loads(json.dumps(tree)); bad["concepts"][3]["words"] = "file"; bad["concepts"][4].pop("can")
+    errs, warns = labplan.check_curriculum(bad)
+    check(any("words must be" in e for e in errs) and any("py.variables" in w for w in warns), "a plan without words as a list or without 'can' is reported")
+    chs = [{"id": "a"}, {"id": "b"}, {"id": "c", "repeat": True}, {"id": "d"}]
+    win, slow = {"passed": True, "attempts": 1}, {"passed": True, "attempts": 3}
+    done = lambda **st: core.code_done(chs, st)
+    check(done(a=win, b=win, d=slow) and not done(a=win, b=slow, d=slow) and not done(a=win, b={**win, "hint": True}, d=slow), "repeats are optional only after two clean wins")
+    check(done(a=slow, b={"later": True}, c=slow, d=slow) and not done(a={"later": True}, b={"later": True}, c=slow, d=slow) and not done(a=win, b=win), "one stuck exercise can wait, two can't, and the rest is still required")
+    mods = [{"id": "L", "parts": [{"id": "L-p1", "concepts": ["py.variables"], "quiz": [], "challenges": [{"id": x} for x in "abc"]}]}]
+    run = lambda c, ok, day, **kw: {"type": "code_run", "challenge_id": c, "passed": ok, "ts": f"2026-12-0{day}T00:00:00Z", **kw}
+    hard = [run(c, i == 4, 1) for c in "ab" for i in range(5)]
+    shaky = lambda ev: [s["concept"] for s in labplan.shaky_under({"prereqs": ["py.f-strings"]}, tree, labplan.concept_mastery(mods, ev))]
+    check(shaky(hard) == ["py.variables"] and shaky(hard[:5]) == [], "the plan names a shaky skill further down the tree")
+    check(shaky(hard + [run("a", True, 3, mode="review")]) == [], "writing it again cleanly in Reviews clears it")
+    tree["concepts"][4]["status"] = "active"
+    up = labplan._to_teach([tree["concepts"][6]], {}, tree, mods, hard)[0]
+    check(up["shaky"] and up["words_missed"] == ["variable", "assign", "value"], "the next lesson is told what is shaky and which planned words were never taught")
 
 
 def packs():

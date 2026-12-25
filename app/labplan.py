@@ -27,6 +27,9 @@ DEPTH_NAMES = {"L0": "use it", "L1": "how it works", "L2": "why it's built this 
 LEVELS = ("none", "some", "rusty", "working", "strong")  # rusty: learned it once, mostly forgot
 PACES = ("slow", "normal", "fast")
 CONCEPT_STATUSES = ("todo", "active", "mastered", "tested_out", "skipped")
+HARD_RUNS = 4            # an exercise that took this many runs was hard
+RECENT_EXERCISES = 6
+MAX_WORDS = 8            # new terms one lesson can introduce without becoming a word list
 DONE_STATUSES = ("mastered", "tested_out", "skipped")
 CONCEPT_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$")
 JOURNAL_ACTIONS = ("onboard", "diagnose", "plan", "author", "adapt", "grade", "answer", "note")
@@ -162,6 +165,12 @@ def check_curriculum(c) -> tuple[list, list]:
                 errs.append(f"{where}: {key} must be text (plain words)")
         if k.get("status") not in CONCEPT_STATUSES:
             errs.append(f"{where}: status must be one of {CONCEPT_STATUSES}")
+        if "can" in k and not _str(k["can"]):
+            errs.append(f"{where}: can must be one sentence: what they can write alone when it's learned")
+        if not (isinstance(k.get("words", []), list) and all(_str(w) for w in k.get("words", []))):
+            errs.append(f"{where}: words must be a list of the terms this lesson introduces")
+        elif len(k.get("words", [])) > MAX_WORDS:
+            warns.append(f"{where}: {len(k['words'])} new words in one lesson (at most {MAX_WORDS}); move some to where they're first needed")
         pre = k.get("prereqs", [])
         if not (isinstance(pre, list) and all(isinstance(x, str) for x in pre)):
             errs.append(f"{where}: prereqs must be a list of concept ids")
@@ -173,6 +182,9 @@ def check_curriculum(c) -> tuple[list, list]:
         if not (isinstance(mods, list) and all(isinstance(x, str) for x in mods)):
             errs.append(f"{where}: modules must be a list of lesson ids")
         seen.add(cid)
+    vague = [k["id"] for k in concepts if isinstance(k, dict) and k.get("id") in seen and k.get("status") == "todo" and not k.get("can")]
+    if vague:
+        warns.append(f"no 'can' (what they can write alone when it's learned) for: {', '.join(vague[:5])}{' …' if len(vague) > 5 else ''}")
     if c.get("status") == "approved" and not _str(c.get("approved_at")):
         warns.append("status is approved but approved_at is empty")
     return errs, warns
@@ -311,13 +323,22 @@ def concept_mastery(mods: list | None = None, events: list | None = None) -> dic
         elif t == "code_run" and e.get("challenge_id") in cmap:
             for cid in cmap[e["challenge_id"]]:
                 ch = row(cid)["challenges"].setdefault(e["challenge_id"], {"runs": 0, "passed_on": None, "last": "", "hints": False})
-                ch["runs"] += 1
                 ch["last"] = ts
+                if e.get("mode") == "review":        # written again from an empty box, days later
+                    ch["again"] = ch.get("again", 0) + 1
+                    if e.get("passed"):
+                        ch["solid"], ch["again"] = ch["again"] <= 2, 0
+                    if ch["passed_on"]:
+                        continue
+                ch["runs"] += 1
                 if e.get("passed") and ch["passed_on"] is None:
                     ch["passed_on"] = ch["runs"]
         elif t == "hint_opened" and e.get("challenge_id") in cmap:
             for cid in cmap[e["challenge_id"]]:
                 row(cid)["challenges"].setdefault(e["challenge_id"], {"runs": 0, "passed_on": None, "last": "", "hints": False})["hints"] = True
+        elif t == "set_aside" and e.get("challenge_id") in cmap:
+            for cid in cmap[e["challenge_id"]]:
+                row(cid)["challenges"].setdefault(e["challenge_id"], {"runs": 0, "passed_on": None, "last": ts, "hints": False})["aside"] = True
         elif t == "explain_graded":
             if e.get("score") is None:
                 continue
@@ -345,7 +366,7 @@ def _unit_first_try(events: list) -> list:
             key = (e.get("lesson_id"), e.get("part_id"))
             ok, n = first.get(key, (0, 0))
             first[key] = (ok + (1 if e.get("correct") else 0), n + 1)
-        elif e.get("type") == "code_run":
+        elif e.get("type") == "code_run" and e.get("mode") != "review":
             key = (e.get("lesson_id"), e.get("part_id"))
             runs.setdefault(key, {}).setdefault(e.get("challenge_id"), 0)
             runs[key][e.get("challenge_id")] += 1
@@ -399,10 +420,38 @@ def words_met(mods: list | None = None) -> list:
     return out
 
 
-def _to_teach(concepts: list, profile, cur, mods: list) -> list:
-    """The concepts to write next: how deep to go, and the simple version of it they've already met (teacher/principles.md)."""
-    words = words_met(mods)
-    return [{**k, "teach_at": concept_depth(k, profile, cur),
+def shaky_under(concept: dict, cur, mastery: dict) -> list:
+    """What this concept stands on that isn't solid yet: [{concept, why}]. Looks at the latest exercises only, so good new work clears it."""
+    by_id = {k["id"]: k for k in (cur or {}).get("concepts") or [] if isinstance(k, dict) and k.get("id")}
+    under, todo = [], list(concept.get("prereqs") or [])
+    while todo:
+        cid = todo.pop(0)
+        if cid not in under:
+            under.append(cid)
+            todo += (by_id.get(cid) or {}).get("prereqs") or []
+    out = []
+    for cid in under:
+        r = mastery.get(cid)
+        if not r:
+            continue
+        last = sorted(((i, c) for i, c in r["challenges"].items() if c["last"]), key=lambda x: x[1]["last"])[-RECENT_EXERCISES:]
+        hard = [i for i, c in last if not c.get("solid") and (c.get("aside") or (c["passed_on"] or c["runs"]) >= HARD_RUNS)]
+        wrong = len(r["recent"]) - sum(r["recent"])
+        if len(hard) >= 2:
+            out.append({"concept": cid, "why": f"{len(hard)} of the last {len(last)} exercises took {HARD_RUNS}+ runs: {', '.join(hard)}"})
+        elif wrong >= 3:
+            out.append({"concept": cid, "why": f"{wrong} of the last {len(r['recent'])} answers wrong"})
+    return out
+
+
+def _to_teach(concepts: list, profile, cur, mods: list, events: list | None = None) -> list:
+    """The concepts to write next: how deep to go, what under them is shaky, planned words nobody has taught yet, and the simple
+    version of it they've already met (teacher/principles.md)."""
+    words, mastery = words_met(mods), concept_mastery(mods, events)
+    known = {w["word"].lower() for w in words}
+    late = [w for k in (cur or {}).get("concepts") or [] if isinstance(k, dict) and k.get("status") in ("active", "mastered")
+            for w in k.get("words") or [] if w.lower() not in known]
+    return [{**k, "shaky": shaky_under(k, cur, mastery), "words_missed": late[:MAX_WORDS], "teach_at": concept_depth(k, profile, cur),
              "already_met": [{x: w[x] for x in ("word", "means", "part", "later")} for w in words if w["later_in"] == k["id"]]}
             for k in concepts]
 
@@ -548,7 +597,9 @@ def attention_flags(mods: list | None = None, events: list | None = None, state:
             flags.append(f"{cid}: {r['lapses']} review misses in the last {RECENT_DAYS} days")
         for chid, ch in r["challenges"].items():
             runs = ch["passed_on"] or ch["runs"]
-            if runs >= 4 and ch["last"] >= cutoff:
+            if ch.get("aside") and not ch["passed_on"]:
+                flags.append(f"{chid}: left for later after {ch['runs']} runs, not solved yet")
+            elif runs >= 4 and ch["last"] >= cutoff and not ch.get("solid"):
                 flags.append(f"{chid}: {'passed on run ' + str(runs) if ch['passed_on'] else str(runs) + ' runs, not passed yet'}")
     feels = [e.get("rating") for e in events if e.get("type") == "feel"]
     if feels[-2:] == ["too_hard", "too_hard"]:
@@ -769,14 +820,14 @@ def next_step() -> dict:
     if not upcoming and not teaching and being_taught:
         return _step("author", "Everything has been taught, but some concepts haven't been shown to hold up yet. Write a "
                                "mixed check on them (teacher/04-author.md §6), or mark the ones that already have.",
-                     concepts=_to_teach(being_taught, profile, cur, mods),
+                     concepts=_to_teach(being_taught, profile, cur, mods, events),
                      recent_units=recent_units(events), flags=attention_flags(mods, events, state, cur),
                      fold_in_reviews=review_candidates(mods, events, state))
     if not upcoming and not teaching:
         return _step("complete", "Every concept in the curriculum is done. Propose a capstone or new goals.")
     if upcoming and (not teaching or (not unstarted and all(r["pct"] >= 50 for r in teaching))):
         return _step("author", "Nothing new is queued. Write the next lesson.",
-                     concepts=_to_teach(upcoming, profile, cur, mods),
+                     concepts=_to_teach(upcoming, profile, cur, mods, events),
                      recent_units=recent_units(events), flags=attention_flags(mods, events, state, cur),
                      fold_in_reviews=review_candidates(mods, events, state))
     return _step("wait", "The learner has work queued; nothing is required until they study. If you've decided a "

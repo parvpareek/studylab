@@ -37,8 +37,8 @@ profile) and stay with it.
 `teacher/templates/curriculum-beginner-python.json` is a full starter map with four tracks:
 
 1. **Foundations** (FND): how a computer runs code; running a file; reading an error message.
-2. **Python** (PY): `print`, strings, variables, `input`, numbers and types, `if`, loops; then functions, lists,
-   dicts, files, modules, exceptions.
+2. **Python** (PY): variables, text, f-strings, sums, `input`, types, True/False, `if`, lists, `for`, `while`, then **a small program of their
+   own**; functions, dicts, errors, files, modules, then **a bigger one**; then classes.
 3. **Working like a developer** (DEV): the terminal, virtual environments, `pip`, tests, git basics.
 4. **The web** (WEB): what HTTP is (a waiter taking orders between kitchens), JSON, calling an API, building a
    tiny API with the standard library, then with a framework, then a small project.

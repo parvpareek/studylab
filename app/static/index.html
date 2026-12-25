@@ -141,9 +141,9 @@
   .option.correct{border-color:var(--good); background:var(--good-soft)}
   .option.wrong{border-color:var(--bad); background:var(--bad-soft)}
   .option.correct .letter{color:var(--good)} .option.wrong .letter{color:var(--bad)}
-  .answer-input,.answer-area,#code-editor{width:100%; background:var(--bg); color:var(--text); border:1px solid var(--line2); border-radius:8px; padding:12px 14px; font-family:inherit; font-size:16px; line-height:1.5}
+  .answer-input,.answer-area,:is(#code-editor,#redo-editor){width:100%; background:var(--bg); color:var(--text); border:1px solid var(--line2); border-radius:8px; padding:12px 14px; font-family:inherit; font-size:16px; line-height:1.5}
   .answer-area{min-height:120px; resize:vertical}
-  .answer-input:focus,.answer-area:focus,#code-editor:focus{outline:none; border-color:var(--blue); box-shadow:0 0 0 3px var(--blue-soft)}
+  .answer-input:focus,.answer-area:focus,:is(#code-editor,#redo-editor):focus{outline:none; border-color:var(--blue); box-shadow:0 0 0 3px var(--blue-soft)}
   .hint-error{color:var(--bad); font-size:15px; margin-top:10px}
   .feedback{border-radius:10px; padding:14px 18px; margin-top:18px}
   .feedback.ok{background:var(--good-soft)} .feedback.bad{background:var(--bad-soft)}
@@ -165,12 +165,14 @@
   .steps span{margin-right:6px}
   .step{width:30px; height:30px; border-radius:50%; background:none; border:2px solid var(--line2); font-size:14px; font-weight:600; line-height:1; padding:0; cursor:pointer}
   .step.done{border-color:var(--good); color:var(--good)}
+  .step.extra{border-style:dashed; opacity:.65}
+  .step-note{margin:-6px 0 14px}
   .step.active{border-color:var(--blue); background:var(--blue); color:var(--on-blue)}
   .code-head{font-size:22px; margin-bottom:8px}
   .ch-prompt{font-size:17px; margin-bottom:20px}
   .ch-prompt p{margin:0 0 12px}
   .field-label{display:block; font-size:14px; font-weight:600; margin-bottom:6px}
-  #code-editor{min-height:120px; resize:vertical; background:var(--soft); border-left:4px solid var(--blue); padding:14px 16px; font:15px/1.6 var(--mono); tab-size:4; white-space:pre; overflow:auto}
+  :is(#code-editor,#redo-editor){min-height:120px; resize:vertical; background:var(--soft); border-left:4px solid var(--blue); padding:14px 16px; font:15px/1.6 var(--mono); tab-size:4; white-space:pre; overflow:auto}
   .code-actions{display:flex; align-items:center; gap:10px; margin:14px 0 20px; flex-wrap:wrap}
   .hints{background:var(--blue-soft); border-radius:10px; padding:12px 18px; margin:0 0 20px}
   .hints ul{margin:0} .hints li{margin:4px 0}
@@ -577,14 +579,26 @@ function unitState(u, create){
   if(create){ ms.parts = ms.parts || {}; ms.parts[u.id] = ms.parts[u.id] || {}; return ms.parts[u.id]; }
   return (ms.parts || {})[u.id] || {};
 }
+/* Practice shrinks when they have it: after two exercises right on the first run, without a hint, the `repeat` ones are optional.
+   One hard exercise can be left for later; it comes back in Reviews. Mirrors code_done() in labcore.py. */
+const CLEAN_WINS = 2, STUCK_RUNS = 5;
+function codeState(u, us){
+  const st = c => ((us || {}).challenges || {})[c.id] || {};
+  const clean = u.challenges.filter(c => st(c).passed && st(c).attempts === 1 && !st(c).hint).length;
+  const extra = u.challenges.filter(c => c.repeat && !st(c).passed && clean >= CLEAN_WINS);
+  const left = u.challenges.filter(c => !st(c).passed && !extra.includes(c));
+  const open = left.filter(c => !st(c).later);
+  return { extra, open, later: left.filter(c => st(c).later), ok: !open.length && left.length <= 1 };
+}
 function unitProgress(u, us){
   us = us || {};
   const qn = u.quiz.length, need = needFor(qn, u.passMark), best = us.quizBest || 0;
   const chState = us.challenges || {};
   const passedCh = u.challenges.filter(c => (chState[c.id] || {}).passed).length;
   const quizOk = !qn || best >= need;
-  const rules = (!u.needBrief || !!us.briefRead) && quizOk && passedCh === u.challenges.length;
-  return { qn, need, best, last: us.quizLast, passedCh, chCount: u.challenges.length, briefRead: !!us.briefRead,
+  const codeOk = codeState(u, us).ok;
+  const rules = (!u.needBrief || !!us.briefRead) && quizOk && codeOk;
+  return { codeOk, qn, need, best, last: us.quizLast, passedCh, chCount: u.challenges.length, briefRead: !!us.briefRead,
            quizOk, completedAt: us.completedAt || null, complete: rules || !!us.completedAt };
 }
 /* Locking: intro (if any) gates Part 1; Part N needs Part N-1; synthesis needs every part.
@@ -800,7 +814,7 @@ function setTab(tab){
 function pickChallenge(u){
   const us = unitState(u), chs = u.challenges;
   if(S.challengeId && chs.find(c => c.id === S.challengeId)) return;
-  const active = chs.find(c => !((us.challenges || {})[c.id] || {}).passed) || chs[0];
+  const active = codeState(u, us).open[0] || chs[0];
   S.challengeId = active ? active.id : null;
 }
 function defaultTab(u){ return u.brief ? "learn" : u.quiz.length ? "quiz" : "code"; }
@@ -1083,7 +1097,7 @@ function unitNextActions(u){
     if(pp.synth.unlocked) return `<button class="btn primary" onclick="openPart('${m.id}','${SYNTH}')">Go to the last step</button>${retake}${back}`;
     return retake + back;
   }
-  if(pr.quizOk && pr.passedCh < pr.chCount) return `<button class="btn primary" onclick="setTab('code')">Go to the code</button>${retake}${back}`;
+  if(pr.quizOk && !pr.codeOk) return `<button class="btn primary" onclick="setTab('code')">Go to the code</button>${retake}${back}`;
   if(pr.quizOk && u.needBrief && !pr.briefRead) return `<button class="btn primary" onclick="setTab('learn')">Go back and read it</button>${retake}${back}`;
   return `<button class="btn primary" onclick="restartQuiz()">Retake quiz</button>${back}`;
 }
@@ -1091,7 +1105,7 @@ function unitPassText(u, passed, passMark, total){
   const pr = unitProgress(u, unitState(u));
   if(!passed) return `You need ${passMark} of ${total} to pass. Look at the ones you missed, then try again.`;
   if(pr.complete) return u.kind === "synthesis" ? "Passed. You finished the last step!" : `Passed. Part ${u.index} is done.`;
-  if(pr.passedCh < pr.chCount) return "Passed. Now write some code to finish this part.";
+  if(!pr.codeOk) return "Passed. Now write some code to finish this part.";
   return "Passed. Read the lesson to finish this part.";
 }
 function isDiagnostic(mid){ const m = moduleById(mid); return !!(m && m.role === "diagnostic"); }
@@ -1159,6 +1173,7 @@ function setChallenge(cid){
 function toggleHint(cid){
   S.hintOpen[cid] = !S.hintOpen[cid];
   const u = curUnit();
+  if(S.hintOpen[cid] && u){ const c = ensureChallenge(unitState(u, true), cid); if(!c.passed){ c.hint = true; saveState(); } }
   if(S.hintOpen[cid] && u) logEvent("hint_opened", Object.assign({ lesson_id: u.m.id, challenge_id: cid }, evPart(u.partId)));
   render();
 }
@@ -1171,12 +1186,13 @@ function renderCode(u){
   const c = ensureChallenge(p, ch.id);
   const code = c.code || ch.template || "";
   const out = (S.run && S.run.challengeId === ch.id) ? S.run : null;
-  const todo = x => x !== ch && !(p.challenges[x.id] && p.challenges[x.id].passed);
+  const cs = codeState(u, p), todo = x => x !== ch && cs.open.includes(x);
   const nextCh = chs.slice(chs.indexOf(ch) + 1).find(todo) || chs.find(todo);   // forward first, then the ones skipped
   const isDone = x => !!(p.challenges[x.id] && p.challenges[x.id].passed);
   const steps = chs.length > 1 ? `<div class="steps"><span>Exercise ${chs.indexOf(ch) + 1} of ${chs.length}</span>${chs.map((x, i) =>
-    `<button class="step ${x === ch ? "active" : ""} ${isDone(x) ? "done" : ""}" onclick="setChallenge('${x.id}')" title="${escAttr(x.title)}"
-      aria-label="Exercise ${i + 1}: ${escAttr(x.title)}${isDone(x) ? ", done" : ""}" ${x === ch ? 'aria-current="step"' : ""}>${isDone(x) ? "✓" : i + 1}</button>`).join("")}</div>` : "";
+    `<button class="step ${x === ch ? "active" : ""} ${isDone(x) ? "done" : cs.extra.includes(x) ? "extra" : ""}" onclick="setChallenge('${x.id}')" title="${escAttr(x.title)}"
+      aria-label="Exercise ${i + 1}: ${escAttr(x.title)}${isDone(x) ? ", done" : cs.extra.includes(x) ? ", extra practice" : cs.later.includes(x) ? ", left for later" : ""}" ${x === ch ? 'aria-current="step"' : ""}>${isDone(x) ? "✓" : i + 1}</button>`).join("")}</div>${cs.extra.length && !c.passed && cs.extra.includes(ch) ? `<p class="sub step-note">Extra practice. You already have this, so it's up to you.</p>` : ""}` : "";
+  const canLeave = u.kind !== "flat" && !c.passed && !c.later && (c.attempts || 0) >= STUCK_RUNS && !cs.later.length;
   const hintsOpen = !!S.hintOpen[ch.id];
   return `${steps}
     <div class="code-card">
@@ -1188,11 +1204,13 @@ function renderCode(u){
         <button class="btn primary" onclick="runCode()" ${out && out.running ? "disabled" : ""}>${out && out.running ? "Running…" : "Run my code"}</button>
         ${(ch.hints || []).length ? `<button class="btn ghost" onclick="toggleHint('${ch.id}')">${hintsOpen ? "Hide hint" : "Need a hint?"}</button>` : ""}
         <button class="btn ghost" onclick="resetCode()">Start over</button>
+        ${canLeave ? `<button class="btn ghost" onclick="leaveForLater()">Leave it for later</button>` : ""}
       </div>
       ${hintsOpen && (ch.hints || []).length ? `<div class="hints"><ul>${ch.hints.map(h => `<li>${inline(h)}</li>`).join("")}</ul></div>` : ""}
       ${runResultHtml(out)}
-      ${out && out.output && out.output.passed ? `<div class="pass-note">
-          <span>${nextCh ? `${chs.filter(isDone).length} of ${chs.length} done` : chs.length > 1 ? `You solved all ${chs.length}!` : "You finished the code for this part."}</span>
+      ${c.later && !c.passed || out && out.output && out.output.passed ? `<div class="pass-note">
+          <span>${c.later && !c.passed ? "Left for later. It comes back in Reviews, when your mind is fresh." : nextCh ? `${chs.filter(isDone).length} of ${chs.length} done${cs.extra.length ? ". You have this, so we skip the repeats" : ""}`
+            : cs.extra.length || cs.later.length ? "You finished the code for this part." : chs.length > 1 ? `You solved all ${chs.length}!` : "You finished the code for this part."}</span>
           ${nextCh
             ? `<button class="btn primary small" onclick="setChallenge('${nextCh.id}')">Next exercise</button>`
             : u.kind === "flat" ? `<button class="btn primary small" onclick="finishLesson()">Finish lesson</button>`
@@ -1243,6 +1261,12 @@ function codeKey(e){
   } else if((e.metaKey || e.ctrlKey) && e.key === "Enter"){
     e.preventDefault(); runCode();
   }
+}
+function leaveForLater(){
+  const u = curUnit(), c = ensureChallenge(unitState(u, true), S.challengeId);
+  c.later = true; S.run = null;
+  logEvent("set_aside", Object.assign({ lesson_id: u.m.id, challenge_id: S.challengeId, runs: c.attempts }, evPart(u.partId)));
+  checkCompletion(u); saveState(true); render();
 }
 async function runCode(){
   if(S.run && S.run.running) return;
@@ -1372,7 +1396,7 @@ function partCardHtml(m, x, pp){
   const now = st === "open" && x === pp.parts.find(y => y.unlocked && !y.complete);
   const begun = x.best || x.briefRead;
   const meta = x.complete ? "" : u.planned ? "Your tutor is preparing this part"
-    : begun ? [x.quizOk ? "Quiz passed" : `Quiz: ${x.need} of ${x.qn} needed to pass`, x.chCount && x.passedCh < x.chCount ? "code to write" : ""].filter(Boolean).join(", ")
+    : begun ? [x.quizOk ? "Quiz passed" : `Quiz: ${x.need} of ${x.qn} needed to pass`, !x.codeOk ? "code to write" : ""].filter(Boolean).join(", ")
     : "";
   const open = `openPart('${m.id}','${u.id}')`;
   return `<li class="part-card ${st} ${now ? "now" : ""}">
@@ -1669,18 +1693,107 @@ function renderWords(){
     ${traps.length ? `<section class="lesson-group"><h2>Common mistakes</h2>${traps.map(t => `<details class="trap-row"><summary>${esc(t.title)}</summary>${trapHtml(t)}</details>`).join("")}</section>` : ""}`;
 }
 
+/* ---------- write it again: older exercises come back, from an empty start ---------- */
+const REDO_CAP = 2;   // a day
+function redoDue(){
+  const today = todayStr(), cards = S.state.codeSrs || {}, out = [];
+  for(const m of (S.content.modules || []).filter(isParts)) for(const pid of [...orderedParts(m).map(p => p.id), SYNTH]){
+    const u = unitOf(m, pid), us = u ? unitState(u) : {};
+    if(!us.completedAt) continue;
+    u.challenges.forEach((ch, i) => {
+      const st = (us.challenges || {})[ch.id]; if(!st) return;
+      const stuck = !st.passed && st.later, hard = st.passed && (st.attempts >= 3 || st.hint), last = st.passed && i === u.challenges.length - 1;
+      if(!cards[ch.id] && !stuck && !hard && !last) return;
+      const due = cards[ch.id] ? cards[ch.id].due : addDays(us.completedAt.slice(0, 10), stuck || hard ? 1 : 3);
+      if(due <= today) out.push({ u, ch, due, weight: stuck ? 1000 : hard ? st.attempts : 0 });
+    });
+  }
+  const doneToday = Object.values(cards).filter(c => c.last === today).length;
+  return out.sort((a, b) => b.weight - a.weight || a.due.localeCompare(b.due)).slice(0, Math.max(0, REDO_CAP - doneToday));
+}
+function startRedo(){
+  const x = redoDue()[0];
+  if(!x){ S.redo = null; S.view = "review"; S.quiz = null; render(true); return; }
+  S.view = "redo"; S.moduleId = S.partId = null; S.quiz = null; S.run = null;
+  S.redo = { u: x.u, ch: x.ch, code: x.ch.template || "", runs: 0, help: false, hints: false, old: false, out: null };
+  render(true);
+}
+function gradeRedo(ok){
+  const all = S.state.codeSrs = S.state.codeSrs || {}, c = all[S.redo.ch.id] || { reps: 0 };
+  const reps = ok ? c.reps + 1 : 0;
+  all[S.redo.ch.id] = { reps, last: todayStr(), due: addDays(todayStr(), ok ? SRS_LADDER[Math.min(reps + 1, SRS_LADDER.length) - 1] : 1) };
+}
+async function runRedo(){
+  const r = S.redo; if(!r || (r.out && r.out.running)) return;
+  r.out = { running: true }; render();
+  let res;
+  try{
+    res = await postJson("/api/run", { challenge_id: r.ch.id, code: r.code, mode: "review" });
+  } catch(e){ res = { error: "Could not reach the runner: " + String(e) }; }
+  r.out = { running: false, output: res };
+  if(!res.error) r.runs += 1;
+  if(res.passed && !r.done){
+    r.done = true; gradeRedo(r.runs <= 2 && !r.help);
+    const c = ensureChallenge(unitState(r.u, true), r.ch.id);
+    if(!c.passed){ c.passed = true; c.code = r.code; }
+  }
+  markActivity(); saveState(true); render();
+}
+function redoHelp(kind){
+  const r = S.redo; r[kind] = !r[kind]; if(!r.done) r.help = true;
+  if(kind === "hints" && r.hints) logEvent("hint_opened", Object.assign({ lesson_id: r.u.m.id, challenge_id: r.ch.id }, evPart(r.u.partId)));
+  render();
+}
+function redoLater(){ gradeRedo(false); saveState(); startRedo(); }
+function redoKey(e){
+  if((e.metaKey || e.ctrlKey) && e.key === "Enter"){ e.preventDefault(); runRedo(); }
+  else if(e.key === "Tab" && !e.shiftKey){
+    e.preventDefault();
+    const el = e.target, s = el.selectionStart;
+    el.value = el.value.slice(0, s) + "    " + el.value.slice(el.selectionEnd);
+    el.selectionStart = el.selectionEnd = s + 4; S.redo.code = el.value;
+  }
+}
+function renderRedo(){
+  const r = S.redo, ch = r.ch, before = (unitState(r.u).challenges || {})[ch.id] || {}, running = r.out && r.out.running;
+  return `${viewHeader("Write it again", before.passed && !r.done ? "You made this before. Can you still write it?" : "A fresh try at one you left for later.")}
+    <div class="code-card">
+      <h2 class="code-head">${esc(ch.title)}</h2>
+      <div class="ch-prompt">${md(ch.prompt || "", true)}</div>
+      <label class="field-label" for="redo-editor">Your code</label>
+      <textarea id="redo-editor" rows="${Math.min(22, Math.max(4, r.code.split("\n").length + 2))}" spellcheck="false" autocapitalize="off" autocorrect="off" oninput="S.redo.code=this.value" onkeydown="redoKey(event)">${esc(r.code)}</textarea>
+      <div class="code-actions">
+        <button class="btn primary" onclick="runRedo()" ${running ? "disabled" : ""}>${running ? "Running…" : "Run my code"}</button>
+        ${(ch.hints || []).length ? `<button class="btn ghost" onclick="redoHelp('hints')">${r.hints ? "Hide hint" : "Need a hint?"}</button>` : ""}
+        ${before.passed && before.code && !r.done && r.runs >= 2 ? `<button class="btn ghost" onclick="redoHelp('old')">${r.old ? "Hide my old code" : "Show my old code"}</button>` : ""}
+        ${r.done ? "" : `<button class="btn ghost" onclick="redoLater()">Not today</button>`}
+      </div>
+      ${r.hints ? `<div class="hints"><ul>${ch.hints.map(h => `<li>${inline(h)}</li>`).join("")}</ul></div>` : ""}
+      ${r.old ? codeHtml(before.code) : ""}
+      ${runResultHtml(r.out)}
+      ${r.done ? `<div class="pass-note"><span>${r.runs <= 2 && !r.help ? "You still have it." : "You got there. It comes back tomorrow."}</span>
+        ${redoDue().length ? `<button class="btn primary small" onclick="startRedo()">Next one</button>` : `<button class="btn primary small" onclick="goHome()">Back to Today</button>`}</div>` : ""}
+    </div>`;
+}
+function redoCard(){
+  const n = redoDue().length;
+  return n ? `<div class="card" style="margin-bottom:22px"><h2 style="font-size:20px">Write it again</h2><p class="sub">${n === 1 ? "One small program" : `${n} small programs`} from before. Writing it again is what makes it stick.</p>
+    <div class="quiz-actions"><button class="btn primary" onclick="startRedo()">Start</button></div></div>` : "";
+}
+
 /* ---------- review / fumble views ---------- */
 function viewHeader(title, sub){
   return `<div class="crumbs"><button class="link" onclick="goHome()">Today</button></div>
     <header class="mod-head"><h1>${esc(title)}</h1><p class="sub">${sub}</p></header>`;
 }
 function renderReview(){
+  if(!S.quiz && redoDue().length) return viewHeader("Reviews", "A little practice from earlier, so it stays easy.") + redoCard();
   if(!S.quiz){
     return `${viewHeader("Reviews", "Questions come back after a few days, so you remember them for good.")}
       <div class="card empty"><h2>Nothing to review today</h2><p>Questions you've answered will show up here when it's time.</p>
       <div class="quiz-actions"><button class="btn primary" onclick="goHome()">Back to Today</button></div></div>`;
   }
-  if(S.quiz.done) return `${viewHeader("Review done", "See you when the next ones are ready.")}${renderQuizSummary()}`;
+  if(S.quiz.done) return `${viewHeader("Review done", redoDue().length ? "One more thing to practise." : "See you when the next ones are ready.")}${redoCard()}${renderQuizSummary()}`;
   return `${viewHeader("Reviews", "Do you still remember these?")}${renderQuizCard()}`;
 }
 function renderFumble(){
@@ -1737,10 +1850,11 @@ function renderHome(){
   if(!(S.content.modules || []).length) return renderEmptyCourse();
   const streak = S.state.streak.count || 0, due = dueCount(), fumbles = fumbleCount();
   const s = n => n === 1 ? "" : "s";
-  const reviews = (due || fumbles) ? `<section class="card review-strip">
-      <span>${[due ? `<b>${due}</b> question${s(due)} to review` : "", fumbles ? `<b>${fumbles}</b>${due ? "" : ` question${s(fumbles)}`} to try again` : ""].filter(Boolean).join(" and ")}</span>
+  const redo = redoDue().length;
+  const reviews = (due || fumbles || redo) ? `<section class="card review-strip">
+      <span>${[due ? `<b>${due}</b> question${s(due)} to review` : "", redo ? `<b>${redo}</b> small program${s(redo)} to write again` : "", fumbles ? `<b>${fumbles}</b>${due && !redo ? "" : ` question${s(fumbles)}`} to try again` : ""].filter(Boolean).join(", ")}</span>
       <div class="card-actions">
-        ${due ? `<button class="btn small" onclick="startReview()">Review</button>` : ""}
+        ${due || redo ? `<button class="btn small" onclick="startReview()">Review</button>` : ""}
         ${fumbles ? `<button class="btn small" onclick="startFumble()">Try again</button>` : ""}
       </div>
     </section>` : "";
@@ -1775,7 +1889,7 @@ function sidebarHtml(){
     <nav class="nav">
       ${nav("home", "goHome", "Today")}
       ${nav("inbox", "goInbox", "Inbox", pendingInbox().length)}
-      ${nav("review", "startReview", "Reviews", dueCount())}
+      ${nav("review", "startReview", "Reviews", dueCount() + redoDue().length)}
       ${nav("fumble", "startFumble", "Try again", fumbleCount())}
       ${wordsMet().words.length ? nav("words", "goWords", "My words") : ""}
     </nav>
@@ -1795,6 +1909,7 @@ function mainHtml(){
   if(S.view === "fumble") return renderFumble();
   if(S.view === "inbox") return renderInbox();
   if(S.view === "words") return renderWords();
+  if(S.view === "redo" && S.redo) return renderRedo();
   if(S.view === "module"){
     const m = moduleById(S.moduleId);
     if(!m) return `<div class="card empty"><h2>Module not found</h2><button class="btn" onclick="goHome()">Today</button></div>`;

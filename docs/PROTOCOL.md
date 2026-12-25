@@ -100,6 +100,7 @@ spaces"), and run the snippet yourself to confirm the answer.
 | `tests` | string | For anything else, e.g. a function they define. Hidden. Appended after the learner's code and run as one file. Must `print("TESTS PASSED")` at the end when everything passes. Never sent to the browser. |
 | `solution` | string | Complete code that passes. **Required by `push`.** Never sent to the browser. |
 | `kind` | `"fill"` \| `"fix"` \| `"write"` | Badge only. Default `write`. |
+| `repeat` | bool | Optional. This one only does the same thing once more: optional for the learner after two exercises of the part passed on the first run without a hint. |
 | `hints` | string[] | Revealed on demand; opening them logs `hint_opened`. |
 | `stdin` | string | Optional. What the program's `input()` reads during the tests (lines separated by `\n`). Without it, `input()` gets nothing and raises `EOFError`. |
 | `timeout` | number | Seconds, max 10. Default 5. |
@@ -328,11 +329,12 @@ lesson that owns the question or challenge, even during spaced review.
 | `brief_read` | `lesson_id` | first "I read this" click |
 | `answer` | `lesson_id, question_id, correct, given, mode` | every submitted answer. `mode`: `module` \| `review` (SRS) \| `fumble` (retry). For MCQ, `given` is `"<letter>. <option text>"`. |
 | `quiz_finished` | `lesson_id` (null outside module mode), `score, total, mode` | end of any quiz run |
-| `code_run` | `lesson_id, challenge_id, passed, attempt, elapsed_ms, error` | every run (server-side). `attempt` counts all runs of that challenge in the log. |
+| `code_run` | `lesson_id, challenge_id, passed, attempt, elapsed_ms, error` | every run (server-side). `attempt` counts all runs of that challenge in the log. `mode: "review"` = written again from the Reviews page. |
 | `lesson_finished` | `lesson_id` | first Finish lesson click |
 | `explain` | `lesson_id, text` | explain-back saved |
 | `feel` | `lesson_id, rating` (`too_easy`\|`just_right`\|`too_hard`), optional `part_id` | "How did that feel?" after a quiz and on the wrap-up. A fact for the tutor's pace judgment. |
 | `word_answer` | `word, correct, given, hint, picked` | The learner found a word from its meaning (picked from choices, or typed) on the **My words** page. `labctl words` counts them. |
+| `set_aside` | `lesson_id, challenge_id, runs`, optional `part_id` | The learner left an exercise for later (offered after 5 runs, one per part). The part can finish; the exercise comes back in Reviews. |
 | `hint_opened` | `lesson_id, challenge_id`, optional `part_id` | The learner opened a challenge's hints. |
 | `feedback` | `lesson_id, signal` (`harder`\|`easier`) | only in old logs (no longer written); read as `too_easy`/`too_hard` |
 | `request_next` | `note`, optional `lesson_id` | Request next |
@@ -385,6 +387,7 @@ part that owns the question.
   "fumbles": {"A2D-q2": {"qid": "A2D-q2", "moduleId": "A2-drill-timeouts", "count": 1, "last": "2026-12-15"}},
   "streak": {"count": 1, "lastDay": "2026-12-15"},
   "seenInbox": {"A2-drill-timeouts": "2026-12-15T15:00:00Z"},
+  "codeSrs": {"DICT-p4-c8": {"reps": 1, "last": "2026-12-15", "due": "2026-12-18"}},
   "words": {"operator": {"days": 2, "last": "2026-12-15"}}
 }
 ```

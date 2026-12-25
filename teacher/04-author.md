@@ -27,7 +27,8 @@ simpler (`beginners.md` §4). Read two or three parts before you write.
 
 ## 1. Decide what to teach
 
-Read `./labctl next --json` (the next concepts, each with `teach_at` = its depth and `already_met` = the simple version they know and what was left for now; recent units; flags;
+Read `./labctl next --json` (the next concepts, each with `can` = what the lesson builds up to, `words` = the terms to introduce, `words_missed` = planned terms no lesson has
+taught yet, `shaky` = what it stands on that isn't solid, `teach_at` = its depth and `already_met` = the simple version they know and what was left for now; recent units; flags;
 `fold_in_reviews`), `learner/mistakes.md`, and the last ~10 journal lines (did you promise anything?).
 
 **One lesson = one topic, taught all the way through** ("dictionaries", not "dictionaries and functions"): usually one
@@ -41,6 +42,12 @@ concept, or two that can't be taught apart. Priorities, in order (your judgment,
 4. **At a milestone**, a bigger proof: a capstone, or the "Done when" check (`08-check.md`).
 
 ### Outline the whole lesson first
+
+**Write the last step first.** The concept's `can` is where the lesson ends: one exercise in the last parts asks for exactly that, from an empty box.
+Every part should be a step towards it; drop the ones that aren't.
+
+**Something `shaky` underneath?** Use it in the first two parts' examples and exercises, as a warm-up with a new story. Hold the new lesson back
+only if they can't follow it without that skill; then write a short practice lesson first. Don't stop everything for one weak spot.
 
 **Start from ten parts.** Break the topic into ten very small steps, then use fewer only if they've
 shown they already know a step. If you can't find ten, your steps are probably too big.
@@ -178,6 +185,8 @@ the next one. Never teach something with one exercise and then use it everywhere
 | 7 | **Mix it** with something they learned before | with `len`, with an f-string, with a name that changes |
 | 8 | **A tiny real thing, alone**: an empty box and a use they recognise | split a bill between friends |
 
+- **Mark one or two `"repeat": true`** (usually 3 and 5): the ones that only do the same thing once more. The app makes them optional after two
+  exercises right on the first run without a hint. Never mark the fix, the mix or the last one: those are what prove it.
 - Each one is 1–5 lines and about a minute. **Doing the same thing again with new values is good**, not filler. Change the story each time.
 - By number 4 they type whole lines, not one word in a gap. The last two start from an empty box.
 - The answer must need the skill. If `print(8)` passes, add a second case with another value (`cases`, `docs/PROTOCOL.md`).
@@ -193,7 +202,7 @@ come back at least five times:
 2. inside the exercise of a later part, without a reminder,
 3. in a mix part,
 4. in the synthesis, or in their own file,
-5. in the next lessons, as an ordinary piece of something bigger; and in the app's reviews if it isn't used there.
+5. in the next lessons, as an ordinary piece of something bigger. The app's reviews also bring back up to two old exercises a day to write again.
 
 - **Same skill, new clothes.** Change the names, the data and the story each time, so they recall the idea and not the answer.
 - **Small and often.** Eight one-line exercises build more than one long one.
@@ -314,7 +323,9 @@ words carry on. A fresh reviewer checks each batch.
 Whenever new results are in, look at how the finished parts went, then fix the ones they haven't started:
 - **Not clear yet:** add a part (below).
 - **Easy, and they say so too:** remove or merge the next steps they clearly know already. Keep the mix parts: they prove it.
-- **Going well:** change nothing. Good quiz results on small steps are the plan working, not a sign that it's too easy.
+- **Going well:** keep the plan. Good results on small steps are the plan working.
+- **Flying** (code right on the first run in two parts in a row, and they don't call it hard): merge the next two easy steps into one, and make the
+  next lesson shorter. Every part must still teach something new or mix something old.
 
 Never remove or rename a part they've started.
 

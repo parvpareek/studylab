@@ -39,6 +39,12 @@
       "title": "How a computer runs code: CPU, memory, a program",
       "track": "FND",
       "prereqs": [],
+      "can": "Say what happens, step by step, when a program runs",
+      "words": [
+        "program",
+        "memory",
+        "CPU"
+      ],
       "status": "todo",
       "modules": [
         "FND1"
@@ -52,6 +58,11 @@
       "prereqs": [
         "fnd.how-code-runs"
       ],
+      "can": "Write a program that shows a few lines of text",
+      "words": [
+        "string",
+        "output"
+      ],
       "status": "todo",
       "modules": [
         "FND1"
@@ -63,6 +74,12 @@
       "track": "FND",
       "prereqs": [
         "fnd.print"
+      ],
+      "can": "Find the broken line from the error message and fix it",
+      "words": [
+        "error message",
+        "NameError",
+        "SyntaxError"
       ],
       "status": "todo",
       "modules": [
@@ -76,15 +93,10 @@
       "prereqs": [
         "fnd.print"
       ],
-      "status": "todo",
-      "modules": []
-    },
-    {
-      "id": "py.strings",
-      "title": "Text: strings, quotes, joining",
-      "track": "PY",
-      "prereqs": [
-        "fnd.print"
+      "can": "Save a program in a file and run it",
+      "words": [
+        "file",
+        "terminal"
       ],
       "status": "todo",
       "modules": []
@@ -94,17 +106,29 @@
       "title": "Variables: names that point to values",
       "track": "PY",
       "prereqs": [
-        "py.strings"
+        "fnd.print"
+      ],
+      "can": "Store a value, change it, and use it in several places",
+      "words": [
+        "variable",
+        "assign",
+        "value"
       ],
       "status": "todo",
       "modules": []
     },
     {
-      "id": "py.sums",
-      "title": "Sums: + - * /, whole and leftover (// and %)",
+      "id": "py.strings",
+      "title": "Text: quotes, joining, length, capitals",
       "track": "PY",
       "prereqs": [
         "py.variables"
+      ],
+      "can": "Join and tidy pieces of text, like making a full name",
+      "words": [
+        "join",
+        "function",
+        "argument"
       ],
       "status": "todo",
       "modules": []
@@ -114,7 +138,28 @@
       "title": "Values inside a sentence: f-strings",
       "track": "PY",
       "prereqs": [
-        "py.sums"
+        "py.variables"
+      ],
+      "can": "Print a sentence with two or more values in it, like a receipt line",
+      "words": [
+        "f-string"
+      ],
+      "status": "todo",
+      "modules": []
+    },
+    {
+      "id": "py.sums",
+      "title": "Sums: + - * /, whole and leftover (// and %)",
+      "track": "PY",
+      "prereqs": [
+        "py.f-strings"
+      ],
+      "can": "Work out and print a result, like splitting a bill",
+      "words": [
+        "operator",
+        "operand",
+        "integer",
+        "float"
       ],
       "status": "todo",
       "modules": []
@@ -126,45 +171,126 @@
       "prereqs": [
         "py.f-strings"
       ],
+      "can": "Ask a question and use the answer in a reply",
+      "words": [
+        "input",
+        "prompt"
+      ],
       "status": "todo",
       "modules": []
     },
     {
       "id": "py.numbers-types",
-      "title": "Numbers and types; converting between them",
+      "title": "Types, and converting between them",
       "track": "PY",
       "prereqs": [
+        "py.sums",
         "py.input"
+      ],
+      "can": "Ask for a number, do a sum with it, and print the result",
+      "words": [
+        "type",
+        "convert",
+        "ValueError",
+        "TypeError"
+      ],
+      "status": "todo",
+      "modules": []
+    },
+    {
+      "id": "py.booleans",
+      "title": "True or False: comparisons, and / or / not",
+      "track": "PY",
+      "prereqs": [
+        "py.numbers-types"
+      ],
+      "can": "Write a test that is True or False, like \"old enough and has a ticket\"",
+      "words": [
+        "boolean",
+        "comparison",
+        "expression"
       ],
       "status": "todo",
       "modules": []
     },
     {
       "id": "py.if",
-      "title": "Decisions: if, elif, else, comparisons",
+      "title": "Decisions: if, elif, else",
       "track": "PY",
       "prereqs": [
-        "py.numbers-types"
+        "py.booleans"
       ],
-      "status": "todo",
-      "modules": []
-    },
-    {
-      "id": "py.loops",
-      "title": "Repeating: while and for",
-      "track": "PY",
-      "prereqs": [
-        "py.if"
+      "can": "Write a program that answers differently for different inputs, like a ticket price by age",
+      "words": [
+        "condition",
+        "branch",
+        "indentation"
       ],
       "status": "todo",
       "modules": []
     },
     {
       "id": "py.lists",
-      "title": "Lists: ordered collections",
+      "title": "Lists: many things in order",
       "track": "PY",
       "prereqs": [
-        "py.loops"
+        "py.if"
+      ],
+      "can": "Keep a list, add to it, and pick out items",
+      "words": [
+        "list",
+        "item",
+        "index",
+        "IndexError",
+        "method"
+      ],
+      "status": "todo",
+      "modules": []
+    },
+    {
+      "id": "py.for",
+      "title": "Repeating for each item: for and range",
+      "track": "PY",
+      "prereqs": [
+        "py.lists"
+      ],
+      "can": "Go through a list and count, total or print it",
+      "words": [
+        "loop",
+        "loop variable",
+        "range"
+      ],
+      "status": "todo",
+      "modules": []
+    },
+    {
+      "id": "py.while",
+      "title": "Repeating until something changes: while",
+      "track": "PY",
+      "prereqs": [
+        "py.for"
+      ],
+      "can": "Keep asking until the answer is right",
+      "words": [
+        "while loop",
+        "infinite loop",
+        "break"
+      ],
+      "status": "todo",
+      "modules": []
+    },
+    {
+      "id": "py.build-1",
+      "title": "Build something of your own: one small program from a loose idea",
+      "track": "PY",
+      "prereqs": [
+        "py.while"
+      ],
+      "can": "Turn \"make a small quiz\" into steps, then a working program, alone",
+      "words": [
+        "plan",
+        "bug",
+        "test"
       ],
       "status": "todo",
       "modules": []
@@ -174,17 +300,29 @@
       "title": "Functions: naming a piece of work",
       "track": "PY",
       "prereqs": [
-        "py.lists"
+        "py.for"
+      ],
+      "can": "Write a function that takes values and returns a result, and call it twice",
+      "words": [
+        "define",
+        "call",
+        "parameter",
+        "return"
       ],
       "status": "todo",
       "modules": []
     },
     {
       "id": "py.scope",
-      "title": "Scope: where a name is visible",
+      "title": "Where a name is visible",
       "track": "PY",
       "prereqs": [
         "py.functions"
+      ],
+      "can": "Predict which value a name has inside and outside a function",
+      "words": [
+        "scope",
+        "local"
       ],
       "status": "todo",
       "modules": []
@@ -196,25 +334,44 @@
       "prereqs": [
         "py.functions"
       ],
+      "can": "Store and look up details by name, and count things",
+      "words": [
+        "dictionary",
+        "key",
+        "KeyError"
+      ],
       "status": "todo",
       "modules": []
     },
     {
       "id": "py.references",
-      "title": "Two names, one value: mutation vs rebinding",
+      "title": "Two names, one value: changing it or renaming it",
       "track": "PY",
       "prereqs": [
         "py.dicts"
+      ],
+      "can": "Predict when changing one list also changes another",
+      "words": [
+        "reference",
+        "mutable",
+        "copy"
       ],
       "status": "todo",
       "modules": []
     },
     {
       "id": "py.exceptions",
-      "title": "Handling errors: try/except",
+      "title": "Handling errors: try / except",
       "track": "PY",
       "prereqs": [
-        "py.functions"
+        "py.functions",
+        "py.while"
+      ],
+      "can": "Catch bad input and ask again, without the program stopping",
+      "words": [
+        "exception",
+        "try",
+        "except"
       ],
       "status": "todo",
       "modules": []
@@ -224,7 +381,14 @@
       "title": "Reading and writing files",
       "track": "PY",
       "prereqs": [
-        "py.exceptions"
+        "py.exceptions",
+        "py.dicts"
+      ],
+      "can": "Save a list to a file and load it next time",
+      "words": [
+        "read",
+        "write",
+        "path"
       ],
       "status": "todo",
       "modules": []
@@ -236,15 +400,44 @@
       "prereqs": [
         "py.functions"
       ],
+      "can": "Use a ready-made module, and split a program into two files",
+      "words": [
+        "module",
+        "import",
+        "library"
+      ],
+      "status": "todo",
+      "modules": []
+    },
+    {
+      "id": "py.build-2",
+      "title": "Build something of your own: a program that remembers",
+      "track": "PY",
+      "prereqs": [
+        "py.files",
+        "py.modules"
+      ],
+      "can": "Plan and build a small tool that saves its data, like a to-do list, alone",
+      "words": [
+        "feature",
+        "edge case"
+      ],
       "status": "todo",
       "modules": []
     },
     {
       "id": "py.classes",
-      "title": "Classes: bundling data with behavior",
+      "title": "Classes: data together with what it can do",
       "track": "PY",
       "prereqs": [
-        "py.dicts"
+        "py.dicts",
+        "py.functions"
+      ],
+      "can": "Write a small class with two methods and make objects from it",
+      "words": [
+        "class",
+        "object",
+        "attribute"
       ],
       "status": "todo",
       "modules": []
@@ -254,7 +447,13 @@
       "title": "What runs your code: bytecode, the interpreter, garbage collection",
       "track": "PY",
       "prereqs": [
-        "py.classes"
+        "py.classes",
+        "py.references"
+      ],
+      "can": "Explain in a few sentences how Python runs a file",
+      "words": [
+        "bytecode",
+        "interpreter"
       ],
       "status": "todo",
       "modules": [],
@@ -267,6 +466,12 @@
       "prereqs": [
         "fnd.run-a-file"
       ],
+      "can": "Move between folders, make files, and run a program",
+      "words": [
+        "command",
+        "folder",
+        "path"
+      ],
       "status": "todo",
       "modules": []
     },
@@ -277,6 +482,11 @@
       "prereqs": [
         "dev.terminal",
         "py.modules"
+      ],
+      "can": "Make a clean environment and install a package in it",
+      "words": [
+        "package",
+        "virtual environment"
       ],
       "status": "todo",
       "modules": []
@@ -289,6 +499,11 @@
         "py.functions",
         "dev.venv-pip"
       ],
+      "can": "Write tests that catch a bug before you run the program",
+      "words": [
+        "test",
+        "assert"
+      ],
       "status": "todo",
       "modules": []
     },
@@ -299,6 +514,11 @@
       "prereqs": [
         "dev.terminal"
       ],
+      "can": "Save a change, look at the history, and go back",
+      "words": [
+        "repository",
+        "commit"
+      ],
       "status": "todo",
       "modules": []
     },
@@ -308,6 +528,12 @@
       "track": "WEB",
       "prereqs": [
         "py.dicts"
+      ],
+      "can": "Say what was asked and answered from one request and its response",
+      "words": [
+        "request",
+        "response",
+        "status code"
       ],
       "status": "todo",
       "modules": []
@@ -320,6 +546,11 @@
         "web.http",
         "py.files"
       ],
+      "can": "Turn JSON into Python data, pick out a value, and turn it back",
+      "words": [
+        "JSON",
+        "parse"
+      ],
       "status": "todo",
       "modules": []
     },
@@ -329,7 +560,13 @@
       "track": "WEB",
       "prereqs": [
         "web.json",
-        "dev.venv-pip"
+        "dev.venv-pip",
+        "py.exceptions"
+      ],
+      "can": "Get real data from an API and print the useful part, even when it fails",
+      "words": [
+        "API",
+        "endpoint"
       ],
       "status": "todo",
       "modules": []
@@ -342,6 +579,11 @@
         "web.call-api",
         "py.classes"
       ],
+      "can": "Write a server that answers two different addresses",
+      "words": [
+        "server",
+        "route"
+      ],
       "status": "todo",
       "modules": []
     },
@@ -352,6 +594,11 @@
       "prereqs": [
         "web.tiny-server",
         "dev.testing"
+      ],
+      "can": "Build a small tested API that reads and saves data",
+      "words": [
+        "framework",
+        "validation"
       ],
       "status": "todo",
       "modules": []
@@ -364,6 +611,8 @@
         "web.framework",
         "dev.git"
       ],
+      "can": "Plan, build, test and explain an API of their own",
+      "words": [],
       "status": "todo",
       "modules": []
     }

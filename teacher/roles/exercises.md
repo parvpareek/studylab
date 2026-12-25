@@ -7,6 +7,7 @@ lines (with their slips so far), what earlier lessons taught, and where to put y
    in `docs/PROTOCOL.md`. `teacher/templates/first-lesson.json`, part 7 on, shows the standard.
 2. Write **about 8 per part**, each a small step from the last: three nearly the same with new values, two with one small change, one to
    fix (the part's `trap`), one mixed with something older (the tutor says which; else the one they find hardest), one tiny real thing from an empty box. Use only what has been taught up to that part.
+   Mark the third and fifth `"repeat": true` if they only do the same thing once more (never the fix, the mix or the last one).
 3. Each has a short prompt in simple English (what to make, not how), a template that fails, a solution, and two hints: a nudge, then
    nearly the first line. Titles name the thing they make ("Split the bill"), not the skill.
 4. Check with `output` or `cases`, not `tests`. Two or more cases whenever values could be typed in. Try to cheat each one yourself.

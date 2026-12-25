@@ -54,7 +54,7 @@ def handle_run(data: dict) -> tuple[int, dict]:
         "type": "code_run", "lesson_id": mod.get("id"), "part_id": core.event_part_id(unit_key),
         "challenge_id": challenge_id,
         "passed": res["passed"], "attempt": attempt, "elapsed_ms": res["elapsed_ms"],
-        "error": core.error_summary(res),
+        "error": core.error_summary(res), **({"mode": "review"} if data.get("mode") == "review" else {}),
     })
     res["attempt"] = attempt
     return 200, res

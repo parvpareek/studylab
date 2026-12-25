@@ -169,7 +169,8 @@
           "hints": [
             "The name is the key.",
             "Start with `print(scores[`."
-          ]
+          ],
+          "repeat": true
         },
         {
           "id": "DICT-p1-c4",
@@ -295,7 +296,7 @@
           ],
           "concepts": [
             "py.dicts",
-            "py.loops"
+            "py.for"
           ]
         },
         {
@@ -475,7 +476,8 @@
           "hints": [
             "Changing uses the same line as adding.",
             "Start with `rent[\"tandem\"] =`."
-          ]
+          ],
+          "repeat": true
         },
         {
           "id": "DICT-p2-c4",
@@ -621,7 +623,7 @@
           ],
           "concepts": [
             "py.dicts",
-            "py.loops"
+            "py.for"
           ]
         }
       ],
@@ -789,7 +791,8 @@
           "hints": [
             "A taken name is one that is already a key.",
             "Start with `print(wanted`."
-          ]
+          ],
+          "repeat": true
         },
         {
           "id": "DICT-p3-c4",
@@ -945,7 +948,7 @@
           ],
           "concepts": [
             "py.dicts",
-            "py.loops"
+            "py.for"
           ]
         }
       ],
@@ -1121,7 +1124,8 @@
           ],
           "must_use": [
             ".get("
-          ]
+          ],
+          "repeat": true
         },
         {
           "id": "DICT-p4-c4",
@@ -1184,7 +1188,8 @@
           "hints": [
             "`print` can take two things with a comma between them.",
             "Start with `print(points.get(first, 0),`."
-          ]
+          ],
+          "repeat": true
         },
         {
           "id": "DICT-p4-c6",
@@ -1255,7 +1260,7 @@
           ],
           "concepts": [
             "py.dicts",
-            "py.loops"
+            "py.for"
           ]
         },
         {
@@ -1294,7 +1299,7 @@
           ],
           "concepts": [
             "py.dicts",
-            "py.loops"
+            "py.for"
           ]
         }
       ],
@@ -1405,7 +1410,7 @@
           ],
           "concepts": [
             "py.dicts",
-            "py.loops"
+            "py.for"
           ]
         },
         {
@@ -1435,7 +1440,7 @@
           ],
           "concepts": [
             "py.dicts",
-            "py.loops"
+            "py.for"
           ]
         },
         {
@@ -1466,8 +1471,9 @@
           ],
           "concepts": [
             "py.dicts",
-            "py.loops"
-          ]
+            "py.for"
+          ],
+          "repeat": true
         },
         {
           "id": "DICT-p5-c4",
@@ -1497,7 +1503,7 @@
           ],
           "concepts": [
             "py.dicts",
-            "py.loops"
+            "py.for"
           ]
         },
         {
@@ -1527,8 +1533,9 @@
           ],
           "concepts": [
             "py.dicts",
-            "py.loops"
-          ]
+            "py.for"
+          ],
+          "repeat": true
         },
         {
           "id": "DICT-p5-c6",
@@ -1556,7 +1563,7 @@
           ],
           "concepts": [
             "py.dicts",
-            "py.loops"
+            "py.for"
           ]
         },
         {
@@ -1594,7 +1601,7 @@
           ],
           "concepts": [
             "py.dicts",
-            "py.loops"
+            "py.for"
           ]
         },
         {
@@ -1626,7 +1633,7 @@
           ],
           "concepts": [
             "py.dicts",
-            "py.loops",
+            "py.for",
             "py.if"
           ]
         }
@@ -1782,7 +1789,8 @@
               },
               "output": "{3: 2, 2: 1}"
             }
-          ]
+          ],
+          "repeat": true
         },
         {
           "id": "DICT-p6-c4",
@@ -1857,7 +1865,8 @@
               },
               "output": "{'green': 8, 'red': 1}"
             }
-          ]
+          ],
+          "repeat": true
         },
         {
           "id": "DICT-p6-c6",
@@ -2096,7 +2105,8 @@
               },
               "output": "{'crime': ['Rebecca'], 'travel': ['Wild']}"
             }
-          ]
+          ],
+          "repeat": true
         },
         {
           "id": "DICT-p7-c4",
@@ -2147,7 +2157,8 @@
               },
               "output": "{'returns': ['Omar', 'Lia']}"
             }
-          ]
+          ],
+          "repeat": true
         },
         {
           "id": "DICT-p7-c6",
@@ -2377,7 +2388,8 @@
               },
               "output": "Raj"
             }
-          ]
+          ],
+          "repeat": true
         },
         {
           "id": "DICT-p8-c4",
@@ -2708,7 +2720,8 @@
             "It's the café bill with new names.",
             "Start with `total = 0`, and `return total` after the loop."
           ],
-          "tests": "_t = {'egg': 70, 'toast': 90}\n_r = calories(_t, {'egg': 2, 'toast': 1})\nassert _r is not None, 'The function gave back None. Did you return the total?'\nassert _r == 230, f'2 eggs and 1 toast should be 230, but you returned {_r}'\n_r = calories(_t, {'toast': 3, 'jam': 1})\nassert _r == 270, f'Jam is not in the table, so it adds 0: expected 270, but got {_r}'\nassert calories(_t, {}) == 0, 'An empty lunch has 0 calories'\nprint('TESTS PASSED')\n"
+          "tests": "_t = {'egg': 70, 'toast': 90}\n_r = calories(_t, {'egg': 2, 'toast': 1})\nassert _r is not None, 'The function gave back None. Did you return the total?'\nassert _r == 230, f'2 eggs and 1 toast should be 230, but you returned {_r}'\n_r = calories(_t, {'toast': 3, 'jam': 1})\nassert _r == 270, f'Jam is not in the table, so it adds 0: expected 270, but got {_r}'\nassert calories(_t, {}) == 0, 'An empty lunch has 0 calories'\nprint('TESTS PASSED')\n",
+          "repeat": true
         },
         {
           "id": "DICT-p9-c6",
@@ -2916,7 +2929,8 @@
               },
               "output": "{'Sat': 3}"
             }
-          ]
+          ],
+          "repeat": true
         },
         {
           "id": "DICT-p10-c4",
@@ -2988,7 +3002,8 @@
               },
               "output": "Cal: ['cat']\nDee: ['car', 'lawn']"
             }
-          ]
+          ],
+          "repeat": true
         },
         {
           "id": "DICT-p10-c6",

@@ -588,6 +588,8 @@ def _check_challenge(c, i: int, errs: list, warns: list, prefix: str = ""):
     hints = c.get("hints", [])
     if not (isinstance(hints, list) and all(isinstance(h, str) for h in hints)):
         errs.append(f"{where}: hints must be a list of strings")
+    if not isinstance(c.get("repeat", False), bool):
+        errs.append(f"{where}: repeat must be true or false")
     if "stdin" in c and not isinstance(c["stdin"], str):
         errs.append(f"{where}: stdin must be a string (what input() reads, lines separated by \\n)")
     t = c.get("timeout", DEFAULT_TIMEOUT)
@@ -949,6 +951,7 @@ EVENT_TYPES = {
     "question",                                   # "Ask tutor" from the app (also an outbox message)
     "feel",                                       # one-tap "too easy / just right / too hard" after a quiz
     "word_answer",                                # typed a word on the My words page
+    "set_aside",                                  # left an exercise for later; it comes back in Reviews
     "hint_opened",                                # learner opened a challenge's hints
 }
 FEEL_RATINGS = ("too_easy", "just_right", "too_hard")
@@ -1057,10 +1060,22 @@ def lesson_stats(m: dict, state: dict) -> dict:
             "finished": bool(p.get("finishedAt"))}
 
 
+CLEAN_WINS = 2   # this many exercises right on the first run, without a hint, and the part's `repeat` ones are optional
+
+
+def code_done(chs: list, ch_state: dict) -> bool:
+    """Is the code of a part done? Every exercise passed, except: repeats, once they clearly have it, and one they left for later.
+    Mirrors codeState() in the app."""
+    st = {c.get("id"): (ch_state or {}).get(c.get("id")) or {} for c in chs}
+    clean = sum(1 for s in st.values() if s.get("passed") and s.get("attempts") == 1 and not s.get("hint"))
+    todo = [c for c in chs if not st[c.get("id")].get("passed") and not (c.get("repeat") and clean >= CLEAN_WINS)]
+    return not [c for c in todo if not st[c.get("id")].get("later")] and len(todo) <= 1
+
+
 def unit_progress(unit: dict, ustate: dict, pass_mark: float, need_brief: bool) -> dict:
     """Completion of one part or synthesis.
 
-    complete = (brief read, if required) + quiz best >= ceil(passMark * total) + every challenge passed.
+    complete = (brief read, if required) + quiz best >= ceil(passMark * total) + the code done (code_done).
     Once completedAt is recorded it stays complete, even if the tutor later adds questions.
     """
     ustate = ustate if isinstance(ustate, dict) else {}
@@ -1071,7 +1086,7 @@ def unit_progress(unit: dict, ustate: dict, pass_mark: float, need_brief: bool) 
     ch_state = ustate.get("challenges") or {}
     passed = sum(1 for c in chs if (ch_state.get(c.get("id")) or {}).get("passed"))
     quiz_ok = not quiz or best >= need
-    rules = (not need_brief or bool(ustate.get("briefRead"))) and quiz_ok and passed == len(chs)
+    rules = (not need_brief or bool(ustate.get("briefRead"))) and quiz_ok and code_done(chs, ch_state)
     return {
         "brief_read": bool(ustate.get("briefRead")), "quiz_best": best, "quiz_last": ustate.get("quizLast"),
         "quiz_total": len(quiz), "quiz_pass": need, "quiz_ok": quiz_ok, "passed": passed,

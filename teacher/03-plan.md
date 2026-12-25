@@ -18,11 +18,21 @@ A skill they'll type all the time (f-strings, basic sums, `if`) is its own conce
 "Dictionaries" is a concept; "dictionaries, lists and grouping data" is several, so split it; "the `get` method" is one
 part of a lesson, not a concept.
 
+- **`can`: one sentence, for every concept.** What they can *write or do alone* when it's learned: "Ask for a number, do a sum with it, and print
+  the result". Not "understands types". If you can't write it, the concept is too vague or too big. It's what the lesson builds up to,
+  what exercise 8 looks like, and how you decide it's learned.
+- **`words`: the terms this lesson introduces**, 2–5 of them. Put a word where they **first use the thing**, never earlier and never as a list to
+  learn. A word that gets deeper later belongs in the later concept too (*ValueError* when converting; *exception* when catching).
 - **15–60 concepts** for a full goal, as many as the depth they chose really needs.
 - **Tracks = the areas in `target.md`**, one each, with a distinct color and the learner's chosen depth in
   plain words (`"depth": "get things done: write and debug scripts yourself"`). Every concept belongs to an
   area; a concept that serves no area doesn't belong in the plan.
 - **Order = teaching order.** List prerequisites before the concepts that need them; `check` enforces this.
+- **Prerequisites are what it really needs**, not just what comes before it in the list. f-strings need variables, not sums. A plan where everything
+  waits for the one before it can't move on when one thing is hard.
+- **Split what's crowded:** True/False, then `if`; `for`, then `while`. **Skip what isn't needed yet:** a concept comes just before something uses it.
+- **Every 5–8 concepts, let them build something of their own:** a concept with no new ideas, only a loose request ("make a small quiz") that they
+  turn into steps and then a program. Fewer, longer parts are fine here: choose, plan, build, break it, improve it.
 - **Depth** comes from the concept's area. Add a `depth_note` only where a concept needs something different,
   e.g. a prerequisite that something the learner chose deep relies on ("deeper: how data moves through
   functions, because RAG builds on it"). If they keep asking "why?" later, offer to go deeper (update `target.md`).
