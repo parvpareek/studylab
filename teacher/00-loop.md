@@ -90,7 +90,7 @@ because `next` is idempotent:
   conversation.
 - **Claude Code**: run the loop when the learner opens a session ("let's continue"). For automatic check-ins,
   use a scheduled task that runs the same loop.
-- **No scheduler**: the learner presses **Request next** in the app and tells you when they're back.
+- **No scheduler**: the learner writes in **Ask tutor** in the app and tells you when they're back.
 
 ## Rules for every step
 

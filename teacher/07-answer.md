@@ -13,7 +13,7 @@ report. Answer the question they actually have, which is often one step before t
 
 - **If the learner is in the conversation with you**: answer there. Be short, concrete, with an example from the
   lesson's context. Then check understanding with one quick question back.
-- **If not** (a scheduled run): push the answer as a small flat lesson so it appears in their Inbox:
+- **If not** (a scheduled run): push the answer as a small flat lesson so it appears on their Today page:
   - `"role": "review"`, id like `<lessonprefix>-ask-<n>`, title "Your question: <short paraphrase>",
   - brief: the answer (under ~300 words, one example, and the misconception named if there is one),
   - 2–3 quiz questions that check the answer, tagged with the relevant concepts,

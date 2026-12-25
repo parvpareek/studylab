@@ -1007,7 +1007,7 @@ EVENT_TYPES = {
 }
 FEEL_RATINGS = ("too_easy", "just_right", "too_hard")
 # Written by labctl on behalf of the tutor; the browser may not post these.
-TUTOR_EVENT_TYPES = {"tutor_note", "explain_graded", "understanding_checked", "outbox_handled", "lesson_pushed", "pack_installed"}
+TUTOR_EVENT_TYPES = {"tutor_note", "understanding_checked", "outbox_handled", "lesson_pushed", "pack_installed"}
 EVENT_TYPES = EVENT_TYPES | TUTOR_EVENT_TYPES
 MAX_EVENT_BYTES = 20_000
 _events_lock = threading.Lock()

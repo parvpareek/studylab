@@ -43,7 +43,7 @@ addresses every `watching` line: a short *"Watch out"* note in the brief and one
 
 ## 3. Decide, per concept they touched
 
-Read the facts (first try, latest answers, review results, runs, explain grade, chat-check notes) and judge:
+Read the facts (first try, latest answers, review results, runs, chat-check notes) and judge:
 
 **Lesson still in progress?** Adjust the parts they haven't started: add, merge or remove (`04-author.md` §7), and update
 `plan/outlines.md`.
@@ -98,7 +98,7 @@ area rather than slowing everything.
 
 ## 6. Messages
 
-- **Request next** with a note: fold it into the plan (move a concept earlier, add one). If it changes the
+- A request with a note: fold it into the plan (move a concept earlier, add one). If it changes the
   goal, update `plan/target.md` with the learner, then the curriculum.
 - Mark each handled: `./labctl outbox --done <file>` (or `--done-all`).
 
@@ -115,5 +115,5 @@ Add anything you noticed about them as a person to `learner/notes.md` (dated). T
 ## When `next` says `complete`
 
 Every concept is done. Congratulate them with specifics (what they can do now that they couldn't at the start;
-quote their first and latest explain-backs if you have them). Then check the target's "Done when": offer the final
+show an early and a recent program of theirs). Then check the target's "Done when": offer the final
 check (`08-check.md`, ideally run by an examiner), a capstone project, going deeper in their favourite area, or a new goal.

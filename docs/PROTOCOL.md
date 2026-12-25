@@ -7,8 +7,8 @@ How to *teach* with this is in `teacher/` (start at `AGENTS.md`).
 
 ```
 tutor ──./labctl push──▶ lessons/<id>.json ──(app polls every 2s)──▶ banner "New lesson from your tutor"
-tutor ◀─./labctl report / mastery / next── events.ndjson + state.json ◀── answers, code runs, explain-backs
-tutor ◀─./labctl outbox── outbox/*.json ◀── "Ask tutor", "Request next", "Harder/Easier"
+tutor ◀─./labctl report / mastery / next── events.ndjson + state.json ◀── answers, code runs
+tutor ◀─./labctl outbox── outbox/*.json ◀── "Ask tutor", "Ask for something", "Harder/Easier"
 ```
 
 Run every command from the repo root. `./labctl` and `./start` find a Python 3.10+ (override with
@@ -57,11 +57,11 @@ A lesson is one JSON object. **Bold** fields are required.
 | `quiz` | array | Question objects (below). A lesson needs ≥1 question or ≥1 challenge. Aim for 5–8 questions. |
 | `challenges` | array | Challenge objects (below). Aim for 1–2. |
 | `track_meta` | object | `{"name": "Articulation", "color": "#38bdf8", "blurb": "optional"}`. Creates the track if `track` is unknown. `color` must be `#rgb` or `#rrggbb`. |
-| `explain_prompt` | string | Question for the end-of-lesson explain-back box. A generic prompt is used if omitted. |
+| `explain_prompt` | string | No longer used; ignored. |
 | `concepts` | string[] | Curriculum concept ids this lesson teaches. Also allowed on parts, questions and challenges; the most specific tag wins. Drives `labctl mastery`. Unknown ids are warnings. |
 | `role` | string | `lesson` (default), `diagnostic` (placement check: no review, no pass/fail), `review` (reinforcement or an answer to a question), `capstone`. |
 | `schema_version` | number | `1`. |
-| `source` | object | `{"generated_by": "<your harness>", "created_at": "<ISO-8601 UTC>", "reason": "<why this lesson, shown in the Inbox>"}`. Bump `created_at` on `--replace` to re-show the banner. |
+| `source` | object | `{"generated_by": "<your harness>", "created_at": "<ISO-8601 UTC>", "reason": "<why this lesson, why now, in one line>"}`. Bump `created_at` on `--replace` to re-show the banner. |
 
 **Code block labels.** The page draws code and output differently, so say which one a block is:
 
@@ -178,7 +178,7 @@ In a parts module the top level keeps `id`, `track`, `title`, `subtitle`, `order
 | | `title` | string | Default `<module title> — Synthesis`. |
 | | `brief`, `subtitle` | string | |
 | | `passMark` | number | Default 0.8. |
-| | `explain_prompt` | string | Falls back to the module's `explain_prompt`. |
+| | `explain_prompt` | string | No longer used; ignored. |
 
 Every question and challenge id must be unique across the **whole** lesson (all parts and the
 synthesis) and across every other lesson. Part ids follow the same rule. A full working example that
@@ -244,7 +244,6 @@ originals, and it starts `parts: {}` and `synthesis: {}` at zero. The overview s
 ./labctl assess <concept>... --note T [--by tutor|examiner]      # record what a chat check showed
 ./labctl concept <concept>... --status todo|active|mastered|tested_out|skipped   # set status in the curriculum
 ./labctl outbox [--done FILE]... [--done-all]                     # learner messages; mark handled
-./labctl grade <lesson_id> <0-3> [--note T] [--concepts a,b]      # grade the latest explain-back
 ./labctl journal <action> "<why>"                                 # onboard|diagnose|plan|author|adapt|grade|answer|note
 ```
 
@@ -281,7 +280,7 @@ events from the previous flat version or from removed parts. Fumbles show `modul
   challenges passed, quiz runs, every wrong answer with what was given and what was expected,
   each challenge's "passed on run N of M" plus its distinct errors, and feedback signals.
 - **Explain-backs**: full text, quoted.
-- **Requests for next lesson**: notes from Request next.
+- **Requests for next lesson**: what the learner asked for.
 - **Explain-back grades**, **Questions the learner asked** (Ask tutor).
 - **Concepts (facts)**: per concept: first try, latest answers, all answers, review misses, code runs.
 - **Recent units** (first try, most runs, how it felt) and **Worth a look** (flags). Facts only; the tutor judges (`teacher/pacing.md`).
@@ -308,7 +307,7 @@ with another site's `Origin` (`403`), and accepts only `application/json` posts 
 | `POST /api/event` | one event object (not `code_run`) | `{"ok": true, "event": {...}}`. The server stamps `ts`. |
 | `POST /api/outbox` | `{"kind": "request_next", "note": "...", "lesson_id"?}`, or `{"kind": "question", "note": "...", "lesson_id"?, "part_id"?, "question_id"?, "challenge_id"?}` | `{"ok": true, "file": "outbox/<stamp>-<kind>.json"}`. Also appends the matching `request_next` / `question` event. |
 | `GET /api/whoami` | — | `{"data": "<course folder>"}`; how `labctl open` recognizes a running app |
-| `GET /api/report?since=24h` | `since` = `all` \| ISO \| `<n>h` \| `<n>d` | `text/markdown`. Same as `labctl report` (the app's Copy report uses `24h`). |
+| `GET /api/report?since=24h` | `since` = `all` \| ISO \| `<n>h` \| `<n>d` | `text/markdown`. Same as `labctl report` (e.g. `24h`). |
 
 ## Events (`events.ndjson`)
 
@@ -337,7 +336,7 @@ lesson that owns the question or challenge, even during spaced review.
 | `quiz_finished` | `lesson_id` (null outside module mode), `score, total, mode` | end of any quiz run |
 | `code_run` | `lesson_id, challenge_id, passed, attempt, elapsed_ms, error` | every run (server-side). `attempt` counts all runs of that challenge in the log. `mode: "review"` = written again from the Reviews page. |
 | `lesson_finished` | `lesson_id` | first Finish lesson click |
-| `explain` | `lesson_id, text` | explain-back saved |
+| `explain` | `lesson_id, text` | no longer written; older courses may have some |
 | `feel` | `lesson_id, rating` (`too_easy`\|`just_right`\|`too_hard`), optional `part_id` | "How did that feel?" after a quiz and on the wrap-up. A fact for the tutor's pace judgment. |
 | `drill_finished` | `drill_id, concept, right, total, median_ms, target_ms, good, automatic` | One round of a speed drill. `good`: 90% right and fast enough. |
 | `test_finished` | `name, score, max, right, wrong, skipped, partly, lost_to_wrong, sections, skipped_ids, slow_ids` | A timed test. Its answers are also logged as `answer` with `mode: "test"` and `seconds`. |
@@ -345,14 +344,13 @@ lesson that owns the question or challenge, even during spaced review.
 | `set_aside` | `lesson_id, challenge_id, runs`, optional `part_id` | The learner left an exercise for later (offered after 5 runs, one per part). The part can finish; the exercise comes back in Reviews. |
 | `hint_opened` | `lesson_id, challenge_id`, optional `part_id` | The learner opened a challenge's hints. |
 | `feedback` | `lesson_id, signal` (`harder`\|`easier`) | only in old logs (no longer written); read as `too_easy`/`too_hard` |
-| `request_next` | `note`, optional `lesson_id` | Request next |
+| `request_next` | `note`, optional `lesson_id` | "Ask for something" / "Ask for the next one" |
 | `intro_read` | `lesson_id` | "Start Part 1 →" on the intro (first time) |
 | `part_started` | `lesson_id, part_id` | first open of a part in a browser session |
 | `part_finished` | `lesson_id, part_id` | a part becomes complete (once) |
 | `synthesis_finished` | `lesson_id` | the synthesis is passed (once); followed by `lesson_finished` |
 | `question` | `note`, optional `lesson_id, part_id, question_id, challenge_id` | Ask tutor (also written to `outbox/`) |
 | `tutor_note` | `action, text` | `labctl journal` (also a line in `plan/journal.md`) |
-| `explain_graded` | `lesson_id, explain_ts, score (0-3), note, concepts` | `labctl grade` |
 | `understanding_checked` | `concepts, by, note` | `labctl assess` (older events may also carry `level`, `score`) |
 | `outbox_handled` | `file, kind` | `labctl outbox --done` |
 | `lesson_pushed` | `lesson_id, replace` | `labctl push` |
@@ -419,7 +417,7 @@ A parts module's state nests per part. `explain` for a parts module is stored on
 `legacy` is present only for a module that used to be flat.
 
 SRS: each correct answer moves a question along 1 → 3 → 7 → 14 → 30 days (then stays at 30); a miss
-resets it to 1 day and adds a fumble. Fumbles clear when answered correctly in Fumble retry.
+resets it to 1 day and adds a fumble. A fumble clears the next time that question is answered correctly.
 
 ## Authoring checklist
 
@@ -430,7 +428,7 @@ resets it to 1 day and adds a fumble. Fumbles clear when answered correctly in F
   collide across lessons.
 - Keep briefs short (under ~600 words), quizzes closed-book (5–8 questions), challenges small with
   deterministic tests (inject clocks/RNG; keep timing tolerances wide).
-- Put the "why this lesson" in `source.reason`; the learner sees it in the Inbox.
+- Put the "why this lesson" in `source.reason`; it tells you later why it was made.
 - Tag parts and questions with curriculum `concepts`.
 - The pre-push checklist and what to write when are in `teacher/04-author.md`.
 - For a big topic, prefer a parts module: an intro stating the problem, 2–3 short parts (one idea

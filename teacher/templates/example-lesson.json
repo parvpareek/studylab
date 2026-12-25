@@ -14,7 +14,6 @@
   "concepts": [
     "py.dicts"
   ],
-  "explain_prompt": "A friend knows lists but not dictionaries. Explain when they should use a dictionary instead, with an example of your own.",
   "source": {
     "generated_by": "studylab template",
     "created_at": "2026-12-25T08:00:07Z",

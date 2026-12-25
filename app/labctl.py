@@ -18,7 +18,6 @@ Evidence and decisions
   labctl report [--since all|<ISO>|24h|7d]
   labctl mastery [--json]
   labctl outbox [--done FILE]... [--done-all]
-  labctl grade <lesson_id> <0-3> [--note TEXT] [--concepts a,b]
   labctl journal <action> "<why>"
 
 Global: --course NAME (else STUDYLAB_COURSE, else $STUDYLAB_HOME/current, default ~/.studylab). Exit codes: 0 ok, 1 failed check, 2 usage.
@@ -532,8 +531,6 @@ def cmd_brief(args) -> int:
     print(f"- code runs: {s['code_runs']}" + (f" · passed: {', '.join(s['challenges_passed'])}" if s["challenges_passed"] else ""))
     if s["felt"]:
         print(f"- felt: {', '.join(s['felt'])}")
-    if s["explain_backs"]:
-        print(f"- explain-backs written: {s['explain_backs']}")
     if b["recent_units"]:
         print("\n## Recent units (first try · most runs on one challenge · felt)")
         for u in b["recent_units"]:
@@ -561,10 +558,9 @@ def cmd_mastery(args) -> int:
         ft = f"{r['first_ok']}/{r['first_try']}" if r["first_try"] else "-"
         latest = f"{sum(r['recent'])}/{len(r['recent'])}" if r["recent"] else "-"
         runs = max(((c["passed_on"] or c["runs"]) for c in r["challenges"].values()), default=0)
-        grade = r["grades"][-1] if r["grades"] else "-"
         hints = sum(1 for c in r["challenges"].values() if c.get("hints"))
         print(f"{cid:<28} first try {ft:<6} latest {latest:<5} reviews right {r['review_ok']:<3} "
-              f"review misses(14d) {r['lapses']}  most runs {runs}  hints used {hints}  explain grade {grade}")
+              f"review misses(14d) {r['lapses']}  most runs {runs}  hints used {hints}")
         for note in r["checks"][-1:]:
             print(f"{'':<28} last chat check: {note}")
     if units:
@@ -634,31 +630,6 @@ def cmd_outbox(args) -> int:
         print("no unread messages")
     for p, m in pending:
         print(f"{p.name}: {json.dumps(m, ensure_ascii=False)}")
-    return 0
-
-
-def cmd_grade(args) -> int:
-    _need_course()
-    no_evidence = args.score == "none"
-    if not no_evidence and args.score not in ("0", "1", "2", "3"):
-        raise UsageError("score must be 0, 1, 2, 3, or none (it didn't answer the prompt; see teacher/06-grade.md)")
-    score = None if no_evidence else int(args.score)
-    explains = [e for e in core.read_events() if e.get("type") == "explain" and e.get("lesson_id") == args.lesson_id]
-    if not explains:
-        print(f"✗ no explain-back saved for {args.lesson_id}")
-        return 1
-    target = explains[-1]
-    concepts = [c.strip() for c in (args.concepts or "").split(",") if c.strip()]
-    if no_evidence:
-        concepts = []                      # says nothing about any concept
-    elif not concepts:
-        m = next((m for m in core.load_raw_modules() if m.get("id") == args.lesson_id), {})
-        concepts = sorted({c for _, tags in core.tagged_items(m) if isinstance(tags, list) for c in tags})
-    core.append_event({"type": "explain_graded", "lesson_id": args.lesson_id, "explain_ts": target.get("ts"),
-                       "score": score, "note": (args.note or "")[:2000], "concepts": concepts})
-    print(f"✓ graded {args.lesson_id} explain-back ({target.get('ts')}): "
-          + ("no evidence (not counted)" if no_evidence else f"{score}/3")
-          + (f" · concepts {concepts}" if concepts else ""))
     return 0
 
 
@@ -1016,12 +987,6 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--done", action="append", metavar="FILE")
     s.add_argument("--done-all", action="store_true")
     s.set_defaults(fn=cmd_outbox)
-    s = sub.add_parser("grade", help="grade the latest explain-back of a lesson (0-3)")
-    s.add_argument("lesson_id")
-    s.add_argument("score", help="0-3, or none if it didn't answer the prompt")
-    s.add_argument("--note")
-    s.add_argument("--concepts", help="comma-separated concept ids (default: the lesson's tags)")
-    s.set_defaults(fn=cmd_grade)
     s = sub.add_parser("assess", help="record what a chat check of understanding showed (a note per concept)")
     s.add_argument("concepts", nargs="+")
     s.add_argument("--note", required=True, help="what they showed, and what was missing")

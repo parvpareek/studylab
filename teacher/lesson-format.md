@@ -35,4 +35,4 @@ The short version. `docs/PROTOCOL.md` has every field; you rarely need it. A fin
 - `"must_use": ["int("]`: only when the output can't tell.
 - `"tests"`: Python that prints `TESTS PASSED`, for functions they define.
 
-**The synthesis:** `title`, `brief` (short), `quiz` (5–8), `challenges` (2–3), `explain_prompt`. Tag every question and exercise with `concepts`.
+**The synthesis:** `title`, `brief` (short), `quiz` (5–8), `challenges` (2–3). Tag every question and exercise with `concepts`.

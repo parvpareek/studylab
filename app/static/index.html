@@ -243,9 +243,6 @@
   .lesson-row:hover{background:var(--soft)}
   .lesson-row span:last-child{color:var(--muted); font-size:14px; white-space:nowrap}
   .lesson-row .ok{color:var(--good) !important}
-  .inbox-list{display:flex; flex-direction:column; gap:14px}
-  .inbox-item{display:flex; justify-content:space-between; align-items:center; gap:18px}
-  .inbox-item h3{font-size:18px; margin-bottom:2px}
   .meta{font-size:14px; color:var(--muted); margin-top:4px}
   .empty{text-align:center; padding:36px 24px; color:var(--muted)}
   .empty h2{color:var(--text); font-size:21px; margin-bottom:6px}
@@ -289,7 +286,6 @@
     .mod-head h1,.home-head h1{font-size:26px}
     .card{padding:18px}
     .word-list > div{grid-template-columns:1fr}
-    .inbox-item{flex-direction:column; align-items:flex-start}
     #toast{left:12px; right:12px; bottom:12px; max-width:none}
   }
   @media (prefers-reduced-motion:reduce){ *{transition:none !important} }
@@ -404,7 +400,7 @@ function shuffle(a){
 let S = {
   content: { tracks: [], modules: [] },
   state: null,
-  view: "home",      // home | inbox | module | review | fumble
+  view: "home",      // home | module | review | words | redo | exam …
   moduleId: null,
   partId: null,      // parts modules: null = overview | INTRO | part id | SYNTH
   tab: "learn",      // learn | quiz | code | finish
@@ -412,7 +408,6 @@ let S = {
   challengeId: null,
   hintOpen: {},
   run: null,
-  explainDraft: {},   // lessonId -> unsaved explain-back text
   flash: "",
   startedLogged: {},  // lessonId -> true once lesson_started was logged this page session
 };
@@ -501,7 +496,7 @@ async function refreshState(){
     save.rev = rev;
     S.state = normalizeState(state);
     migrateAll();
-    if(S.view === "home" || S.view === "inbox") render(); else renderChrome();
+    if(S.view === "home") render(); else renderChrome();
   } catch(e){}
 }
 function renderSaveBanner(){
@@ -701,11 +696,10 @@ function checkCompletion(u){
 }
 function evPart(partId){ return partId ? { part_id: partId === SYNTH ? null : partId } : {}; }
 
-/* ---------- inbox (lessons pushed by the tutor) ---------- */
+/* ---------- lessons pushed by the tutor ---------- */
 function inboxModules(){ return (S.content.modules || []).filter(m => m.inbox); }
 function inboxKey(m){ return (m.source && m.source.created_at) || "seen"; }
 function unseenInbox(){ return inboxModules().filter(m => S.state.seenInbox[m.id] !== inboxKey(m)); }
-function pendingInbox(){ return inboxModules().filter(m => !moduleFinished(m)); }
 function inboxStatus(m){
   const p = S.state.modules[m.id];
   if(!isParts(m)) return !p ? "new" : p.finishedAt ? "finished" : "started";
@@ -762,13 +756,9 @@ function dueQuestions(){
     return s && s.due && s.due <= today;
   });
 }
-function fumbleQuestions(){
-  const qs = allQuestions(), ids = Object.keys(S.state.fumbles || {});
-  return ids.map(id => qs.find(q => q.id === id)).filter(Boolean);
-}
-function dueCount(){ return Math.min(dueQuestions().length, REVIEW_CAP); }   // never show a scary pile
-function fumbleCount(){ return fumbleQuestions().length; }   // ids no longer in any lesson are skipped
-const REVIEW_CAP = 8;   // separate reviews per session; the rest wait (lessons fold due concepts in, too)
+function reviewedToday(){ const r = S.state.reviewed || {}; return r.day === todayStr() ? r.n : 0; }
+function dueCount(){ return Math.max(0, Math.min(dueQuestions().length, REVIEW_CAP - reviewedToday())); }   // never a scary pile, and it does end
+const REVIEW_CAP = 8;   // questions a day in Practice; the rest wait (lessons fold due concepts in, too)
 const SRS_LADDER = [1, 3, 7, 14, 30];   // days; a miss resets to 1
 function gradeCard(qid, correct){
   const s = S.state.srs[qid] || { reps: 0, interval: 0, ease: 2.5, lapses: 0, due: null };
@@ -805,10 +795,6 @@ function goHome(){
 }
 function goWords(){
   S.view = "words"; S.quiz = null; S.moduleId = null; S.partId = null; S.challengeId = null; S.run = null; S.words = null;
-  render(true);
-}
-function goInbox(){
-  S.view = "inbox"; S.quiz = null; S.moduleId = null; S.partId = null; S.challengeId = null; S.run = null;
   render(true);
 }
 function startInbox(mid){ markSeen(mid); openModule(mid, "learn"); }
@@ -927,26 +913,34 @@ function startUnitQuiz(mid, partId){
 }
 function startReview(){
   const qs = dueQuestions().sort((a,b) => String(S.state.srs[a.id].due).localeCompare(String(S.state.srs[b.id].due)))
-    .slice(0, REVIEW_CAP);
+    .slice(0, dueCount());
   S.view = "review"; S.moduleId = null; S.run = null;
   S.quiz = qs.length ? {
     mode: "review", questions: shuffle(qs), i: 0, answers: [], submitted: false, selected: null, done: false, error: null,
   } : null;
   render(true);
 }
-function startFumble(){
-  const qs = fumbleQuestions();
-  S.view = "fumble"; S.moduleId = null; S.run = null;
-  S.quiz = qs.length ? {
-    mode: "fumble", questions: shuffle(qs), i: 0, answers: [], submitted: false, selected: null, done: false, error: null,
-  } : null;
+/* One short sitting: questions from before, then a few words, then a program or two. Each piece leads to the next; stopping is always fine. */
+const plural = (n, one) => `${n} ${one}${n === 1 ? "" : "s"}`;
+function practiceLeft(){
+  return [[dueCount(), "question", startReview], [wordsDue().length, "word", () => startWords(true)], [redoDue().length, "small program", startRedo]].filter(x => x[0]);
+}
+function practiceText(){ return practiceLeft().map(([n, what]) => plural(n, what)).join(", "); }
+function startPractice(){
+  const next = practiceLeft()[0];
+  if(next) return next[2]();
+  S.view = "review"; S.quiz = null; S.redo = null; S.words = null; S.moduleId = S.partId = null; S.run = null;
   render(true);
+}
+function practiceNext(){   // the buttons at the end of each piece
+  const next = practiceLeft()[0];
+  return next ? `<button class="btn primary" onclick="startPractice()">Next: ${plural(next[0], next[1])}</button><button class="btn ghost" onclick="goHome()">Stop for today</button>`
+    : `<button class="btn primary" onclick="startPractice()">Finish</button>`;
 }
 function restartQuiz(){
   if(!S.quiz) return;
   if(S.quiz.mode === "module") startUnitQuiz(S.quiz.moduleId, S.quiz.partId);
-  else if(S.quiz.mode === "review") startReview();
-  else startFumble();
+  else startPractice();
 }
 
 /* ---------- quiz flow ---------- */
@@ -977,12 +971,13 @@ function submitAnswer(){
   } else {
   gradeCard(q.id, correct);
   if(correct){
-    if(qz.mode === "fumble") delete S.state.fumbles[q.id];
+    delete S.state.fumbles[q.id];
   } else {
     const f = S.state.fumbles[q.id] || { qid: q.id, moduleId: q.moduleId, count: 0 };
     f.count = (f.count || 0) + 1; f.last = todayStr(); S.state.fumbles[q.id] = f;
   }
   }
+  if(qz.mode === "review"){ S.practised = todayStr(); S.state.reviewed = { day: todayStr(), n: reviewedToday() + 1 }; }
   qz.answers.push({ qid: q.id, correct, given });
   logEvent("answer", Object.assign({
     lesson_id: q.moduleId, question_id: q.id, correct,
@@ -1181,16 +1176,13 @@ function renderQuizSummary(){
       <button class="btn ghost" onclick="goHome()">Today</button>
     </div>`;
   } else {
-    actions = `<div class="quiz-actions">
-      <button class="btn primary" onclick="goHome()">Done</button>
-      <button class="btn ghost" onclick="restartQuiz()">Another round</button>
-    </div>`;
+    actions = `<div class="quiz-actions">${practiceNext()}</div>`;
   }
   return `<div class="card summary">
     <div class="score-big">${score} <span>of ${total} right</span></div>
     <p class="sub">${u && u.kind !== "flat" ? unitPassText(u, passed, passMark, total) : qz.mode === "module"
       ? (passed ? "Passed. Best score saved." : `You need ${passMark} of ${total} to pass. Look at the ones you missed, then try again.`)
-      : "Anything you missed comes back another day."}</p>
+      : wrong.length ? "The ones you missed come back tomorrow." : ""}</p>
     ${wrongHtml}
     ${u && u.kind !== "synthesis" ? feelRow(u) : ""}
     ${actions}
@@ -1334,7 +1326,6 @@ function resetCode(){
 }
 
 /* ---------- lesson wrap-up ---------- */
-const DEFAULT_EXPLAIN = "Explain the core idea of this lesson out loud, as you would in an interview: what it is, why it matters, and one way it fails.";
 function finishLesson(){
   const m = moduleById(S.moduleId); if(!m) return;
   const p = ensureModule(m.id);
@@ -1344,18 +1335,6 @@ function finishLesson(){
   }
   markActivity(); saveState(true);
   S.tab = "finish"; S.run = null; render(true);
-}
-function onExplainInput(mid, v){ S.explainDraft[mid] = v; }
-function saveExplain(mid){
-  const el = document.getElementById("explain-input");
-  const text = (el ? el.value : "").trim();
-  if(!text){ flash("Write something first"); return; }
-  logEvent("explain", { lesson_id: mid, text });
-  const mod = moduleById(mid);
-  const p = isParts(mod) ? unitState(unitOf(mod, SYNTH), true) : ensureModule(mid);
-  p.explainedAt = new Date().toISOString(); p.explain = text;
-  delete S.explainDraft[mid];
-  saveState(); render();
 }
 const FEELS = [["too_easy","Too easy"],["just_right","Just right"],["too_hard","Too hard"]];
 function sendFeel(mid, pid, rating){
@@ -1374,8 +1353,7 @@ function feelRow(u){
     </div>`;
 }
 function renderFinish(m){
-  const st = stats(m), p = S.state.modules[m.id] || {};
-  const draft = S.explainDraft[m.id] != null ? S.explainDraft[m.id] : (p.explain || "");
+  const st = stats(m);
   const levelNote = st.complete
     ? "You finished every step of this lesson."
     : `Still to do: ${[
@@ -1387,23 +1365,12 @@ function renderFinish(m){
       <div class="wrap-stat"><b>${st.passedCh} of ${st.chCount}</b><span>code exercises done</span></div>
     </div>
     <p class="sub">${levelNote}</p>
-    <div class="wrap-section">
-      <h3>Explain it in your own words</h3>
-      <p class="sub">${inline(m.explain_prompt || DEFAULT_EXPLAIN)}</p>
-      <textarea id="explain-input" class="answer-area" style="min-height:120px"
-        placeholder="In your own words…" oninput="onExplainInput('${m.id}', this.value)">${esc(draft)}</textarea>
-      <div class="quiz-actions">
-        <button class="btn primary" onclick="saveExplain('${m.id}')">Save</button>
-        ${p.explainedAt ? `<span class="saved">Saved ✓ Your tutor will read it</span>` : ""}
-      </div>
-    </div>
     ${feelRow(unitOf(m, null))}
     <div class="wrap-section">
       <h3>Next</h3>
       <div class="quiz-actions">
-        <button class="btn primary" onclick="openRequest('${m.id}')">Request next</button>
-        <button class="btn" onclick="copyReport()">Copy report</button>
-        <button class="btn ghost" onclick="goHome()">Today</button>
+        <button class="btn primary" onclick="goHome()">Back to Today</button>
+        <button class="btn ghost" onclick="openRequest('${m.id}')">Ask for something</button>
       </div>
     </div>
   </div>`;
@@ -1509,41 +1476,29 @@ function renderUnitPage(m, partId){
     <section class="tab-body">${body}</section>`;
 }
 function renderSynthesisSummary(m){
-  const pp = partsProgress(m), su = pp.synth.u, ss = unitState(su), ms = S.state.modules[m.id] || {};
-  const draft = S.explainDraft[m.id] != null ? S.explainDraft[m.id] : (ss.explain || "");
+  const pp = partsProgress(m), su = pp.synth.u;
   const rows = pp.parts.map(x => `<div class="score-row"><span>${x.u.index}. ${esc(x.u.title)}</span>
       <span class="r">${x.best} of ${x.qn}${x.complete ? " ✓" : ""}</span></div>`).join("")
     + `<div class="score-row"><span>Last step</span><span class="r">${pp.synth.best} of ${pp.synth.qn}${pp.synth.complete ? " ✓" : ""}</span></div>`;
-  const explain = su.explain_prompt ? `<div class="wrap-section">
-      <h3>Explain it in your own words</h3>
-      <p class="sub">${inline(su.explain_prompt)}</p>
-      <textarea id="explain-input" class="answer-area" style="min-height:120px"
-        placeholder="In your own words…" oninput="onExplainInput('${m.id}', this.value)">${esc(draft)}</textarea>
-      <div class="quiz-actions">
-        <button class="btn primary" onclick="saveExplain('${m.id}')">Save</button>
-        ${ss.explainedAt ? `<span class="saved">Saved ✓ Your tutor will read it</span>` : ""}
-      </div>
-    </div>` : "";
   return `<div class="card">
     <div class="wrap-grid">
       <div class="wrap-stat"><b>${pp.partsDone} of ${pp.partsTotal}</b><span>parts done</span></div>
       <div class="wrap-stat"><b>${pp.synth.best} of ${pp.synth.qn}</b><span>right in the last quiz</span></div>
     </div>
     <div class="score-rows">${rows}</div>
-    ${explain}
     ${feelRow(su)}
     <div class="wrap-section">
       <h3>Next</h3>
       <div class="quiz-actions">
-        <button class="btn primary" onclick="openRequest('${m.id}')">Request next</button>
-        <button class="btn" onclick="copyReport()">Copy report</button>
+        <button class="btn primary" onclick="goHome()">Back to Today</button>
+        <button class="btn ghost" onclick="openRequest('${m.id}')">Ask for something</button>
         <button class="btn ghost" onclick="backToModule()">See all parts</button>
       </div>
     </div>
   </div>`;
 }
 
-/* ---------- request next / copy report ---------- */
+/* ---------- messages to the tutor ---------- */
 function openRequest(mid){ openMessage("request_next", mid ? { lesson_id: mid } : {}); }
 /* Where the learner is right now: lesson, part, current quiz question, or open challenge. */
 function askContext(){
@@ -1566,7 +1521,7 @@ function openMessage(kind, ctx){
   el.innerHTML = `<div class="modal-back" onclick="closeModal()"><div class="modal" onclick="event.stopPropagation()">
     <h3>${ask ? "Ask your tutor" : "What would you like next?"}</h3>
     <p class="sub">${ask
-      ? "Stuck or curious? Your tutor answers the next time it runs."
+      ? "Stuck, curious, or want something different? Your tutor answers the next time it runs."
       : "Tell your tutor what to teach next, or what still feels unclear. You can leave this empty."}</p>
     <textarea id="request-note" class="answer-area" placeholder="${ask
       ? "For example: why do I need quotes here?"
@@ -1591,49 +1546,6 @@ function sendRequest(){
     .then(r => { if(r.error) throw new Error(r.error); closeModal(); flash(kind === "question" ? "Question sent to your tutor" : "Request sent to your tutor"); })
     .catch(e => flash("Could not send: " + e.message));
 }
-async function copyReport(){
-  let text;
-  try{
-    const r = await fetch("/api/report?since=24h");
-    if(!r.ok) throw new Error("HTTP " + r.status);
-    text = await r.text();
-  } catch(e){ flash("Could not build report"); return; }
-  try{
-    await navigator.clipboard.writeText(text);
-    flash("Report copied (last 24h)");
-  } catch(e){
-    document.getElementById("modal").innerHTML = `<div class="modal-back" onclick="closeModal()"><div class="modal" onclick="event.stopPropagation()">
-      <h3>Report (last 24h)</h3><p class="sub">Clipboard blocked; select all and copy.</p>
-      <textarea class="answer-area" style="min-height:300px" readonly>${esc(text)}</textarea>
-      <div class="quiz-actions"><button class="btn" onclick="closeModal()">Close</button></div></div></div>`;
-  }
-}
-
-/* ---------- inbox view ---------- */
-function renderInbox(){
-  const mods = inboxModules().slice().sort((a, b) =>
-    String((b.source || {}).created_at || "").localeCompare(String((a.source || {}).created_at || "")));
-  const head = `<div class="crumbs"><button class="link" onclick="goHome()">Today</button></div>
-    <header class="mod-head"><h1>Inbox</h1>
-    <p class="sub">Lessons your tutor wrote for you, newest first.</p></header>`;
-  if(!mods.length){
-    return `${head}<div class="card empty"><h2>No lessons yet</h2><p>Tell your tutor what you'd like to learn.</p>
-      <div class="quiz-actions"><button class="btn primary" onclick="openRequest()">Request next</button></div></div>`;
-  }
-  return head + `<div class="inbox-list">${mods.map(m => {
-    const status = inboxStatus(m), src = m.source || {};
-    return `<div class="card inbox-item">
-      <div>
-        <h3>${esc(m.title)}</h3>
-        ${src.reason ? `<p class="sub">${inline(src.reason)}</p>` : ""}
-        <div class="meta">${lessonStatus(m)}</div>
-      </div>
-      <button class="btn ${status === "finished" ? "" : "primary"}" onclick="startInbox('${m.id}')">${status === "new" ? "Start" : status === "finished" ? "Open" : "Continue"}</button>
-    </div>`;
-  }).join("")}</div>`;
-}
-
-/* ---------- my words: every word and common mistake from the parts they've read ---------- */
 function trapHtml(t){
   return `<div class="trap-pair"><div><span class="no">✗ Not this</span>${codeHtml(t.wrong)}</div><div><span class="ok">✓ This</span>${codeHtml(t.right)}</div></div><p>${inline(t.why)}</p>`;
 }
@@ -1644,17 +1556,25 @@ function wordsMet(){
   for(const m of mods) for(const p of orderedParts(m)){
     const st = ((S.state.modules[m.id] || {}).parts || {})[p.id] || {};
     if(!st.briefRead && !st.completedAt) continue;
-    for(const w of p.words || []) words.set(w.word.toLowerCase(), w);   // taught again, deeper: the newer meaning wins
+    for(const w of p.words || []) words.set(w.word.toLowerCase(), Object.assign({}, w, { met: st.completedAt || "" }));   // taught again, deeper: the newer meaning wins
     if(p.trap) traps.push(Object.assign({ title: p.title }, p.trap));
   }
   return { words: [...words.values()], traps };
 }
-const WORD_KNOWN = 3, WORD_ROUND = 8;   // right on 3 different days = known
+const WORD_KNOWN = 3, WORD_ROUND = 8, WORD_DAY = 5;   // right on 3 different days = known
 function wordState(w){ return (S.state.words || {})[w.word.toLowerCase()] || { days: 0, last: "" }; }
-function startWords(){
-  const list = wordsMet().words.map((w, i) => ({ w, i, s: wordState(w) }))
+/* Words that come back in Practice: a few a day, from parts finished before today, until they're known. */
+function wordsDue(){
+  const today = todayStr(), all = wordsMet().words;
+  if(all.some(w => wordState(w).last === today)) return [];
+  return all.filter(w => w.met && w.met.slice(0, 10) < today && wordState(w).days < WORD_KNOWN)
+    .sort((a, b) => wordState(a).days - wordState(b).days || wordState(a).last.localeCompare(wordState(b).last)).slice(0, WORD_DAY);
+}
+function startWords(practice){
+  S.view = "words"; S.quiz = null; S.moduleId = S.partId = null; S.run = null;
+  const list = practice ? wordsDue() : wordsMet().words.map((w, i) => ({ w, i, s: wordState(w) }))
     .sort((a, b) => a.s.days - b.s.days || a.s.last.localeCompare(b.s.last) || a.i - b.i).slice(0, WORD_ROUND).map(x => x.w);
-  S.words = { queue: list, total: list.length, done: 0, missed: [], given: "", state: "ask", hint: false };
+  S.words = { queue: list, total: list.length, done: 0, missed: [], given: "", state: "ask", hint: false, practice: !!practice };
   askWord(); render(true); focusWord();
 }
 /* New or just missed: pick it from a few. Known a little: type it. */
@@ -1686,6 +1606,7 @@ function checkWord(picked){
   s.last = todayStr(); all[w.word.toLowerCase()] = s;
   logEvent("word_answer", { word: w.word, correct, given: q.given, hint: q.hint, picked: !!q.options });
   q.state = correct ? "right" : "wrong";
+  if(q.practice) S.practised = todayStr();
   markActivity(); saveState(); render();
   const b = document.getElementById("word-next"); if(b) b.focus();
 }
@@ -1702,7 +1623,7 @@ function renderWords(){
   if(q && q.queue.length){
     const w = q.queue[0], asked = q.state !== "ask";
     const hide = new RegExp("(^|[^\\w])" + w.word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?![\\w])", "gi");   // the meaning mustn't give the word away
-    return `${viewHeader("My words", "Read what it means. Which word is it?")}<div class="card quiz-wrap">
+    return `${viewHeader(q.practice ? "Practice" : "My words", "Read what it means. Which word is it?")}<div class="card quiz-wrap">
       <div class="quiz-top"><span>${q.done} of ${q.total} done</span></div><div class="bar"><i style="width:${q.done / q.total * 100}%"></i></div>
       <div class="q-prompt"><p>${inline(w.means.replace(hide, "$1…"))}</p></div>
       ${q.options ? `<div class="options">${q.options.map((o, i) => `<button class="option ${asked && o === w.word ? "correct" : asked && o === q.given ? "wrong" : ""}"
@@ -1714,10 +1635,12 @@ function renderWords(){
       <div class="quiz-actions">${asked ? `<button id="word-next" class="btn primary" onclick="nextWord()">Next</button>`
         : q.options ? "" : `<button class="btn primary" onclick="checkWord()">Check my answer</button>${q.hint ? "" : `<button class="btn ghost" onclick="wordHint()">Need a hint?</button>`}`}</div></div>`;
   }
+  const summary = q ? `<div class="card" style="margin-bottom:22px"><h2 style="font-size:20px">You practised ${plural(q.total, "word")}</h2>
+      <p class="sub">${q.missed.length ? `Practise again soon: ${q.missed.map(esc).join(", ")}.` : "You got every one the first time."}</p>${q.practice ? `<div class="quiz-actions">${practiceNext()}</div>` : ""}</div>` : "";
+  if(q && q.practice) return viewHeader("Practice", "Words done.") + summary;
   const known = words.filter(w => wordState(w).days >= WORD_KNOWN).length;
   return `${viewHeader("My words", "The words you've met so far, and the mistakes to look out for.")}
-    ${q ? `<div class="card" style="margin-bottom:22px"><h2 style="font-size:20px">You practised ${q.total} word${q.total === 1 ? "" : "s"}</h2>
-      <p class="sub">${q.missed.length ? `Practise again soon: ${q.missed.map(esc).join(", ")}.` : "You got every one the first time."}</p></div>` : ""}
+    ${summary}
     ${words.length ? `<div class="quiz-actions" style="margin:0 auto 24px"><button class="btn primary" onclick="startWords()">${q ? "Practise again" : "Practise my words"}</button>
       <span class="sub">${known} of ${words.length} known well</span></div>
     <dl class="word-list">${words.map(w => `<div><dt>${esc(w.word)}${wordState(w).days >= WORD_KNOWN ? ` <span class="ok">✓</span>` : ""}</dt><dd>${inline(w.means)}</dd></div>`).join("")}</dl>`
@@ -1745,7 +1668,7 @@ function redoDue(){
 }
 function startRedo(){
   const x = redoDue()[0];
-  if(!x){ S.redo = null; S.view = "review"; S.quiz = null; render(true); return; }
+  if(!x) return startPractice();
   S.view = "redo"; S.moduleId = S.partId = null; S.quiz = null; S.run = null;
   S.redo = { u: x.u, ch: x.ch, code: x.ch.template || "", runs: 0, help: false, hints: false, old: false, out: null };
   render(true);
@@ -1765,7 +1688,7 @@ async function runRedo(){
   r.out = { running: false, output: res };
   if(!res.error) r.runs += 1;
   if(res.passed && !r.done){
-    r.done = true; gradeRedo(r.runs <= 2 && !r.help);
+    r.done = true; S.practised = todayStr(); gradeRedo(r.runs <= 2 && !r.help);
     const c = ensureChallenge(unitState(r.u, true), r.ch.id);
     if(!c.passed){ c.passed = true; c.code = r.code; }
   }
@@ -1776,7 +1699,7 @@ function redoHelp(kind){
   if(kind === "hints" && r.hints) logEvent("hint_opened", Object.assign({ lesson_id: r.u.m.id, challenge_id: r.ch.id }, evPart(r.u.partId)));
   render();
 }
-function redoLater(){ gradeRedo(false); saveState(); startRedo(); }
+function redoLater(){ gradeRedo(false); saveState(); startPractice(); }
 function redoKey(e){
   if((e.metaKey || e.ctrlKey) && e.key === "Enter"){ e.preventDefault(); runRedo(); }
   else if(e.key === "Tab" && !e.shiftKey){
@@ -1804,39 +1727,26 @@ function renderRedo(){
       ${r.old ? codeHtml(before.code) : ""}
       ${runResultHtml(r.out)}
       ${r.done ? `<div class="pass-note"><span>${r.runs <= 2 && !r.help ? "You still have it." : "You got there. It comes back tomorrow."}</span>
-        ${redoDue().length ? `<button class="btn primary small" onclick="startRedo()">Next one</button>` : `<button class="btn primary small" onclick="goHome()">Back to Today</button>`}</div>` : ""}
+        ${practiceNext()}</div>` : ""}
     </div>`;
 }
-function redoCard(){
-  const n = redoDue().length;
-  return n ? `<div class="card" style="margin-bottom:22px"><h2 style="font-size:20px">Write it again</h2><p class="sub">${n === 1 ? "One small program" : `${n} small programs`} from before. Writing it again is what makes it stick.</p>
-    <div class="quiz-actions"><button class="btn primary" onclick="startRedo()">Start</button></div></div>` : "";
-}
-
-/* ---------- review / fumble views ---------- */
+/* ---------- practice ---------- */
 function viewHeader(title, sub){
   return `<div class="crumbs"><button class="link" onclick="goHome()">Today</button></div>
     <header class="mod-head"><h1>${esc(title)}</h1><p class="sub">${sub}</p></header>`;
 }
 function renderReview(){
-  if(!S.quiz && redoDue().length) return viewHeader("Reviews", "A little practice from earlier, so it stays easy.") + redoCard();
   if(!S.quiz){
-    return `${viewHeader("Reviews", "Questions come back after a few days, so you remember them for good.")}
-      <div class="card empty"><h2>Nothing to review today</h2><p>Questions you've answered will show up here when it's time.</p>
+    const any = markedToday();
+    return `${viewHeader("Practice", "Things from earlier come back here, so you remember them for good.")}
+      <div class="card empty"><h2>${any ? "That's all for today" : "Nothing to practise today"}</h2><p>${any ? "Well done. The next ones come back when it's time." : "What you learn shows up here a day or more later."}</p>
       <div class="quiz-actions"><button class="btn primary" onclick="goHome()">Back to Today</button></div></div>`;
   }
-  if(S.quiz.done) return `${viewHeader("Review done", redoDue().length ? "One more thing to practise." : "See you when the next ones are ready.")}${redoCard()}${renderQuizSummary()}`;
-  return `${viewHeader("Reviews", "Do you still remember these?")}${renderQuizCard()}`;
+  if(S.quiz.done) return `${viewHeader("Practice", "Questions done.")}${renderQuizSummary()}`;
+  return `${viewHeader("Practice", "Do you still remember these?")}${renderQuizCard()}`;
 }
-function renderFumble(){
-  if(!S.quiz){
-    return `${viewHeader("Try again", "Questions you got wrong wait here until you get them right.")}
-      <div class="card empty"><h2>Nothing to try again</h2><p>You've cleared them all.</p>
-      <div class="quiz-actions"><button class="btn primary" onclick="goHome()">Back to Today</button></div></div>`;
-  }
-  if(S.quiz.done) return `${viewHeader("Done", "The ones you got right are cleared.")}${renderQuizSummary()}`;
-  return `${viewHeader("Try again", "You missed these before. You know more now.")}${renderQuizCard()}`;
-}
+/* Did they practise anything from before today? */
+function markedToday(){ return S.practised === todayStr(); }
 
 /* ---------- home ---------- */
 function courseInfo(){ return (S.content && S.content.course) || { title: "StudyLab", subject: "" }; }
@@ -1863,7 +1773,7 @@ function lessonStatus(m){
 function upNextHtml(m){
   if(!m) return `<section class="card up-next"><h2>You've finished every lesson</h2>
     <p class="sub">Tell your tutor what you'd like next.</p>
-    <div class="quiz-actions"><button class="btn primary" onclick="openRequest()">Request next</button></div></section>`;
+    <div class="quiz-actions"><button class="btn primary" onclick="openRequest()">Ask for the next one</button></div></section>`;
   const st = stats(m), pp = st.parts, begun = !!(S.state.modules[m.id] || {}).startedAt;
   const part = pp && pp.parts.find(x => !x.complete);
   const waiting = part && part.u.planned;
@@ -1880,21 +1790,14 @@ function upNextHtml(m){
 }
 function renderHome(){
   if(!(S.content.modules || []).length) return renderEmptyCourse();
-  const streak = S.state.streak.count || 0, due = dueCount(), fumbles = fumbleCount();
-  const s = n => n === 1 ? "" : "s";
-  const redo = redoDue().length;
-  const reviews = (due || fumbles || redo) ? `<section class="card review-strip">
-      <span>${[due ? `<b>${due}</b> question${s(due)} to review` : "", redo ? `<b>${redo}</b> small program${s(redo)} to write again` : "", fumbles ? `<b>${fumbles}</b>${due && !redo ? "" : ` question${s(fumbles)}`} to try again` : ""].filter(Boolean).join(", ")}</span>
-      <div class="card-actions">
-        ${due || redo ? `<button class="btn small" onclick="startReview()">Review</button>` : ""}
-        ${fumbles ? `<button class="btn small" onclick="startFumble()">Try again</button>` : ""}
-      </div>
-    </section>` : "";
+  const streak = S.state.streak.count || 0, now = currentLesson(), left = practiceText();
+  const pp = now && stats(now).parts, part = pp && pp.parts.find(x => !x.complete), waiting = !now || (part && part.u.planned);
+  const practice = left ? `<section class="card review-strip"><span><b>Practice:</b> ${left}</span>
+      <div class="card-actions"><button class="btn ${waiting ? "primary" : "small"}" onclick="startPractice()">Practise</button></div></section>` : "";
   return `
     <header class="home-head"><h1>${esc(courseInfo().title)}</h1>${streak > 1 ? `<span class="sub">${streak} days in a row</span>` : ""}</header>
-    ${upNextHtml(currentLesson())}
-    ${reviews}
-    ${hasBank() && bestNext() ? `<section class="card review-strip"><span>Exam practice: <b>${esc(bestNext().title)}</b></span><div class="card-actions"><button class="btn small" onclick="${bestNext().go}">Start</button></div></section>` : ""}
+    ${waiting ? practice + upNextHtml(now) : upNextHtml(now) + practice}
+    ${hasBank() && bestNext() ? `<section class="card review-strip"><span><b>Exam</b> ${esc(bestNext().title)}</span><div class="card-actions"><button class="btn small" onclick="${bestNext().go}">Start</button></div></section>` : ""}
     ${tracksWithModules().map(t => `<section class="lesson-group"><h2>${esc(t.name)}</h2>${t.modules.map(m =>
       `<button class="lesson-row" onclick="openModule('${m.id}','learn')"><span>${esc(m.title)}</span><span>${lessonStatus(m)}</span></button>`).join("")}</section>`).join("")}`;
 }
@@ -1915,33 +1818,27 @@ function sidebarHtml(){
         <span class="mod-pct">${done ? "✓" : inboxStatus(m) === "new" ? "new" : st.parts ? `${st.parts.partsDone}/${st.parts.partsTotal}` : ""}</span>
       </button>`; }).join("")}
     </div>`).join("");
-  const nav = (view, go, label, n) => `<button class="nav-btn ${S.view === view ? "active" : ""}" onclick="${go}()">${label}${n ? `<span class="pill">${n}</span>` : ""}</button>`;
+  const at = S.view === "redo" || (S.view === "words" && S.words && S.words.practice) ? "review" : S.view;
+  const nav = (view, go, label, n) => `<button class="nav-btn ${at === view ? "active" : ""}" onclick="${go}()">${label}${n ? `<span class="pill">${n}</span>` : ""}</button>`;
   const dark = document.documentElement.dataset.theme === "dark";
   return `
     <div class="brand"><div class="brand-name">${esc(courseInfo().title)}</div><div class="brand-sub">StudyLab</div></div>
     <nav class="nav">
       ${nav("home", "goHome", "Today")}
-      ${nav("inbox", "goInbox", "Inbox", pendingInbox().length)}
-      ${nav("review", "startReview", "Reviews", dueCount() + redoDue().length)}
-      ${nav("fumble", "startFumble", "Try again", fumbleCount())}
-      ${hasBank() ? nav("exam", "goExam", test() ? "Test running" : "Exam practice") : ""}
+      ${nav("review", "startPractice", "Practice", practiceLeft().length ? "ready" : "")}
+      ${hasBank() ? nav("exam", "goExam", test() ? "Test running" : "Exam") : ""}
       ${wordsMet().words.length ? nav("words", "goWords", "My words") : ""}
     </nav>
     <div class="side-tracks">${tracksHtml}</div>
     <div class="side-flash" role="status">${esc(S.flash)}</div>
     <div class="side-tools">
       <button class="btn small" onclick="openAsk()">Ask tutor</button>
-      <button class="btn small" onclick="openRequest(S.view === 'module' ? S.moduleId : '')">Request next</button>
-      <button class="link" onclick="copyReport()">Copy report</button>
-      <button class="link" onclick="pollContent(true)">Refresh</button>
       <button class="link" onclick="setTheme('${dark ? "light" : "dark"}')">${dark ? "Light mode" : "Dark mode"}</button>
     </div>`;
 }
 function mainHtml(){
   if(S.view === "home") return renderHome();
   if(S.view === "review") return renderReview();
-  if(S.view === "fumble") return renderFumble();
-  if(S.view === "inbox") return renderInbox();
   if(S.view === "words") return renderWords();
   if(S.view === "exam") return renderExam();
   if(S.view === "past" && EX.q) return renderPast();
@@ -1992,15 +1889,16 @@ function restoreEditor(snap){
 }
 function renderToast(){
   const el = document.getElementById("toast");
-  const queue = quizActive() ? [] : unseenInbox();   // never interrupt an active quiz; the queue waits
+  const busy = quizActive() || S.view === "redo" || (S.view === "words" && S.words && S.words.queue.length);
+  const queue = busy ? [] : unseenInbox();   // never interrupt a quiz or practice; the queue waits
   if(!queue.length){ el.className = ""; el.innerHTML = ""; return; }
   const m = queue[0];
   el.className = "show";
   el.innerHTML = `<div class="toast-card" role="status">
     <div class="tt">New lesson from your tutor: <b>${esc(m.title)}</b>
-      ${queue.length > 1 ? `<small>and ${queue.length - 1} more in your Inbox</small>` : ""}</div>
+      ${queue.length > 1 ? `<small>and ${queue.length - 1} more on Today</small>` : ""}</div>
     <button class="btn primary small" onclick="startInbox('${m.id}')">Start</button>
-    <button class="x-btn" title="Later (stays in Inbox)" onclick="markSeen('${m.id}'); renderChrome();">×</button>
+    <button class="x-btn" title="Later (it stays on Today)" onclick="markSeen('${m.id}'); renderChrome();">×</button>
   </div>`;
 }
 function renderChrome(){
@@ -2021,23 +1919,22 @@ function render(resetMain){
 
 /* ---------- live content (the tutor pushes lessons into lessons/) ---------- */
 let lastContentRaw = "";
-async function pollContent(manual){
-  if(document.hidden && !manual) return;
+async function pollContent(){
+  if(document.hidden) return;
   let raw;
   try{
     const r = await fetch("/api/content", { cache: "no-store" });
     if(!r.ok) throw new Error("HTTP " + r.status);
     raw = await r.text();
-  } catch(e){ if(manual) flash("Server unreachable"); return; }
-  if(raw === lastContentRaw){ if(manual) flash("Up to date"); return; }
+  } catch(e){ return; }
+  if(raw === lastContentRaw) return;
   lastContentRaw = raw;
   S.content = JSON.parse(raw);
   migrateAll(); loadBank();
   const pm = S.view === "module" ? moduleById(S.moduleId) : null;
-  const safeToRerender = S.view === "home" || S.view === "inbox"
+  const safeToRerender = S.view === "home"
     || (S.view === "module" && (S.tab === "learn" || (isParts(pm) && (!S.partId || S.partId === INTRO))));
   if(safeToRerender) render(); else renderChrome();   // never wipe a half-typed answer or code
-  if(manual) flash("Content refreshed");
 }
 
 /* ---------- boot ---------- */

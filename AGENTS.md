@@ -36,7 +36,6 @@ can be open at once.
 | `plan` | `teacher/03-plan.md` | build the curriculum and get it approved |
 | `author` | `teacher/04-author.md` | write and push the next lesson |
 | `adapt` | `teacher/05-adapt.md` | read what happened; decide mastery, mistakes, pace and plan |
-| `grade` | `teacher/06-grade.md` | grade explain-backs |
 | `answer` | `teacher/07-answer.md` | answer questions the learner sent |
 | `wait` | `teacher/00-loop.md` | the learner has work; nothing to do |
 | `complete` | `teacher/05-adapt.md` | the curriculum is done; propose what's next |

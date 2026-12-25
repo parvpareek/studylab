@@ -227,13 +227,6 @@ def _misc_lines(events: list) -> list:
             lines.append(f"**{e.get('lesson_id')}** ({e.get('ts')}):")
             lines.append("> " + "\n> ".join(str(e.get("text") or "").strip().splitlines() or [""]))
             lines.append("")
-    grades = [e for e in events if e.get("type") == "explain_graded"]
-    if grades:
-        lines.append("## Explain-back grades (0-3)")
-        for e in grades:
-            note = f": {_short(e.get('note'), 200)}" if e.get("note") else ""
-            lines.append(f"- {e.get('lesson_id')} · **{e.get('score')}**{note}")
-        lines.append("")
     checks = [e for e in events if e.get("type") == "understanding_checked"]
     if checks:
         lines.append("## Understanding checks (chat)")

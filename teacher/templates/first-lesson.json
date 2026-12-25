@@ -1042,7 +1042,6 @@
   "synthesis": {
     "title": "Your first recipe",
     "brief": "Look at what you know now:\n\n- The **CPU** works, the **RAM** holds what is in use now, and the **disk** keeps.\n- A **program** is a list of steps.\n- **Python** reads your steps, from top to bottom.\n- `print` shows text on the screen.\n- An **error message** tells you where to look.\n\nAt the start, these were only strange words.\n\n## Where does your code live?\n\nYou type your code in a box on this page. But the box is only for practice.\n\nWhen you press the button, your code goes into a **file** named `main.py`, on your own computer. Then Python runs that file.\n\nReal programs are files too. A small one is one file. A big app is many files, and people work on them together.\n\n## Now it's your turn\n\nHere are a few questions about all of it. Then you'll make three small programs work.\n\n*Next, your tutor will help you make your own file and run it, with no box and no website.*",
-    "explain_prompt": "Tell a friend what happens when you run a small Python program. Use the kitchen if it helps. Simple words are good.",
     "quiz": [
       {
         "id": "FND1-s-q1",

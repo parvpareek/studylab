@@ -64,7 +64,7 @@ already knew. So:
 ## Mistakes to avoid
 
 - Overreacting to one result, good or bad.
-- Taking speed for understanding: fast recall can still be a shallow model. Check with a "why" question or an explain-back.
+- Taking speed for understanding: fast recall can still be a shallow model. Check with a "why" question.
 - Ignoring how it felt: someone scoring 90% who finds it too hard is about to quit.
 - Asking for feedback too often: one tap per quiz in the app, at most one check-in question per session.
 - Deciding without writing why. Journal it: `pace slow→normal: p2 95%, p3 100%, both felt too easy`.

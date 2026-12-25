@@ -33,7 +33,7 @@ RECENT_EXERCISES = 6
 MAX_WORDS = 8            # new terms one lesson can introduce without becoming a word list
 DONE_STATUSES = ("mastered", "tested_out", "skipped")
 CONCEPT_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$")
-JOURNAL_ACTIONS = ("onboard", "diagnose", "plan", "author", "adapt", "grade", "answer", "note", "tree", "research")
+JOURNAL_ACTIONS = ("onboard", "diagnose", "plan", "author", "adapt", "answer", "note", "tree", "research")
 PLAYBOOKS = {
     "init": "AGENTS.md (First run)",
     "onboard": "teacher/01-onboard.md",
@@ -42,7 +42,6 @@ PLAYBOOKS = {
     "plan": "teacher/03-plan.md",
     "author": "teacher/04-author.md",
     "adapt": "teacher/05-adapt.md",
-    "grade": "teacher/06-grade.md",
     "answer": "teacher/07-answer.md",
     "wait": "teacher/00-loop.md",
     "complete": "teacher/05-adapt.md",
@@ -293,7 +292,7 @@ def _days_ago_iso(days: int) -> str:
 
 def concept_mastery(mods: list | None = None, events: list | None = None) -> dict:
     """Facts per concept, from questions and challenges tagged with it: first-try answers, the latest answers,
-    review answers and recent misses, code runs, explain-back grades and chat-check notes. No verdicts:
+    review answers and recent misses, code runs and chat-check notes. No verdicts:
     the tutor judges what they mean (teacher/pacing.md).
     """
     mods = core.load_raw_modules() if mods is None else mods
@@ -304,7 +303,7 @@ def concept_mastery(mods: list | None = None, events: list | None = None) -> dic
 
     def row(cid):
         return stats.setdefault(cid, {"first_try": 0, "first_ok": 0, "answers": 0, "correct": 0, "recent": [],
-                                      "review_ok": 0, "lapses": 0, "challenges": {}, "grades": [],
+                                      "review_ok": 0, "lapses": 0, "challenges": {},
                                       "checks": []})
 
     seen_q: set = set()
@@ -344,11 +343,6 @@ def concept_mastery(mods: list | None = None, events: list | None = None) -> dic
         elif t == "set_aside" and e.get("challenge_id") in cmap:
             for cid in cmap[e["challenge_id"]]:
                 row(cid)["challenges"].setdefault(e["challenge_id"], {"runs": 0, "passed_on": None, "last": ts, "hints": False})["aside"] = True
-        elif t == "explain_graded":
-            if e.get("score") is None:
-                continue
-            for cid in e.get("concepts") or []:
-                row(cid)["grades"].append(e.get("score"))
         elif t == "understanding_checked":
             for cid in e.get("concepts") or []:
                 row(cid)["checks"].append(e.get("note") or e.get("level") or "")
@@ -625,11 +619,6 @@ def _lesson_rows(mods: list, state: dict) -> list:
     return rows
 
 
-def _ungraded_explains(events: list) -> list:
-    graded = {(e.get("lesson_id"), e.get("explain_ts")) for e in events if e.get("type") == "explain_graded"}
-    return [e for e in events if e.get("type") == "explain" and (e.get("lesson_id"), e.get("ts")) not in graded]
-
-
 def _last_index(events: list, pred) -> int:
     """Position of the last matching event (-1 if none). The log is append-only, so position is order;
     timestamps have 1-second resolution and tie."""
@@ -771,7 +760,6 @@ def _since_last_session(events: list, mods: list, state: dict) -> dict:
         "challenges_passed": sorted({e.get("challenge_id") for e in runs if e.get("passed")}),
         "finished": list(dict.fromkeys(finished)),
         "felt": [f"{e.get('part_id') or e.get('lesson_id')}: {e.get('rating')}" for e in new if e.get("type") == "feel"],
-        "explain_backs": sum(1 for e in new if e.get("type") == "explain"),
         "reviews_due_now": review_due(state, mods),
     }
 
@@ -873,10 +861,6 @@ def next_step() -> dict:
                              "Ask them to open the app and do it.", lessons=rows)
     if cerrs or cur.get("status") != "approved":
         return _step("plan", "The curriculum is missing, invalid, or not approved by the learner yet.", problems=cerrs)
-    ungraded = _ungraded_explains(events)
-    if ungraded:
-        return _step("grade", f"{len(ungraded)} explain-back(s) to grade.",
-                     explains=[{"lesson_id": e.get("lesson_id"), "ts": e.get("ts"), "text": e.get("text")} for e in ungraded])
     others = [(p.name, m) for p, m in pending_outbox() if m.get("kind") != "question"]
     tree = tree_check(mods, events, cur)
     due = {"tree_check": tree} if tree else {}       # rides along with a step the tutor takes anyway; never a step of its own

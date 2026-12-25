@@ -66,8 +66,8 @@ Something works at the end of every part. Name exactly what they can do now. Nev
 ## Solid, without going slow
 
 - **The practice adjusts itself.** Two exercises right the first time, without a hint, and the app makes the repeats optional.
-- **Never stuck.** After five tries they can leave one exercise for later and go on. It comes back in Reviews.
-- **It comes back.** Reviews bring up to two old programs a day to write again, hardest first.
+- **Never stuck.** After five tries they can leave one exercise for later and go on. It comes back in Practice.
+- **It comes back.** Practice brings up to two old programs a day to write again, hardest first.
 - **The path follows the learner.** After each lesson, ask if the next few skills are still the best way to their goal. Usually they are. Change the
   tree when two things say so, not for one bad day.
 - **Going back is quick.** `next` says when a skill has to come first (`revisit`), and only after several exercises or answers went wrong, never for

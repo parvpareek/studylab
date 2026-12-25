@@ -123,7 +123,6 @@
       "explanation": "A venv is an isolated set of installed packages (and a link to an interpreter), so each project can pin its own dependency versions."
     }
   ],
-  "explain_prompt": "Anything about your experience you want your tutor to know?",
   "source": {
     "generated_by": "template",
     "created_at": "2026-01-05T18:30:00Z",

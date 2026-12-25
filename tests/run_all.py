@@ -275,18 +275,9 @@ def learner_and_tutor():
     labctl("journal", "adapt", "references solid; pace unchanged")
     check(next_step()["step"] == "wait", "journaled adapt → wait")
 
-    # explain-back → grade
+    # explain-back is gone: old ones stay readable, and never hold the tutor up
     event({"type": "explain", "lesson_id": "PY1", "text": "Two names can point to one list."})
-    check(next_step()["step"] == "grade", "explain-back saved → grade")
-    r = labctl("grade", "PY1", "2", "--note", "core idea right")
-    check(r.returncode == 0 and "py.basics.references" in r.stdout, "grade defaults to the lesson's concept tags")
-    check(labctl("grade", "PY1", "5", ok=False).returncode == 2, "grade rejects scores outside 0-3")
-    check(next_step()["step"] != "grade", "graded → grade step clears")
-    event({"type": "explain", "lesson_id": "PY1", "text": "Fine, mostly a refresher."})
-    r = labctl("grade", "PY1", "none", "--note", "a feeling, not an explanation")
-    ev = [json.loads(l) for l in (course() / "events.ndjson").read_text().splitlines()][-1]
-    check(r.returncode == 0 and ev["score"] is None and ev["concepts"] == [] and next_step()["step"] != "grade",
-          "grade none: records no evidence, touches no concept, clears the step")
+    check(next_step()["step"] == "wait", "an old explain-back holds nothing up")
 
     # request next → adapt; report sections
     api("POST", "/api/outbox", {"kind": "request_next", "note": "more on defaults"})
@@ -295,8 +286,8 @@ def learner_and_tutor():
     labctl("journal", "adapt", "handled request")
     report = labctl("report").stdout
     check(all(h in report for h in ("# StudyLab report · Python", "## Concepts (facts)", "## Worth a look",
-                                    "## Questions the learner asked", "## Explain-back grades")),
-          "report has course title, concept facts, flags, questions, grades")
+                                    "## Questions the learner asked", "## Explain-backs")),
+          "report has course title, concept facts, flags, questions")
     check("[tutor]" in report and "diagnostic" in report, "report lists lesson origin and role")
     status = json.loads(labctl("status", "--json").stdout)
     check(status["curriculum"]["by_status"].get("tested_out") == 1 and status["profile"]["pace"] == "slow",
@@ -544,15 +535,15 @@ def templates():
         return core.module_progress(m, st), labplan._running_low([m], st)
     check(after(1)[1] is None and after(2)[1]["ready"] == 2 and len(after(2)[1]["planned"]) == 6,
           "next asks for more parts when two written ones are left")
-    saved = core.load_state, labplan.pending_outbox, labplan._ungraded_explains
+    saved = core.load_state, labplan.pending_outbox
     core.load_state = lambda: {"modules": {"PY-DICTS": {"introRead": True, "synthesis": {},
                                "parts": {p: {"completedAt": "2026-12-23"} for p in list(full)[:3]}}}}
-    labplan.pending_outbox, labplan._ungraded_explains = (lambda: []), (lambda events: [])
+    labplan.pending_outbox = lambda: []
     try:
         core.append_event({"type": "tutor_note", "action": "adapt", "text": "x"})
         st = labplan.next_step()
     finally:
-        core.load_state, labplan.pending_outbox, labplan._ungraded_explains = saved
+        core.load_state, labplan.pending_outbox = saved
     check(st["step"] == "author" and st.get("lesson_id") == "PY-DICTS" and st["planned"][0]["id"] == "DICT-p5",
           f"next says which planned parts to write ({st['step']}: {st['reason'][:60]})")
     prog, _ = after(4)

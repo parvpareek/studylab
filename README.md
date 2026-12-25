@@ -50,7 +50,7 @@ and never checks whether last week stuck. StudyLab gives the agent what a tutor 
 ```
  you ──► web app ──► events.ndjson, state.json ──► ./labctl brief / next ─────────► agent
   ▲                                                                                      │
-  └──────── new lessons appear in the Inbox ◄── ./labctl push ◄── teacher/ playbooks ◄────┘
+  └──────── new lessons appear on Today ◄──── ./labctl push ◄── teacher/ playbooks ◄────┘
 ```
 
 1. **Onboard**: what you want to be able to do, why, and what you already know. The tutor splits your goal into
@@ -66,7 +66,7 @@ and never checks whether last week stuck. StudyLab gives the agent what a tutor 
 5. **Adapt**: the app keeps the facts (first-try answers, reviews, code runs, how each part felt); the tutor
    reads them, judges like a human tutor would, and writes down why. It speeds up when it's easy, re-explains from
    a different angle when something doesn't land, and asks you when the signals are unclear. First-timers start slow.
-6. **Talk back**: **Ask tutor** when stuck and **Request next** to steer; one tap says how each part felt.
+6. **Talk back**: **Ask tutor** when stuck, or to ask for something different; one tap says how each part felt.
 
 ## What works well, and what doesn't yet
 
