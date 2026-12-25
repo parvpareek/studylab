@@ -49,6 +49,8 @@ already knew. So:
 - **When signals disagree, find out instead of guessing.**
   - Low results, but it felt easy → probably a misconception or a careless slip, not overload. Look at what they
     actually answered (`labctl mistakes`), fix that idea, keep the pace.
+  - **"Too fast"** → believe it the first time, even with every answer right. The explanation skipped something: a word, a step, a picture. Rewrite the parts they haven't opened: smaller steps, plain
+    idea first. If it was the way in that was too steep, add a part before the next one.
   - High results, but it felt too hard → they're working for it, which is the sweet spot. Keep the pace, encourage.
   - Good results and it felt easy → add one or two harder items next time. If they get them on the first try, go faster
     or offer a short test to skip what they already know.

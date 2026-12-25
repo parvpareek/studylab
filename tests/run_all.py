@@ -222,6 +222,14 @@ def learner_and_tutor():
     check(labctl("check").returncode == 0, "approved templates pass check")
     labctl("journal", "plan", "approved 10 concepts")
     st = next_step()
+    check(st["step"] == "break_down" and st["skill"]["id"] == "py.basics.references" and "tree-splitter" in st["playbook"], "approved plan → look closely at the next skill first")
+    steps = HOME / "steps.json"
+    write(steps, {"change": [{"id": "py.basics.references", "steps": [str(i) for i in range(9)]}]})
+    check("split it" in labctl("tree", "--apply", str(steps), "--because", "x", ok=False).stdout, "nine steps is more than one skill")
+    write(steps, {"change": [{"id": "py.basics.references", "steps": ["a name points at a value", "two names, one list", "copying"]}]})
+    labctl("tree", "--apply", str(steps), "--because", "looked closely")
+    st = next_step()
+    check(st["concepts"][0].get("steps", [None])[0] == "a name points at a value", "its steps reach the lesson's writer")
     check(st["step"] == "author" and st["concepts"][0]["id"] == "py.basics.references"
           and st["concepts"][0]["teach_at"].startswith("understand how it works"), "approved plan → author; first concept skips tested_out, teaches at its area's chosen depth")
     check("PY" in [t["id"] for t in api("GET", "/api/content")[1]["tracks"]], "curriculum tracks show up as app tracks")
@@ -394,6 +402,7 @@ def mastery_rules():
         mods, [qf(3), qf(4), {"type": "lesson_finished", "lesson_id": "M", "ts": now}], {}, None)),
           "no failed-twice flag once the unit is complete")
 
+    check(any("too fast" in f for f in labplan.attention_flags(mods, first + [{"type": "feel", "rating": "too_fast", "ts": now}], {}, None)), "\"too fast\" is heard the first time")
     flags = labplan.attention_flags(mods, first + [{"type": "feel", "rating": "too_hard", "ts": now}] * 2, {}, None)
     check(any("k: 3 of the last 4 answers wrong" in f for f in flags) and "the last two parts both felt too hard" in flags,
           "attention flags: wrong answers on a concept, two parts felt too hard")
@@ -436,6 +445,7 @@ def opening():
             finally:
                 probe.unlink(missing_ok=True)
                 labctl("open", "py")
+                info("py")               # so it's stopped at the end, too
         check(labctl("open", "nope", ok=False).returncode == 1, "open rejects an unknown course")
         out = labctl("courses").stdout
         check("(Better writing; not started)" in out and "last studied 20" in out, "courses shows titles and when each was last studied")
@@ -653,9 +663,22 @@ def templates():
     check(not broken, f"the sample lessons follow the house rules {broken or ''}")
     sample = tpl("example-part.json")
     check(sample == next(p for p in example["parts"] if p["id"] == sample["id"]), "example-part.json is still a part of example-lesson.json")
+    maths = tpl("example-lesson-maths.json")
+    errs, _ = core.validate_module(maths, others=[])
+    miss = {p["id"]: core.house_rules(p) for p in maths["parts"] if not p.get("planned") and core.house_rules(p)}
+    check(not errs and not miss, f"the maths sample follows the rules {errs or miss}")
+    check(len(core.house_rules({**maths["parts"][0], "examples": [], "trap": None})) == 2, "a maths part needs worked examples and a trap")
+    chk = next(p for p in maths["parts"] if p.get("check"))
+    bad = lambda **kw: core.validate_module({**maths, **kw}, others=[])[0]
+    check(bad(skills=maths["skills"][::-1]) and bad(skills=maths["skills"][:2]) and bad(parts=[{**p, "quiz": [{**q, "step": "nope"} for q in p["quiz"]]} if p is chk else p for p in maths["parts"]]),
+          "skills out of order, a part without a skill and a check pointing nowhere are refused")
+    check(core.house_rules({**chk, "quiz": chk["quiz"][:6]}) and core.unit_progress(chk, {"quizBest": 5, "briefRead": True}, 0.8, True)["complete"], "a check needs spare questions, and one round is enough to pass it")
+    slow = [{"type": "quiz_finished", "check": "s", "passed": True, "quick": False, "score": 6, "total": 6, "missed": [], "ts": core.now_iso()}]
+    check(any("right but slow" in f for f in labplan.attention_flags(mods, slow, {}, None)) and not any("skill check" in f for f in labplan.attention_flags(mods, slow + [{**slow[0], "quick": True}], {}, None)), "the tutor hears about a slow check until it's quick")
+    check({p["drill"] for p in maths["parts"] if p.get("drill")} <= {d["id"] for d in tpl("drills-ratios.json")["drills"]}, "the sample's drills exist")
     thin = {**sample, "brief": "word " * 400, "trap": None, "challenges": [{"id": "x", "kind": "fix", "cases": [{"output": "5"}]}],
             "quiz": [q for q in sample["quiz"] if q["type"] == "mcq"]}
-    check(len(core.house_rules(thin)) == 7, f"a thin part breaks every checkable rule {core.house_rules(thin)}")
+    check(len(core.house_rules(thin)) == 6, f"a thin part breaks every checkable rule {core.house_rules(thin)}")
     mix_tree = json.loads(json.dumps(tree))
     for k in mix_tree["concepts"]:
         k["status"] = "active" if k["id"] in ("py.variables", "py.strings", "py.sums") else "todo"
@@ -743,8 +766,10 @@ def exams():
     check([x for x in dropped["concepts"] if x["id"] == "c"][0]["prereqs"] == ["a"], "removing a skill joins what was above it to what was below")
     taught = {**small, "concepts": [{**x, "status": "active"} if x["id"] == "b" else x for x in small["concepts"]]}
     no = lambda ch, cur_=small, used=frozenset(): labtree.apply(cur_, ch, used)
-    check(all(r[0] is None and r[1] for r in (no({"remove": ["b"]}, taught), no({"split": [{"id": "b", "can": "x", "under": [{"id": "q", "can": "y"}]}]}, taught), no({"remove": ["b"]}, small, {"b"}), no({"change": [{"id": "b", "can": "Other"}]}, taught), no({"add": [k("a", "x")]}),
+    check(all(r[0] is None and r[1] for r in (no({"remove": ["b"]}, taught), no({"split": [{"id": "b", "can": "x", "under": [{"id": "q", "can": "y"}]}]}, {**small, "concepts": [{**x, "status": "mastered"} for x in small["concepts"]]}), no({"remove": ["b"]}, small, {"b"}), no({"change": [{"id": "b", "can": "Other"}]}, taught), no({"add": [k("a", "x")]}),
               no({"add": [k("n", "x", ["nope"])]}), no({"change": [{"id": "a", "prereqs": ["c"]}]}), no({"change": [{"id": "a", "status": "mastered"}]}), no([]), no({"oops": []}))), "changes to taught skills, unknown links, circles and lost questions are refused")
+    deeper, errs, _ = labtree.apply(taught, {"split": [{"id": "b", "can": "x", "under": [{"id": "q", "can": "y"}]}]})
+    check(not errs and {x["id"]: x["status"] for x in deeper["concepts"] if x["id"] in "qb"} == {"q": "todo", "b": "todo"}, "a skill can be broken down when its lesson has begun; what is left comes after its steps")
     moved, errs, _ = labtree.apply(taught, {"change": [{"id": "b", "prereqs": []}]})
     check(not errs and [x for x in moved["concepts"] if x["id"] == "b"][0]["prereqs"] == [], "a taught skill can still move in the tree")
     pq = lambda i, *cs, year=2025, **kw: {"id": f"P{i}", "concepts": list(cs), "level": 1, "seconds": 60, "source": {"kind": "past", "year": year}, **kw}
@@ -774,6 +799,7 @@ def exams():
     check(links == ["https://x.example/p/2007_1.pdf", "https://x.example/q%202.zip"], f"a page's papers are found; http and what robots.txt forbids are left alone {links}")
     # the gate: a question opens when every skill it needs is ready
     drills = tpl("drills-arithmetic.json")["drills"]
+    check(not [e for d in tpl("drills-ratios.json")["drills"] for e in labexam.check_drill(d, None, set())], "the ratio drills work")
     qs = lambda *cs, level=1, i=0: {"id": f"Q{i}-{'-'.join(cs)}", "concepts": list(cs), "level": level, "seconds": 60, "source": {"kind": "past"}}
     F, P, A, T = "num.fractions-percent", "qa.percent-change", "qa.algebra-basics", "lr.tables"
     tiny = {"questions": [qs(P, F), qs(P), qs(P, T, level=3), qs(A)] + [qs(P, i=i) for i in range(1, 5)], "drills": [d for d in drills if d["id"] in ("percent-of", "squares")]}
@@ -824,6 +850,12 @@ def exams():
     import labctl as cli
     http = lambda code: urllib.error.HTTPError("u", code, "x", {}, None)
     check(cli._blocked(http(403)) and cli._blocked(http(429)) and not cli._blocked(http(404)), "blocked: ask the learner; missing: don't")
+    # stuck on a drill: the skill isn't solid, and the tutor sees which ones were slow
+    rnd = lambda **k: {"type": "drill_finished", "drill_id": "f", "concept": "pct", "right": 13, "total": 15, "median_ms": 11200, "target_ms": 6000, "good": False, "automatic": False, "ts": core.now_iso(), **k}
+    tree = {"concepts": [{"id": "pct", "status": "active"}, {"id": "profit", "status": "todo", "prereqs": ["pct"]}]}
+    again = labplan.revisit([tree["concepts"][1]], tree, [], [rnd(stuck=True, hard=["7/12 as a %"])])
+    check(again and again["skill"]["id"] == "pct" and "11.2 seconds each, goal 6" in again["why"] and "7/12" in again["why"], "stuck on a drill → that skill comes before anything new, with what was slow")
+    check(labplan.revisit([tree["concepts"][1]], tree, [], [rnd(stuck=True), rnd(good=True, stuck=False)]) is None, "one good round clears it")
     # what happened: their words reach the tutor, and a lucky guess isn't knowledge
     qid = labexam.load_bank()["questions"][0]["id"]
     core.append_event({"type": "answer", "question_id": qid, "correct": True, "mode": "past", "seconds": 5})
@@ -843,7 +875,7 @@ def exams():
     solid = lambda secs: labexam.skill_states({"concepts": [{"id": "s", "status": "active"}]}, said(secs), [], {}, {"questions": qs, "drills": []})["s"]["solid"]
     check(solid(50) and not solid(200), "four right and quick is solid; four right but slow isn't yet")
     check("Most marks to gain" in lab("exam").stdout, "labctl exam prints it")
-    maths = {"id": "M-p1", "brief": "x", "quiz": [{"type": "number"}] * 5 + [{"type": "mcq"}] * 3}
+    maths = {"id": "M-p1", "brief": "x", "trap": {"wrong": "a", "why": "b", "right": "c"}, "examples": [{"ask": "a", "steps": ["b", "c"]}] * 3, "quiz": [{"type": "number"}] * 5 + [{"type": "mcq"}] * 3}
     check(core.house_rules(maths) == [] and core.house_rules({**maths, "quiz": [{"type": "mcq"}] * 8}), "in maths the questions are the exercises, mostly typed")
     if shutil.which("node"):
         out = subprocess.run(["node", str(REPO / "tests" / "math_test.js")], capture_output=True, text=True)

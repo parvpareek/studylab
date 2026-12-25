@@ -345,7 +345,9 @@ def _broken_rules(m: dict, dest: Path) -> list:
     if fresh and len(labplan.learned(labplan.load_curriculum())) >= 3 and not any(
             set(c.get("concepts") or []) - set(p.get("concepts") or []) for p in fresh for c in p.get("challenges") or []):
         print("  note: no exercise is tagged with an older skill; mix in one or two from `mix_in` (labctl next --json)")
-    return [f"{p['id']}: {x}" for p in fresh for x in core.house_rules(p)]
+    unchecked = [s["id"] for s in m.get("skills") or [] if (mine := [p for p in m["parts"] if (p.get("concepts") or [None])[0] == s["id"]])
+                 and not any(p.get("check") or core.is_planned(p) for p in mine)]
+    return [f"{p['id']}: {x}" for p in fresh for x in core.house_rules(p)] + [f"{i}: no skill check at the end (a part with \"check\": true)" for i in unchecked]
 
 
 def cmd_push(args) -> int:
@@ -580,6 +582,9 @@ def cmd_mastery(args) -> int:
         hints = sum(1 for c in r["challenges"].values() if c.get("hints"))
         print(f"{cid:<28} first try {ft:<6} latest {latest:<5} reviews right {r['review_ok']:<3} "
               f"review misses(14d) {r['lapses']}  most runs {runs}  hints used {hints}" + (f"  right answers took {', '.join(map(str, r['seconds']))}s" if r["seconds"] else ""))
+        for i, d in r["drills"].items():
+            print(f"{'':<28} drill {i}: {d['seconds'] or '?'}s each, goal {d['goal']:g}s, {d['right']} right"
+                  + (" · automatic" if d["automatic"] else f" · STUCK on {', '.join(d['hard'])}" if d["stuck"] else ""))
         for note in r["checks"][-1:]:
             print(f"{'':<28} last chat check: {note}")
     if units:

@@ -1,0 +1,9 @@
+{
+  "drills": [
+    {"id": "ratio-parts", "title": "Ratios: how many parts in all?", "concept": "ar.ratio-parts", "seconds": 5, "make": {"let": {"a": [1, 9], "b": [1, 9]}, "if": "gcd(a, b) == 1", "ask": "[[a]] : [[b]]. How many parts in all?", "answer": "[[a + b]]"}},
+    {"id": "ratio-difference-parts", "title": "Ratios: how many parts more?", "concept": "ar.ratio-parts", "seconds": 5, "make": {"let": {"a": [2, 9], "b": [1, 8]}, "if": "a > b and gcd(a, b) == 1", "ask": "[[a]] : [[b]]. How many parts more is the first?", "answer": "[[a - b]]"}},
+    {"id": "ratio-part-from-total", "title": "Ratios: one part, from the total", "concept": "ar.ratio-one-part", "seconds": 10, "make": {"let": {"a": [2, 9], "b": [1, 8], "k": [2, 12]}, "if": "gcd(a, b) == 1", "ask": "[[a]] : [[b]], [[(a + b) * k]] in all. One part?", "answer": "[[k]]"}},
+    {"id": "ratio-part-from-difference", "title": "Ratios: one part, from the difference", "concept": "ar.ratio-one-part", "seconds": 10, "make": {"let": {"a": [2, 9], "b": [1, 8], "k": [2, 12]}, "if": "a > b and gcd(a, b) == 1", "ask": "[[a]] : [[b]], the first is [[(a - b) * k]] more. One part?", "answer": "[[k]]"}},
+    {"id": "ratio-total-from-part", "title": "Ratios: from one part to the total", "concept": "ar.ratio-one-part", "seconds": 9, "make": {"let": {"a": [2, 9], "b": [1, 8], "k": [2, 12]}, "if": "gcd(a, b) == 1", "ask": "[[a]] : [[b]], one part is [[k]]. The total?", "answer": "[[(a + b) * k]]"}}
+  ]
+}

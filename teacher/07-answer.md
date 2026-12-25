@@ -15,7 +15,7 @@ report. Answer the question they actually have, which is often one step before t
   lesson's context. Then check understanding with one quick question back.
 - **If not** (a scheduled run): push the answer as a small flat lesson so it appears on their Today page:
   - `"role": "review"`, id like `<lessonprefix>-ask-<n>`, title "Your question: <short paraphrase>",
-  - brief: the answer (under ~300 words, one example, and the misconception named if there is one),
+  - brief: the answer (as long as it needs, one example or more, and the misconception named if there is one),
   - 2–3 quiz questions that check the answer, tagged with the relevant concepts,
   - `source.reason`: "You asked: <their words>".
 - **Hints for challenges**: don't give the solution. Give the next step: what to look at, which test fails

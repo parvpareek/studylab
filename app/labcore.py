@@ -93,7 +93,7 @@ def _initial_data() -> Path | None:
 configure(_initial_data())
 
 
-METHOD = 2      # raise it when the way of teaching changes enough that running courses should catch up (teacher/update.md)
+METHOD = 3      # raise it when the way of teaching changes enough that running courses should catch up (teacher/update.md)
 
 
 def course_method() -> int:
@@ -546,11 +546,11 @@ CHALLENGE_KINDS = ("fill", "fix", "write")
 KNOWN_MODULE_KEYS = {
     "id", "track", "order", "title", "subtitle", "minutes", "brief", "quiz", "challenges",
     "track_meta", "explain_prompt", "source", "passMark", "parts", "synthesis", "intro",
-    "concepts", "role", "schema_version",
+    "concepts", "role", "schema_version", "skills",
 }
 LESSON_ROLES = ("lesson", "diagnostic", "review", "capstone")
 PART_KEYS = {"id", "order", "title", "subtitle", "minutes", "brief", "quiz", "challenges", "passMark", "connects",
-             "concepts", "planned", "words", "trap"}
+             "concepts", "planned", "words", "trap", "examples", "drill", "check", "ask"}
 INTRO_KEYS = {"title", "subtitle", "minutes", "brief", "goals"}
 SYNTHESIS_KEYS = {"title", "subtitle", "minutes", "brief", "quiz", "challenges", "passMark", "explain_prompt"}
 PART_QUIZ_RANGE = (3, 10)
@@ -667,23 +667,27 @@ def _warn_range(n: int, rng: tuple, what: str, where: str, warns: list):
         warns.append(f"{where}: {n} {what} (recommended {rng[0]}-{rng[1]})")
 
 
-MAX_EXPLAINING = 350            # words in a part's brief, not counting code blocks
 
 
 def house_rules(p: dict) -> list:
     """What a new part is missing (teacher/04-author.md, "The rules"). Checked by push, not on lessons already in a course."""
     out, brief = [], str(p.get("brief") or "")
     blocks = re.findall(r"^[ \t]*```(\w*)[^\n]*\n.*?^[ \t]*```", brief, flags=re.S | re.M)
-    words = len(re.sub(r"^[ \t]*```.*?^[ \t]*```", " ", brief, flags=re.S | re.M).split())
-    if words > MAX_EXPLAINING:
-        out.append(f"{words} words of explaining (at most {MAX_EXPLAINING}): split the part")
     quiz, chs = _items(p, "quiz"), _items(p, "challenges")
+    if p.get("check"):                           # a skill check teaches nothing: fresh, mixed questions, and more than one round of them
+        ask = p.get("ask") or len(quiz)
+        return [f"{len(quiz)} questions for a check that asks {ask} (at least {ask + 3}, so trying again isn't the same quiz)"] if not chs and len(quiz) < ask + 3 else []
     typed = sum(1 for q in quiz if q.get("type") in TYPED)
     if chs and len(quiz) > 5:
         out.append(f"{len(quiz)} questions (at most 5)")
     if not chs:                                  # maths and the like: solving the questions is the practice
         if len(quiz) > 10 or len(quiz) > 5 and typed * 2 < len(quiz):
             out.append(f"{len(quiz)} questions, {typed} typed (at most 10, and half typed when there are more than 5)")
+        solving = sum(1 for q in quiz if q.get("type") == "number") * 2 >= max(1, len(quiz))      # they calculate, so they need to see it done
+        if solving and len(_items(p, "examples")) < 3:
+            out.append(f"{len(_items(p, 'examples'))} worked examples (at least 3, in \"examples\", one line per step)")
+        if solving and not p.get("trap"):
+            out.append("no trap (the mistake people really make here)")
         return out
     if not PART_CHALLENGE_RANGE[0] <= len(chs) <= PART_CHALLENGE_RANGE[1]:
         out.append(f"{len(chs)} exercise(s) (needs {PART_CHALLENGE_RANGE[0]}-{PART_CHALLENGE_RANGE[1]})")
@@ -731,7 +735,7 @@ def _check_part(p, i: int, errs: list, warns: list):
         errs.append(f"{label}: connects must be a list of short non-empty strings")
     _check_unit_lists(p, prefix, errs, warns)
     if isinstance(p.get("quiz"), list) and p["quiz"]:
-        n = len(p["quiz"])
+        n = min(p["ask"], len(p["quiz"])) if _is_num(p.get("ask")) else len(p["quiz"])
         _warn_range(n, PART_QUIZ_RANGE, "quiz questions", label, warns)
         if n > 3 and pass_need(n, _num(p.get("passMark"), PARTS_PASS)) == n:
             warns.append(f"{label}: one wrong answer fails this {n}-question quiz; set \"passMark\": 0.75")
@@ -748,6 +752,15 @@ def _check_part(p, i: int, errs: list, warns: list):
     trap = p.get("trap")
     if trap is not None and not (isinstance(trap, dict) and all(_is_str(trap.get(k)) for k in ("wrong", "why", "right"))):
         errs.append(f"{label}: trap must be {{\"wrong\": code, \"why\": one plain sentence, \"right\": code}}")
+    if "check" in p and not isinstance(p["check"], bool) or "ask" in p and not (isinstance(p["ask"], int) and p["ask"] >= 3):
+        errs.append(f"{label}: check must be true, and ask (how many questions one round has) a number from 3")
+    if p.get("check") and not all(_is_str(q.get("step")) and _is_num(q.get("seconds")) and q["seconds"] > 0 for q in _items(p, "quiz")):
+        errs.append(f"{label}: every question in a skill check needs \"step\" (the part that taught it) and \"seconds\" (a good pace)")
+    exs = p.get("examples", [])
+    if not (isinstance(exs, list) and all(isinstance(x, dict) and _is_str(x.get("ask")) and isinstance(x.get("steps"), list) and len(x["steps"]) > 1 and all(_is_str(s) for s in x["steps"]) for x in exs)):
+        errs.append(f"{label}: examples must be a list like [{{\"ask\": the question, \"steps\": [one line per step, two or more]}}]")
+    if "drill" in p and not _is_str(p["drill"]):
+        errs.append(f"{label}: drill must be the id of a drill in the bank")
     known = curriculum_concepts()
     for w in words if isinstance(words, list) else []:
         if isinstance(w, dict) and not all(isinstance(w.get(k, ""), str) for k in ("later", "later_in")):
@@ -757,6 +770,28 @@ def _check_part(p, i: int, errs: list, warns: list):
     unknown = sorted(set(p) - PART_KEYS)
     if unknown:
         warns.append(f"{label}: unknown keys (ignored by the app): {unknown}")
+
+
+def _check_skills(m: dict, errs: list):
+    """A topic: its skills in order, each with the parts (steps) that teach it and a check at the end."""
+    sk = m["skills"]
+    if not (isinstance(sk, list) and sk and all(isinstance(s, dict) and _is_str(s.get("id")) and _is_str(s.get("title")) for s in sk)):
+        errs.append('skills must be a list like [{"id": a skill in the tree, "title": ..., "can": ..., "uses": [titles]}]')
+        return
+    ids, parts, seen = [s["id"] for s in sk], ordered_parts(m), []
+    for p in parts:
+        mine = (p.get("concepts") or [None])[0]
+        if mine not in ids:
+            errs.append(f"{p.get('id')}: its first concept must be one of the lesson's skills, got {mine!r}")
+        elif not seen or seen[-1] != mine:
+            seen.append(mine)
+    if seen != [i for i in ids if i in seen] or len(seen) != len(ids):
+        errs.append("skills: list them in the order they're taught, each with its steps together")
+    steps = {p.get("id") for p in parts}
+    for p in parts:
+        for q in _items(p, "quiz") if p.get("check") else []:
+            if q.get("step") not in steps:
+                errs.append(f"{q.get('id')}: step {q.get('step')!r} isn't a part of this lesson")
 
 
 def _check_synthesis(s, errs: list, warns: list):
@@ -858,6 +893,8 @@ def _check_top(m: dict, errs: list, warns: list):
     src = m.get("source")
     if src is not None and not isinstance(src, dict):
         errs.append("source must be an object")
+    if "skills" in m:
+        _check_skills(m, errs)
     unknown = sorted(set(k for k in m if not k.startswith("_")) - KNOWN_MODULE_KEYS)
     if unknown:
         warns.append(f"unknown top-level keys (ignored by the app): {unknown}")
@@ -1034,7 +1071,7 @@ EVENT_TYPES = {
     "set_aside",                                  # left an exercise for later; it comes back in Reviews
     "hint_opened",                                # learner opened a challenge's hints
 }
-FEEL_RATINGS = ("too_easy", "just_right", "too_hard")
+FEEL_RATINGS = ("too_easy", "just_right", "too_fast", "too_hard")
 # Written by labctl on behalf of the tutor; the browser may not post these.
 TUTOR_EVENT_TYPES = {"tutor_note", "understanding_checked", "outbox_handled", "lesson_pushed", "pack_installed"}
 EVENT_TYPES = EVENT_TYPES | TUTOR_EVENT_TYPES
@@ -1175,7 +1212,8 @@ def unit_progress(unit: dict, ustate: dict, pass_mark: float, need_brief: bool) 
     ustate = ustate if isinstance(ustate, dict) else {}
     quiz = _items(unit, "quiz")
     chs = _items(unit, "challenges")
-    need = pass_need(len(quiz), pass_mark)
+    asked = min(unit["ask"], len(quiz)) if isinstance(unit.get("ask"), int) else len(quiz)      # one round of a skill check
+    need = pass_need(asked, pass_mark)
     best = ustate.get("quizBest") or 0
     ch_state = ustate.get("challenges") or {}
     passed = sum(1 for c in chs if (ch_state.get(c.get("id")) or {}).get("passed"))
@@ -1183,7 +1221,7 @@ def unit_progress(unit: dict, ustate: dict, pass_mark: float, need_brief: bool) 
     rules = (not need_brief or bool(ustate.get("briefRead"))) and quiz_ok and code_done(chs, ch_state)
     return {
         "brief_read": bool(ustate.get("briefRead")), "quiz_best": best, "quiz_last": ustate.get("quizLast"),
-        "quiz_total": len(quiz), "quiz_pass": need, "quiz_ok": quiz_ok, "passed": passed,
+        "quiz_total": asked, "quiz_pass": need, "quiz_ok": quiz_ok, "passed": passed,
         "challenges": len(chs), "completed_at": ustate.get("completedAt"),
         "complete": rules or bool(ustate.get("completedAt")),
     }

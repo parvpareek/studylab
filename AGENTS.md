@@ -37,6 +37,7 @@ this folder, so nothing of theirs is touched. If the pull fails, tell them what 
 | `diagnose` | `teacher/02-diagnose.md` | write a short placement check |
 | `research` | `teacher/09-exam.md` | for an exam: find out what it takes, with sources |
 | `plan` | `teacher/03-plan.md` | build the curriculum and get it approved |
+| `break_down` | `teacher/roles/tree-splitter.md` | look closely at the next skill: find the smaller skills or steps inside it |
 | `author` | `teacher/04-author.md` | write and push the next lesson |
 | `update` | `teacher/update.md` | StudyLab changed since this course began: bring the course up to date, once |
 | `adapt` | `teacher/05-adapt.md` | read what happened; decide mastery, mistakes, pace and plan |

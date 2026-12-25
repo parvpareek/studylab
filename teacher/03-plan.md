@@ -39,7 +39,7 @@ part of a lesson, not a concept.
   functions, because RAG builds on it"). If they keep asking "why?" later, offer to go deeper (update `target.md`).
 - **Status from the placement check**:
   - `next` gives you `placement`: each answer, its seconds, and what this learner usually takes. **Right and quick:** they own it. **Right but much slower than usual:**
-    they know how, but it isn't automatic: easy practice, not teaching from the start. **Quick and wrong:** a slip or a wrong idea: look at what they answered. **"I don't know":** teach it.
+    they can get there, but it isn't theirs yet. Start with a short, easy part on the idea and its words, then the plain way, then easy practice. Don't open with shortcuts. **Quick and wrong:** a slip or a wrong idea: look at what they answered. **"I don't know":** teach it.
     They can also say what happened (`happened`, `in_their_words`): a lucky guess already counts as wrong, and their words often name the exact step to start from.
     One slow answer proves nothing (a long prompt, a phone call); two on the same skill do.
   - `tested_out`: strong evidence they know it, e.g. all its placement questions right and no "I don't know".
@@ -66,7 +66,7 @@ Small jobs, each done by a fresh subagent or by you, one at a time. No job needs
 | 1. **Build** (`roles/tree-builder.md`) | target, syllabus, three or four papers | the first whole tree. Broad is fine |
 | 2. **Match**, once per paper (`roles/tree-matcher.md`) | one paper, the list of skills | its questions for the bank, each with the skills it needs, and `missing`: the steps no skill says |
 | 3. **Grow**, after every two or three papers (`roles/tree-grower.md`) | the `missing` steps, the tree | a few general skills and links |
-| 4. **Split**, only what's coming next (`roles/tree-splitter.md`) | the next 10–15 skills | smaller ones, where a skill is really several |
+| 4. **Look closely**, at each skill when you reach it (`roles/tree-splitter.md`; `next` asks for it) | one skill | the smaller skills or `steps` inside it |
 
 ```
 ./labctl bank add drafts/2023-p1.json        # job 2

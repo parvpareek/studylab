@@ -3,7 +3,7 @@
 You check a lesson **before the learner sees it**, with fresh eyes. You didn't write it. Take it as the learner
 would: read each brief, answer each question yourself before looking at the answer, try each challenge.
 
-The tutor gives you: the lesson file, its size limit, what earlier lessons taught (a list of concepts), and the learner in two lines.
+The tutor gives you: the lesson file, what earlier lessons taught (a list of concepts), and the learner in two lines.
 
 Parts marked `planned` aren't written yet: check only that their titles make a sensible path.
 
@@ -20,13 +20,15 @@ Look for:
    solution and run it: `./labctl validate` runs only the official one. Also: failure messages that wouldn't tell
    the learner what to fix.
 5. **Repeats:** a synthesis challenge that is a worked example from the briefs, so passing it shows memory, not skill.
-6. **Size:** too many parts, questions or words of explaining (code and exercises don't count), **or too little practice**: under 6
+6. **Size:** more than one idea in a part, too many questions, **or too little practice** (long explaining is fine when every line helps): under 6
    exercises or 3 examples in a part with code. Always a *must fix*.
 7. **Practice:** do the exercises in order. Do the first three feel easy? Is each one only a small step from the last? Does the last
    start from an empty box? Try to **cheat**: type the answer in, or change the given values. If that passes, it's a *must fix*.
 8. **Words:** a real word (operator, argument…) used but never explained, explained loosely, or missing where one is needed.
    Also **too deep too early**: anything they don't need to use it today (move it to `later`), or a simple version that isn't true.
 9. **Fit:** nothing that works at the end of a part, jargon this learner doesn't have yet.
+   **Too fast:** in each worked example, is every step written, one per line? Is there a word or a shortcut before the plain idea? Is the first question harder than the first example?
+   Any of these is a *must fix*. "They already know this" is not a reason: they can skip.
 10. **Reading it.** For each part, answer yes or no. Two or more "no" in a part is a *must fix*; quote the line.
    - **Curious?** Does it open with a concrete problem and a real question, before any explanation or term?
    - **Answered?** Does the part answer that question, and does its end make you want the next one?

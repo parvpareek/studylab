@@ -236,6 +236,9 @@
   .up-next{border:2px solid var(--blue); padding:26px 28px}
   .up-next h2{font-size:24px; margin:2px 0 6px}
   .up-next .bar{margin:18px 0 20px}
+  .skill{border-bottom:1px solid var(--line); padding:14px 4px} .skill summary{cursor:pointer; display:flex; justify-content:space-between; gap:16px} .sk-t{font-weight:600; font-size:18px} .skill > .sub{margin:8px 0 0}
+  .examples{margin:28px 0} .example{border-left:3px solid var(--line); padding:2px 0 2px 16px; margin:16px 0} .example li{margin:6px 0}
+  .skip-row{margin:0 0 18px; color:var(--muted)}
   .why-row{margin:18px 0}
   .why-row h3{font-size:16px; margin:0 0 8px}
   .why-taps{display:flex; flex-wrap:wrap; gap:8px}
@@ -582,7 +585,8 @@ function unitOf(m, partId){
   const parts = orderedParts(m), p = parts.find(x => x.id === partId);
   if(!p) return null;
   return { kind: "part", m, partId: p.id, id: p.id, index: parts.indexOf(p) + 1, title: p.title || p.id,
-    subtitle: p.subtitle || "", brief: p.brief || "", words: p.words || [], trap: p.trap || null, quiz: p.quiz || [], challenges: p.challenges || [],
+    subtitle: p.subtitle || "", brief: p.brief || "", words: p.words || [], trap: p.trap || null, examples: p.examples || [], drill: p.drill || null,
+    skill: (p.concepts || [])[0] || null, check: p.check === true, ask: p.ask || 0, quiz: p.quiz || [], challenges: p.challenges || [],
     passMark: numOr(p.passMark, 0.8), needBrief: true,
     connects: Array.isArray(p.connects) ? p.connects : [], planned: p.planned === true };
 }
@@ -616,17 +620,39 @@ function codeState(u, us){
 }
 function unitProgress(u, us){
   us = us || {};
-  const qn = u.quiz.length, need = needFor(qn, u.passMark), best = us.quizBest || 0;
+  const qn = u.ask ? Math.min(u.ask, u.quiz.length) : u.quiz.length, need = needFor(qn, u.passMark), best = us.quizBest || 0;
   const chState = us.challenges || {};
   const passedCh = u.challenges.filter(c => (chState[c.id] || {}).passed).length;
   const quizOk = !qn || best >= need;
   const codeOk = codeState(u, us).ok;
   const rules = (!u.needBrief || !!us.briefRead) && quizOk && codeOk;
-  return { codeOk, qn, need, best, last: us.quizLast, passedCh, chCount: u.challenges.length, briefRead: !!us.briefRead,
+  return { codeOk, qn, need, best, last: us.quizLast, passedCh, chCount: u.challenges.length, briefRead: !!us.briefRead, quick: !!us.quick,
            quizOk, completedAt: us.completedAt || null, complete: rules || !!us.completedAt };
 }
 /* Locking: intro (if any) gates Part 1; Part N needs Part N-1; synthesis needs every part.
    Part state for ids no longer in the content is kept in state.json but never counted. */
+/* A topic has skills, a skill has steps and ends in a check. Lessons without "skills" are a plain list of parts. */
+function skillGroups(m, pp){
+  return (m.skills || []).map(s => {
+    const xs = pp.parts.filter(x => x.u.skill === s.id), check = xs.find(x => x.u.check);
+    return { s, xs, done: xs.filter(x => x.complete).length, passed: !!(check && check.complete), solid: !!(check && check.complete && check.quick) };
+  });
+}
+function partLabel(u){
+  if(!(u.m.skills || []).length) return `Part ${u.index}`;
+  if(u.check) return "Skill check";
+  return `Step ${orderedParts(u.m).filter(p => (p.concepts || [])[0] === u.skill && !p.check).findIndex(p => p.id === u.id) + 1}`;
+}
+function skillTitle(u){ const s = (u.m.skills || []).find(x => x.id === u.skill); return s ? s.title : ""; }
+/* One round of a check: the least-asked questions, spread over the steps. */
+function checkRound(u){
+  const asked = unitState(u, true).asked = unitState(u, true).asked || {}, by = {};
+  shuffle(u.quiz.slice()).sort((a, b) => (asked[a.id] || 0) - (asked[b.id] || 0)).forEach(q => (by[q.step] = by[q.step] || []).push(q));
+  const lanes = shuffle(Object.values(by)), out = [];
+  while(out.length < Math.min(u.ask || u.quiz.length, u.quiz.length)) for(const l of lanes) if(l.length && out.length < (u.ask || u.quiz.length)) out.push(l.shift());
+  out.forEach(q => { asked[q.id] = (asked[q.id] || 0) + 1; });
+  return shuffle(out);
+}
 function partsProgress(m){
   const ms = S.state.modules[m.id] || {};
   const hasIntro = !!(m.intro && typeof m.intro === "object"), introRead = !!ms.introRead;
@@ -688,7 +714,7 @@ function checkCompletion(u){
   if(u.kind === "part"){
     logEvent("part_finished", { lesson_id: m.id, part_id: u.id });
     const pp = partsProgress(m), next = pp.parts.find(x => !x.complete);
-    flash(next ? `Part ${u.index} done. ${next.u.planned ? "Your tutor is preparing the next one" : `Part ${next.u.index} is open`}` : "All parts done. The last step is open");
+    flash(next ? `${partLabel(u)} done. ${next.u.planned ? "Your tutor is preparing the next one" : `${partLabel(next.u)} is open`}` : "All parts done. The last step is open");
   } else {
     logEvent("synthesis_finished", { lesson_id: m.id });
     ensureModule(m.id).finishedAt = now;   // any flat-era value is preserved in .legacy
@@ -746,7 +772,7 @@ function allQuestions(){
       ? orderedParts(m).map(p => unitOf(m, p.id)).concat([unitOf(m, SYNTH)])
       : [unitOf(m, null)];
     for(const u of units){
-      const partTitle = u.kind === "part" ? `Part ${u.index} — ${u.title}` : u.kind === "synthesis" ? "Synthesis" : "";
+      const partTitle = u.kind === "part" ? `${partLabel(u)} — ${u.title}` : u.kind === "synthesis" ? "Synthesis" : "";
       for(const q of u.quiz) out.push(Object.assign({}, q, {
         moduleId: m.id, moduleTitle: m.title, partId: u.kind === "flat" ? null : u.partId, partTitle }));
     }
@@ -907,11 +933,11 @@ function startUnitQuiz(mid, partId){
   if(!u) return;
   noteLessonStart(mid);
   const pid = u.kind === "flat" ? null : u.partId;
-  const partTitle = u.kind === "part" ? `Part ${u.index} — ${u.title}` : u.kind === "synthesis" ? "Synthesis" : "";
+  const partTitle = u.kind === "part" ? `${partLabel(u)} — ${u.title}` : u.kind === "synthesis" ? "Synthesis" : "";
   S.view = "module"; S.moduleId = mid; S.partId = pid; S.tab = "quiz"; S.run = null;
   S.quiz = {
     mode: "module", moduleId: mid, partId: pid,
-    questions: u.quiz.map(q => Object.assign({}, q, { moduleId: mid, moduleTitle: m.title, partId: pid, partTitle })),
+    questions: (u.check ? checkRound(u) : u.quiz).map(q => Object.assign({}, q, { moduleId: mid, moduleTitle: m.title, partId: pid, partTitle })),
     i: 0, answers: [], submitted: false, selected: null, done: false, error: null,
   };
   render(true);
@@ -928,7 +954,7 @@ function startReview(){
 /* One short sitting: questions from before, then a few words, then a program or two. Each piece leads to the next; stopping is always fine. */
 const plural = (n, one) => `${n} ${one}${n === 1 ? "" : "s"}`;
 function practiceLeft(){
-  return [[dueCount(), "question", startReview], [wordsDue().length, "word", () => startWords(true)], [redoDue().length, "small program", startRedo]].filter(x => x[0]);
+  return [[dueCount(), "question", startReview], [wordsDue().length, "word", () => startWords(true)], [drillDue() ? 1 : 0, "speed round", startPracticeDrill], [redoDue().length, "small program", startRedo]].filter(x => x[0]);
 }
 function practiceText(){ return practiceLeft().map(([n, what]) => plural(n, what)).join(", "); }
 function startPractice(){
@@ -993,7 +1019,7 @@ function submitAnswer(dontKnow){
   }
   }
   if(qz.mode === "review"){ S.practised = todayStr(); S.state.reviewed = { day: todayStr(), n: reviewedToday() + 1 }; }
-  qz.answers.push({ qid: q.id, correct, given });
+  qz.answers.push({ qid: q.id, correct, given, seconds });
   logEvent("answer", Object.assign({
     lesson_id: q.moduleId, question_id: q.id, correct,
     given: dontKnow ? "I don't know" : answerText(q, given),
@@ -1013,6 +1039,7 @@ function nextQuestion(){
 function finishQuiz(){
   const qz = S.quiz; if(!qz) return;
   const score = qz.answers.filter(a => a.correct).length;
+  let check = {};
   qz.score = score; qz.done = true; qz.submitted = true;
   if(qz.mode === "module" && qz.moduleId){
     const u = unitOf(moduleById(qz.moduleId), qz.partId);
@@ -1020,12 +1047,19 @@ function finishQuiz(){
       const p = unitState(u, true);
       p.quizBest = Math.max(p.quizBest || 0, score);   // a retake never lowers the best
       p.quizLast = score; p.quizTotal = qz.questions.length; p.quizAt = todayStr();
+      if(u.check){
+        const q = id => qz.questions.find(x => x.id === id), pace = qz.answers.filter(a => a.correct).map(a => a.seconds / q(a.qid).seconds).sort((a, b) => a - b);
+        const passed = score >= needFor(qz.questions.length, u.passMark), quick = passed && pace[Math.floor(pace.length / 2)] <= 1.5;
+        if(quick) p.quick = true;
+        qz.quick = quick;
+        check = { check: u.skill, passed, quick, missed: [...new Set(qz.answers.filter(a => !a.correct).map(a => q(a.qid).step))] };
+      }
     }
   }
   logEvent("quiz_finished", Object.assign({
     lesson_id: qz.mode === "module" ? qz.moduleId : null,
     score, total: qz.questions.length, mode: qz.mode,
-  }, qz.mode === "module" ? evPart(qz.partId) : {}));
+  }, qz.mode === "module" ? evPart(qz.partId) : {}, check));
   if(qz.mode === "module" && qz.partId) checkCompletion(unitOf(moduleById(qz.moduleId), qz.partId));
   if(qz.mode === "module" && isDiagnostic(qz.moduleId)){
     const p = ensureModule(qz.moduleId);   // a placement check is done once it's taken
@@ -1035,6 +1069,19 @@ function finishQuiz(){
 }
 
 /* ---------- lesson rendering ---------- */
+/* Worked examples, one line at a time: think of the next line, then look. As many examples as they want. */
+function exampleAt(u){ S.ex = S.ex || {}; return S.ex[u.id] = S.ex[u.id] || { n: 0, lines: 0 }; }
+function exampleStep(){ exampleAt(curUnit()).lines++; render(); }
+function exampleNext(){ const x = exampleAt(curUnit()); x.n++; x.lines = 0; render(); }
+function examplesHtml(u){
+  if(!u.examples.length) return "";
+  const x = exampleAt(u);
+  return `<section class="examples"><h2>Work through some together</h2><p class="sub">Think of the next line yourself, then look.</p>${u.examples.slice(0, x.n + 1).map((e, i) => {
+    const steps = i < x.n ? e.steps : e.steps.slice(0, x.lines), done = steps.length === e.steps.length, last = i === u.examples.length - 1;
+    return `<div class="example"><p><strong>${inline(e.ask)}</strong></p>${steps.length ? `<ol aria-live="polite">${steps.map(s => `<li>${inline(s)}</li>`).join("")}</ol>` : ""}${i < x.n ? ""
+      : !done ? `<button class="btn small" onclick="exampleStep()">${steps.length ? "Show the next line" : "Show the first line"}</button>`
+      : last ? `<p class="sub">That's every example here. Still not clear? Press "Ask tutor".</p>` : `<button class="btn small" onclick="exampleNext()">Show me another example</button>`}</div>`; }).join("")}</section>`;
+}
 function renderLearn(u){
   if(u.kind === "synthesis"){
     return `<article class="prose">${md(u.brief)}</article>
@@ -1043,15 +1090,16 @@ function renderLearn(u){
   const connects = (u.connects || []).length ? `<p class="connects">Uses what you learned in ${u.connects.map(esc).join("; ")}.</p>` : "";
   const words = (u.words || []).length ? `<section class="words"><h2>${u.words.length === 1 ? "A word to know" : "Words to know"}</h2><dl>${u.words.map(w =>
     `<dt>${esc(w.word)}</dt><dd>${inline(w.means)}</dd>`).join("")}</dl></section>` : "";
-  return `<article class="prose">${md(u.brief || "")}</article>${u.trap ? `<section class="trap"><h2>Common mistake</h2>${trapHtml(u.trap)}</section>` : ""}${words}${connects}
-    <div class="learn-foot"><button class="btn primary" onclick="markBriefRead()">Go to the quiz</button></div>`;
+  const skip = u.kind === "part" && !u.check && u.quiz.length && !unitState(u).briefRead ? `<p class="skip-row">Know this already? <button class="link" onclick="markBriefRead()">Try the quiz now</button></p>` : "";
+  return `${skip}<article class="prose">${md(u.brief || "")}</article>${u.kind === "part" ? examplesHtml(u) : ""}${u.trap ? `<section class="trap"><h2>Common mistake</h2>${trapHtml(u.trap, !u.challenges.length)}</section>` : ""}${words}${connects}
+    <div class="learn-foot"><button class="btn primary" onclick="markBriefRead()">${u.check ? "Start the check" : "Go to the quiz"}</button></div>`;
 }
 function renderQuiz(u){
   const m = u.m, pid = u.kind === "flat" ? null : u.partId;
   if(S.quiz && S.quiz.mode === "module" && S.quiz.moduleId === m.id && (S.quiz.partId || null) === pid){
     return S.quiz.done ? renderQuizSummary() : renderQuizCard();
   }
-  const pr = unitProgress(u, unitState(u)), n = u.quiz.length;
+  const pr = unitProgress(u, unitState(u)), n = pr.qn;
   if(!n) return `<div class="card empty"><h2>No quiz on this page</h2><p>Go to the Code tab.</p></div>`;
   return `<div class="card quiz-start">
     <h2>${n} question${n === 1 ? "" : "s"}, without looking back</h2>
@@ -1134,10 +1182,12 @@ function unitNextActions(u){
   const retake = `<button class="btn ghost" onclick="restartQuiz()">Retake quiz</button>`;
   if(pr.complete){   // completed units stay open for retakes
     if(u.kind === "synthesis") return `<button class="btn primary" onclick="setTab('finish')">Lesson summary</button>${retake}${back}`;
-    const next = pp.parts.find(x => x.u.index === u.index + 1);
+    const next = pp.parts.find(x => x.u.index === u.index + 1), quick = partDrill(u), step = (m.skills || []).length ? (u.check ? "Next skill" : next && next.u.check ? "Take the skill check" : "Next step") : "Next part";
+    if(u.check && !pr.quick) return `<button class="btn primary" onclick="restartQuiz()">Try new ones, quicker</button>${next && !next.u.planned ? `<button class="btn ghost" onclick="openPart('${m.id}','${next.u.id}')">Next skill</button>` : ""}${back}`;
+    if(quick) return `<button class="btn primary" onclick="startDrill('${quick.id}', false, true)">Now make it quick</button>${next && !next.u.planned ? `<button class="btn ghost" onclick="openPart('${m.id}','${next.u.id}')">${step}</button>` : ""}${back}`;
     if(next && next.u.planned) return `<span class="sub">You've done every part that's ready. Your tutor writes the next ones from how these went.</span>
       <button class="btn primary" onclick="openRequest('${m.id}')">I'm ready for more</button>${retake}${back}`;
-    if(next) return `<button class="btn primary" onclick="openPart('${m.id}','${next.u.id}')">Next part</button>${retake}${back}`;
+    if(next) return `<button class="btn primary" onclick="openPart('${m.id}','${next.u.id}')">${step}</button>${retake}${back}`;
     if(pp.synth.unlocked) return `<button class="btn primary" onclick="openPart('${m.id}','${SYNTH}')">Go to the last step</button>${retake}${back}`;
     return retake + back;
   }
@@ -1147,8 +1197,10 @@ function unitNextActions(u){
 }
 function unitPassText(u, passed, passMark, total){
   const pr = unitProgress(u, unitState(u));
+  if(u.check) return (!passed ? `Not solid yet. You need ${passMark} of ${total}. Go over the step you missed, then try new questions.`
+    : pr.quick ? `This skill is solid: right and quick.` : "All there, but it still takes a while. A quicker round makes it solid, and speed comes with practice.");
   if(!passed) return `You need ${passMark} of ${total} to pass. Look at the ones you missed, then try again.`;
-  if(pr.complete) return u.kind === "synthesis" ? "Passed. You finished the last step!" : `Passed. Part ${u.index} is done.`;
+  if(pr.complete) return u.kind === "synthesis" ? "Passed. You finished the last step!" : `Passed. ${partLabel(u)} is done.`;
   if(!pr.codeOk) return "Passed. Now write some code to finish this part.";
   return "Passed. Read the lesson to finish this part.";
 }
@@ -1201,6 +1253,8 @@ function renderQuizSummary(){
       ? (passed ? "Passed. Best score saved." : `You need ${passMark} of ${total} to pass. Look at the ones you missed, then try again.`)
       : wrong.length ? "The ones you missed come back tomorrow." : ""}</p>
     ${wrongHtml}
+    ${u && u.check && wrong.length ? `<div class="quiz-actions">${[...new Set(wrong.map(a => qz.questions.find(q => q.id === a.qid).step))].map(id => unitOf(u.m, id)).filter(Boolean).map(x =>
+      `<button class="btn small" onclick="openPart('${u.m.id}','${x.id}','learn')">Go over: ${esc(x.title)}</button>`).join("")}</div>` : ""}
     ${u && u.kind !== "synthesis" ? feelRow(u) : ""}
     ${actions}
   </div>${u && u.kind === "synthesis" && unitProgress(u, unitState(u)).complete ? renderSynthesisSummary(u.m) : ""}`;
@@ -1353,7 +1407,7 @@ function finishLesson(){
   markActivity(); saveState(true);
   S.tab = "finish"; S.run = null; render(true);
 }
-const FEELS = [["too_easy","Too easy"],["just_right","Just right"],["too_hard","Too hard"]];
+const FEELS = [["too_easy","Too easy"],["just_right","Just right"],["too_fast","Too fast"],["too_hard","Too hard"]];
 function sendFeel(mid, pid, rating){
   const u = unitOf(moduleById(mid), pid || null); if(!u) return;
   unitState(u, true).feel = rating; saveState(); render();
@@ -1416,11 +1470,11 @@ function partCardHtml(m, x, pp){
     : "";
   const open = `openPart('${m.id}','${u.id}')`;
   return `<li class="part-card ${st} ${now ? "now" : ""}">
-    <div class="pc-num" aria-hidden="true">${x.complete ? "✓" : u.index}</div>
+    <div class="pc-num" aria-hidden="true">${x.complete ? "✓" : u.check ? "?" : partLabel(u).replace(/\D+/, "")}</div>
     <div class="pc-body"><h3>${esc(u.title)}</h3>
       ${u.subtitle && st !== "complete" ? `<div class="pc-meta">${inline(u.subtitle)}</div>` : ""}
       ${meta ? `<div class="pc-meta">${meta}</div>` : ""}
-      ${now ? `<button class="btn primary" onclick="${open}">${begun ? "Continue" : `Start part ${u.index}`}</button>` : ""}</div>
+      ${now ? `<button class="btn primary" onclick="${open}">${begun ? "Continue" : u.check ? "Start the check" : `Start ${partLabel(u).toLowerCase()}`}</button>` : ""}</div>
     ${st !== "locked" && !now ? `<button class="link" onclick="${open}" aria-label="Open ${escAttr(u.title)}">${x.complete ? "Read again" : "Open"}</button>` : ""}
   </li>`;
 }
@@ -1438,18 +1492,25 @@ function synthCardHtml(m, pp){
     ${st === "complete" ? `<button class="link" onclick="${open}">Open again</button>` : ""}
   </li>`;
 }
+function skillsHtml(m, pp, groups){
+  const now = groups.find(g => g.done < g.xs.length) || groups[0];
+  return `<div class="skills">${groups.map((g, i) => `<details class="skill" ${g === now ? "open" : ""}>
+    <summary><span class="sk-t">${i + 1}. ${esc(g.s.title)}</span><span class="${g.solid ? "ok" : "sub"}">${g.solid ? "Solid ✓" : g.passed ? "Right, not quick yet" : g.done ? `${g.done} of ${g.xs.length} done` : ""}</span></summary>
+    ${g.s.can ? `<p class="sub">You'll be able to: ${inline(g.s.can)}</p>` : ""}${(g.s.uses || []).length ? `<p class="sub">Built from: ${g.s.uses.map(esc).join(" + ")}</p>` : ""}
+    <ol class="part-list">${g.xs.map(x => partCardHtml(m, x, pp)).join("")}</ol></details>`).join("")}</div>${m.synthesis || pp.synth.unlocked ? `<ol class="part-list">${synthCardHtml(m, pp)}</ol>` : ""}`;
+}
 function renderModuleOverview(m){
-  const pp = partsProgress(m);
+  const pp = partsProgress(m), groups = skillGroups(m, pp);
   return `${crumbsHtml(m)}
     <header class="mod-head">
       <h1>${esc(m.title)}</h1>
       <p class="sub">${inline(m.subtitle || "")}</p>
       <div class="mod-progress"><div class="bar"><i style="width:${pp.pct}%"></i></div>
-        <span>${pp.complete ? "Lesson finished ✓" : `${pp.partsDone} of ${pp.partsTotal} parts done`}</span></div>
+        <span>${pp.complete ? "Lesson finished ✓" : groups.length ? `${groups.filter(g => g.solid).length} of ${groups.length} skills solid` : `${pp.partsDone} of ${pp.partsTotal} parts done`}</span></div>
       ${legacyNoteHtml(pp)}
     </header>
     ${pp.hasIntro && !pp.introRead ? `<div class="learn-foot"><button class="btn primary" onclick="openPart('${m.id}','${INTRO}')">Start here</button></div>` : ""}
-    <ol class="part-list">${pp.parts.map(x => partCardHtml(m, x, pp)).join("")}${synthCardHtml(m, pp)}</ol>
+    ${groups.length ? skillsHtml(m, pp, groups) : `<ol class="part-list">${pp.parts.map(x => partCardHtml(m, x, pp)).join("")}${synthCardHtml(m, pp)}</ol>`}
     ${pp.hasIntro && pp.introRead ? `<button class="link" style="display:block" onclick="openPart('${m.id}','${INTRO}')">Read the introduction again</button>` : ""}
     ${pp.complete ? `<div class="learn-foot"><button class="btn" onclick="openPart('${m.id}','${SYNTH}','finish')">Lesson summary</button></div>` : ""}`;
 }
@@ -1485,7 +1546,7 @@ function renderUnitPage(m, partId){
     : S.tab === "finish" ? renderSynthesisSummary(m) : renderCode(u);
   return `${crumbsHtml(m, here)}
     <header class="mod-head">
-      <div class="where">${u.kind === "part" ? `Part ${u.index} of ${total}` : "Last step"}${pr.complete ? ` <span class="ok">Done ✓</span>` : ""}</div>
+      <div class="where">${u.kind === "part" ? (skillTitle(u) ? `${esc(skillTitle(u))}: ${partLabel(u).toLowerCase()}` : `Part ${u.index} of ${total}`) : "Last step"}${pr.complete ? ` <span class="ok">Done ✓</span>` : ""}</div>
       <h1>${esc(u.title)}</h1>
       ${u.subtitle ? `<p class="sub">${inline(u.subtitle)}</p>` : ""}
     </header>
@@ -1563,8 +1624,9 @@ function sendRequest(){
     .then(r => { if(r.error) throw new Error(r.error); closeModal(); flash(kind === "question" ? "Question sent to your tutor" : "Request sent to your tutor"); })
     .catch(e => flash("Could not send: " + e.message));
 }
-function trapHtml(t){
-  return `<div class="trap-pair"><div><span class="no">✗ Not this</span>${codeHtml(t.wrong)}</div><div><span class="ok">✓ This</span>${codeHtml(t.right)}</div></div><p>${inline(t.why)}</p>`;
+function trapHtml(t, words){          // words: no code in this part, so it reads as a sentence
+  const show = x => words ? `<p>${inline(x)}</p>` : codeHtml(x);
+  return `<div class="trap-pair"><div><span class="no">✗ Not this</span>${show(t.wrong)}</div><div><span class="ok">✓ This</span>${show(t.right)}</div></div><p>${inline(t.why)}</p>`;
 }
 function wordsMet(){
   const words = new Map(), traps = [];
@@ -1574,7 +1636,7 @@ function wordsMet(){
     const st = ((S.state.modules[m.id] || {}).parts || {})[p.id] || {};
     if(!st.briefRead && !st.completedAt) continue;
     for(const w of p.words || []) words.set(w.word.toLowerCase(), Object.assign({}, w, { met: st.completedAt || "" }));   // taught again, deeper: the newer meaning wins
-    if(p.trap) traps.push(Object.assign({ title: p.title }, p.trap));
+    if(p.trap) traps.push(Object.assign({ title: p.title, words: !(p.challenges || []).length }, p.trap));
   }
   return { words: [...words.values()], traps };
 }
@@ -1662,7 +1724,7 @@ function renderWords(){
       <span class="sub">${known} of ${words.length} known well</span></div>
     <dl class="word-list">${words.map(w => `<div><dt>${esc(w.word)}${wordState(w).days >= WORD_KNOWN ? ` <span class="ok">✓</span>` : ""}</dt><dd>${inline(w.means)}</dd></div>`).join("")}</dl>`
       : `<div class="card empty"><h2>No words yet</h2><p>New words from your lessons are collected here.</p></div>`}
-    ${traps.length ? `<section class="lesson-group"><h2>Common mistakes</h2>${traps.map(t => `<details class="trap-row"><summary>${esc(t.title)}</summary>${trapHtml(t)}</details>`).join("")}</section>` : ""}`;
+    ${traps.length ? `<section class="lesson-group"><h2>Common mistakes</h2>${traps.map(t => `<details class="trap-row"><summary>${esc(t.title)}</summary>${trapHtml(t, t.words)}</details>`).join("")}</section>` : ""}`;
 }
 
 /* ---------- write it again: older exercises come back, from an empty start ---------- */
@@ -1796,7 +1858,7 @@ function upNextHtml(m){
   const waiting = part && part.u.planned;
   const line = !pp ? inline(m.subtitle || "") : !begun ? inline(m.subtitle || "")
     : waiting ? "You've done every part that's ready. Your tutor is preparing the next one."
-    : part ? `Part ${part.u.index} of ${pp.partsTotal}: ${esc(part.u.title)}` : "Last step: put it all together";
+    : part ? `${skillTitle(part.u) ? esc(skillTitle(part.u)) + ", " + partLabel(part.u).toLowerCase() : `Part ${part.u.index} of ${pp.partsTotal}`}: ${esc(part.u.title)}` : "Last step: put it all together";
   return `<section class="card up-next">
     <h2>${esc(m.title)}</h2><p class="sub">${line}</p>
     ${pp ? `<div class="bar" role="img" aria-label="${pp.partsDone} of ${pp.partsTotal} parts done"><i style="width:${st.pct}%"></i></div>` : `<div class="quiz-actions"></div>`}
@@ -1814,7 +1876,7 @@ function renderHome(){
   return `
     <header class="home-head"><h1>${esc(courseInfo().title)}</h1>${streak > 1 ? `<span class="sub">${streak} days in a row</span>` : ""}</header>
     ${waiting ? practice + upNextHtml(now) : upNextHtml(now) + practice}
-    ${hasBank() && bestNext() ? `<section class="card review-strip"><span><b>Exam</b> ${esc(bestNext().title)}</span><div class="card-actions"><button class="btn small" onclick="${bestNext().go}">Start</button></div></section>` : ""}
+    ${hasExam() && bestNext() ? `<section class="card review-strip"><span><b>Exam</b> ${esc(bestNext().title)}</span><div class="card-actions"><button class="btn small" onclick="${bestNext().go}">Start</button></div></section>` : ""}
     ${tracksWithModules().map(t => `<section class="lesson-group"><h2>${esc(t.name)}</h2>${t.modules.map(m =>
       `<button class="lesson-row" onclick="openModule('${m.id}','learn')"><span>${esc(m.title)}</span><span>${lessonStatus(m)}</span></button>`).join("")}</section>`).join("")}`;
 }
@@ -1835,7 +1897,7 @@ function sidebarHtml(){
         <span class="mod-pct">${done ? "✓" : inboxStatus(m) === "new" ? "new" : st.parts ? `${st.parts.partsDone}/${st.parts.partsTotal}` : ""}</span>
       </button>`; }).join("")}
     </div>`).join("");
-  const at = S.view === "redo" || (S.view === "words" && S.words && S.words.practice) ? "review" : S.view;
+  const at = S.view === "redo" || (S.view === "drill" && EX.drill && EX.drill.practice) || (S.view === "words" && S.words && S.words.practice) ? "review" : S.view;
   const nav = (view, go, label, n) => `<button class="nav-btn ${at === view ? "active" : ""}" onclick="${go}()">${label}${n ? `<span class="pill">${n}</span>` : ""}</button>`;
   const dark = document.documentElement.dataset.theme === "dark";
   return `
@@ -1843,7 +1905,7 @@ function sidebarHtml(){
     <nav class="nav">
       ${nav("home", "goHome", "Today")}
       ${nav("review", "startPractice", "Practice", practiceLeft().length ? "ready" : "")}
-      ${hasBank() ? nav("exam", "goExam", test() ? "Test running" : "Exam") : ""}
+      ${hasExam() ? nav("exam", "goExam", test() ? "Test running" : "Exam") : ""}
       ${wordsMet().words.length ? nav("words", "goWords", "My words") : ""}
     </nav>
     <div class="side-tracks">${tracksHtml}</div>
@@ -1907,7 +1969,7 @@ function restoreEditor(snap){
 }
 function renderToast(){
   const el = document.getElementById("toast");
-  const busy = quizActive() || S.view === "redo" || (S.view === "words" && S.words && S.words.queue.length);
+  const busy = quizActive() || S.view === "redo" || (S.view === "drill" && EX.drill && !EX.drill.result) || (S.view === "words" && S.words && S.words.queue.length);
   const queue = busy ? [] : unseenInbox();   // never interrupt a quiz or practice; the queue waits
   if(!queue.length){ el.className = ""; el.innerHTML = ""; return; }
   const m = queue[0];

@@ -15,10 +15,16 @@ The short version. `docs/PROTOCOL.md` has every field; you rarely need it. A fin
 | `challenges` | exercises (below) |
 | `words` | `[{"word": "operator", "means": "a sign that does a job, like +", "later": "…", "later_in": "<concept>"}]` |
 | `trap` | `{"wrong": "print(Hello)", "why": "Text needs quotes.", "right": "print(\"Hello\")"}` |
+| `examples` | worked examples, shown one line at a time: `[{"ask": "5 : 3, 40 in all. One part?", "steps": ["5 + 3 = 8 parts", "40 ÷ 8 = **5**"]}]`. Without code: 3 or more |
+| `drill` | the id of a drill in the bank. Offered right after the questions, until it's quick |
 | `concepts` | the skills it teaches, from the curriculum |
 | `connects` | a list of short lines: what it uses from earlier parts, like `["the loop from part 3"]` |
 | `order` | only for a part added in between: `3.5` |
 | `planned` | `true` with only an `id` and `title`: listed now, written later |
+
+**A topic with skills:** add `"skills": [{"id": "ar.ratio-parts", "title": "What a ratio is", "can": "…", "uses": ["…"]}]` to the lesson, in order. Every part's first concept is one of them.
+**A skill check** is a part with `"check": true`, `"ask": 6` (questions in one round), a short `brief`, and at least 3 more questions than it asks, two or more per step. Each question also has `"step": "<part that taught it>"` and
+`"seconds"` (a good pace). Finished example: `teacher/templates/example-lesson-maths.json`.
 
 **A question:** `id`, `type`, `prompt`, `explanation`, and
 - `mcq`: `options` (3–4) and `answer` (the position, from 0);

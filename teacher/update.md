@@ -5,6 +5,7 @@ The way of teaching got better since this course began. Bring the course up to d
 
 1. **Read again:** `teacher/principles.md`, `teacher/04-author.md`, `teacher/lesson-format.md`. What you remember of them may be old.
 2. **The tree.** Give the next 10 or so skills (`next_skills_without_can`) a clear `can` ("what they can write alone").
+   Break the very next one into its small steps (`04-author.md` §1).
    Keep ids, and keep what is taught. No new plan, and no new approval, unless the goal changes.
 3. **Parts they haven't opened** (`unopened`): each comes with what it misses. Rewrite those before they get there, the next two first
    (`04-author.md` §7). Keep the ids. The rest can be `"planned": true` until they're close.

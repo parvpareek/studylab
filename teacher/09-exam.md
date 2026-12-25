@@ -76,7 +76,7 @@ About 25 questions place someone. Unsure about one? Leave it `todo`: a skill the
 
 | Stage | What they do | Move on when |
 |---|---|---|
-| **Learn** | the lesson: solve within the first minute, one small step per part | they do it alone |
+| **Learn** | the lesson: the idea and its words first, slowly, one small step per part | they do it alone |
 | **Automatic** | a drill: many easy ones, new numbers every time | right and fast (the app checks) |
 | **Narrow** | past questions on this skill | about 4 of 5 right |
 | **Wide** | past questions that mix it with others; nobody says which skill | right, near exam time |
@@ -84,8 +84,18 @@ About 25 questions place someone. Unsure about one? Leave it `todo`: a skill the
 
 The app runs the last four. You write the lesson, the drill and the bank.
 
-**Lessons** as in `04-author.md`. Without code, the questions are the exercises: 6–10 per part, at least half typed (`number`), from nearly-the-same to exam-like. Start from a real question they can't do
-yet, and end on that kind, alone. Teach the slow way first so it makes sense, then the fast way, and *when the fast way fails*. Show the thinking: how do you recognise this type? How do you check it in five seconds?
+**Lessons** as in `04-author.md`. Without code, the questions are the exercises: 6–10 per part, at least half typed (`number`), from nearly-the-same to exam-like. Match `teacher/templates/example-lesson-maths.json`. The parts of a lesson, in order:
+1. **What it is.** Something from life they can picture, then its words (ratio, part), then the smallest question there is. Also when the placement check says they know it: **one right answer shows they found
+   the answer, not that they own the idea.** They can skip a part they know in one tap, so nobody is held up.
+2. **The plain way,** worked out in full: numbered steps, one thing per step, every calculation written, nothing done in their head, and a check at the end. Two of these before the first question.
+3. **The fast way,** set next to the plain way on the *same* question, so they see why it works. And *when it fails*.
+4. **Exam questions,** last. Show one at the start of the lesson if it makes them curious, as "you'll solve this by the end", never as the way in.
+
+**One step, one part.** Solve a typical question and write down every step your head takes. Each step is a part, practised until it's quick, before the next. The last ones are
+**"which kind is it?"** (no solving, similar questions side by side: that is what makes it feel automatic) and then all of it together.
+
+**Inside a part:** the idea, slowly → `examples`: 3 or more, one line per step (the app shows them line by line, and more on request) → the rule, after an example → `trap` → 6–10 questions on only that step → its `drill`.
+Copy `teacher/templates/example-lesson-maths.json` and `drills-ratios.json`.
 
 **Drills** can make their own exercises, as many as needed:
 ```
@@ -95,6 +105,12 @@ yet, and end on that kind, alone. Teach the slow way first so it makes sense, th
 `let`: a range `[4, 60]`, a `pick` list, or a sum. Usable: `+ - * / // % **`, comparisons, `abs min max round gcd lcm sqrt comb fact log`, and `sin cos tan` in degrees. For fixed facts use `"items": [["1/8 as a %", "12.5%"], …]`.
 Ready-made: `teacher/templates/drills-arithmetic.json` (change `concept` to your ids).
 - **How much practice is up to them:** a round ends early when the first eight are right and fast. Struggling ones come back more.
+- **The goal is the standard for that skill,** and typing is included: a fact they should just know, 5–6 seconds; one small calculation, 8–10. Too strict and everyone looks slow. Check it: could someone good at this
+  do it in half that? Drills work in every course, not only for exams: they show up in Practice, one round a day (`./labctl bank add <file>` with only `"drills"`).
+- **Stuck** (the app says so: three weak rounds, over two days or more, hardly quicker): don't teach the same thing again, and don't lower the goal. Look at `hard`, the ones that were slow:
+  - they share a step (3/12, 5/12, 7/12 → the table of 12) → that step is its own skill. Is it in the tree? If not, add it under this one (`./labctl tree --apply`, `03-plan.md`), with its own small drill
+    and, if they don't understand it, a short lesson. The app offers the lower drill first by itself.
+  - nothing in common → too much at once. Split the drill: 6–8 facts first, then the rest.
 - **Understand first, then fast.** Why 1/8 is 12.5% before drilling it. **Accuracy before speed.**
 - One small skill per drill, and only drills the exam needs. Not everything is a drill: judging an argument isn't.
 

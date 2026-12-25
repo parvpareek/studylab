@@ -1,0 +1,1472 @@
+{
+  "id": "RAT",
+  "track": "AR",
+  "order": 1,
+  "schema_version": 1,
+  "role": "lesson",
+  "track_meta": {
+    "name": "Arithmetic",
+    "color": "#38bdf8"
+  },
+  "title": "Ratios",
+  "subtitle": "Four skills, one at a time",
+  "concepts": [
+    "ar.ratio-parts",
+    "ar.ratio-one-part",
+    "ar.ratio-use",
+    "ar.ratio"
+  ],
+  "source": {
+    "generated_by": "studylab template",
+    "created_at": "2026-12-25T14:05:00Z",
+    "reason": "Speed, work and mixtures all stand on ratios, so we build them slowly and make every step quick."
+  },
+  "intro": {
+    "title": "How this topic works",
+    "brief": "Every hard question is a few small skills put together. So we build the skills one at a time, from the bottom up.\n\nEach skill has a few **steps**: read, work through examples, answer some questions, make it quick. At the end comes a short **check** with everything mixed. Right and quick means the skill is **solid**, and the next one stands on it.\n\nKnow a step already? Skip to its quiz.",
+    "goals": [
+      "Say what a ratio is, in your own words",
+      "See at once which kind of ratio question it is",
+      "Solve questions where the ratio changes: the base for mixtures, work and speed"
+    ]
+  },
+  "parts": [
+    {
+      "order": 1,
+      "id": "RAT-p1",
+      "title": "What does \"for every\" mean?",
+      "subtitle": "The idea behind a ratio",
+      "concepts": [
+        "ar.ratio-parts"
+      ],
+      "passMark": 0.75,
+      "brief": "A café counts its drinks each hour.\n\n| Hour | Teas | Coffees |\n|---|---|---|\n| first | 5 | 3 |\n| second | 10 | 6 |\n| third | 15 | 9 |\n\nIt gets busier and busier. All the numbers change. But one thing about these three hours is exactly the same. Look for a moment. Can you see it?\n\n## Make groups\n\nTake the second hour: 10 teas and 6 coffees. Put them on trays, with 5 teas and 3 coffees on each tray.\n\n- tray 1: 5 teas, 3 coffees\n- tray 2: 5 teas, 3 coffees\n\nEverything fits, and nothing is left over. Now the third hour, 15 teas and 9 coffees. That's 3 trays, and each one is the same again.\n\nSo this is what stays the same: **for every 5 teas, there are 3 coffees**. A busy hour just has more trays.\n\n## This is a ratio\n\n\"For every 5 teas, 3 coffees\" is long to write. The short way is:\n\n**tea : coffee = 5 : 3**\n\nWe say \"five to three\". This is called a **ratio**.\n\n## What a ratio doesn't tell you\n\nIf I say \"5 : 3\", do you know how many drinks were sold? No. It could be 8 drinks, or 800. The ratio tells you what one tray looks like. It doesn't tell you how many trays there are.\n\nThat's why ratio questions always give you one more number.\n\n## Use it\n\nTomorrow there are 4 trays. How many teas and coffees?\n\n- teas: 4 × 5 = 20\n- coffees: 4 × 3 = 12\n\nBoth numbers are multiplied by the **same** 4, because every tray has both.\n\n**The rule:** a ratio is one group. More groups means both numbers are multiplied by the same number.\n\n*Is 5 : 3 the same as 3 : 5? It looks harmless to swap them.*",
+      "examples": [
+        {
+          "ask": "Lemonade needs 1 glass of juice for every 4 glasses of water. You use 3 glasses of juice. How much water?",
+          "steps": [
+            "One group is 1 juice and 4 water.",
+            "3 glasses of juice is 3 groups.",
+            "Water: 3 × 4 = **12 glasses**."
+          ]
+        },
+        {
+          "ask": "Boys : girls is 2 : 3, and there are 10 boys. How many girls?",
+          "steps": [
+            "One group is 2 boys and 3 girls.",
+            "How many groups make 10 boys? 10 ÷ 2 = 5.",
+            "5 groups have 5 × 3 = **15 girls**."
+          ]
+        },
+        {
+          "ask": "A pack has 4 red pens for every 1 blue pen. There are 6 blue pens. How many red?",
+          "steps": [
+            "One group has 1 blue pen, so 6 blue pens is 6 groups.",
+            "Red: 6 × 4 = **24 pens**."
+          ]
+        }
+      ],
+      "words": [
+        {
+          "word": "ratio",
+          "means": "how two amounts go together: for every 5 of this, 3 of that, written 5 : 3"
+        }
+      ],
+      "trap": {
+        "wrong": "tea : coffee = 5 : 3. Two more teas are sold, so two more coffees too: 7 : 5",
+        "why": "A ratio grows in whole groups. Adding the same number to both sides changes the pattern.",
+        "right": "one more group: 10 teas and 6 coffees"
+      },
+      "quiz": [
+        {
+          "id": "RAT-p1-q1",
+          "type": "number",
+          "prompt": "Cats : dogs is 3 : 2. There are 4 groups like this. How many cats?",
+          "answer": 12,
+          "explanation": "Each group has 3 cats: 4 × 3 = 12."
+        },
+        {
+          "id": "RAT-p1-q2",
+          "type": "number",
+          "prompt": "Juice : water is 1 : 5. You use 2 glasses of juice. How many glasses of water?",
+          "answer": 10,
+          "explanation": "2 groups, with 5 glasses of water in each: 2 × 5 = 10."
+        },
+        {
+          "id": "RAT-p1-q3",
+          "type": "number",
+          "prompt": "Pens : pencils is 2 : 5, and there are 6 pens. How many pencils?",
+          "answer": 15,
+          "explanation": "6 ÷ 2 = 3 groups. 3 × 5 = 15."
+        },
+        {
+          "id": "RAT-p1-q4",
+          "type": "mcq",
+          "prompt": "Tea : coffee is 5 : 3. What do you know for sure?",
+          "options": [
+            "8 drinks were sold",
+            "There are 5 teas for every 3 coffees",
+            "2 more teas were sold",
+            "5 teas were sold"
+          ],
+          "answer": 1,
+          "explanation": "The ratio is only the pattern. The real numbers could be 5 and 3, or 500 and 300."
+        },
+        {
+          "id": "RAT-p1-q5",
+          "type": "mcq",
+          "prompt": "Which hour has the same pattern as 5 teas and 3 coffees?",
+          "options": [
+            "7 teas, 5 coffees",
+            "10 teas, 8 coffees",
+            "20 teas, 12 coffees",
+            "15 teas, 6 coffees"
+          ],
+          "answer": 2,
+          "explanation": "20 and 12 is 4 groups of 5 and 3."
+        },
+        {
+          "id": "RAT-p1-q6",
+          "type": "number",
+          "prompt": "Sugar : flour is 2 : 7. A baker uses 21 cups of flour. How many cups of sugar?",
+          "answer": 6,
+          "explanation": "21 ÷ 7 = 3 groups. 3 × 2 = 6."
+        }
+      ]
+    },
+    {
+      "order": 2,
+      "id": "RAT-p2",
+      "title": "Which number goes first?",
+      "subtitle": "Order in a ratio",
+      "concepts": [
+        "ar.ratio-parts"
+      ],
+      "passMark": 0.75,
+      "brief": "A recipe says **rice : water = 1 : 2**. Your friend reads it as \"2 cups of rice, 1 cup of water\".\n\nWhat happens to dinner? The rice burns. The numbers were right, but they were on the wrong side.\n\n## Names and numbers sit in the same order\n\nWrite the ratio with the names above the numbers:\n\n| rice | water |\n|---|---|\n| 1 | 2 |\n\nRice is named first, so the first number is rice. Water is named second, so the second number is water. That's all.\n\n## Turn it around\n\nCan you say it the other way? Yes, if you swap **both** the names and the numbers:\n\n- rice : water = 1 : 2\n- water : rice = 2 : 1\n\nThese two say the same thing. In both, there is twice as much water.\n\n## Where questions catch people\n\nHere's a sentence: \"There are 7 red apples and 2 green ones in the bag. What is the ratio of green to red?\"\n\nYour eyes met the 7 first. But the question names **green** first.\n\n1. The question's order: green, then red\n2. Green is 2, red is 7\n3. green : red = **2 : 7**\n\nSo don't copy the numbers in the order you met them. Look at the names in the **question**, then find the number for each.\n\n**The rule:** write the names first, in the question's order. Then put each number under its name.\n\n*10 : 6 and 5 : 3 were the same pattern. Which one should you write?*",
+      "examples": [
+        {
+          "ask": "A team won 9 games and lost 4. What is lost : won?",
+          "steps": [
+            "Names in the question's order: lost, won.",
+            "Lost is 4, won is 9.",
+            "**4 : 9**"
+          ]
+        },
+        {
+          "ask": "Dogs : cats is 3 : 8. What is cats : dogs?",
+          "steps": [
+            "Swap the names, so swap the numbers.",
+            "**8 : 3**"
+          ]
+        },
+        {
+          "ask": "A bus has 11 men and 14 women. What is women : men?",
+          "steps": [
+            "Names in the question's order: women, men.",
+            "Women are 14, men are 11.",
+            "**14 : 11**"
+          ]
+        }
+      ],
+      "words": [],
+      "trap": {
+        "wrong": "7 red, 2 green, so green : red = 7 : 2",
+        "why": "The question names green first. The 7 belongs to red.",
+        "right": "green : red = 2 : 7"
+      },
+      "quiz": [
+        {
+          "id": "RAT-p2-q1",
+          "type": "mcq",
+          "prompt": "There are 3 cars and 8 bikes. What is bikes : cars?",
+          "options": [
+            "3 : 8",
+            "8 : 3",
+            "8 : 11",
+            "3 : 11"
+          ],
+          "answer": 1,
+          "explanation": "Bikes are named first, so 8 goes first."
+        },
+        {
+          "id": "RAT-p2-q2",
+          "type": "number",
+          "prompt": "Gold : silver is 4 : 9. Complete silver : gold = ? : 4",
+          "answer": 9,
+          "explanation": "Silver is 9, and it goes first now."
+        },
+        {
+          "id": "RAT-p2-q3",
+          "type": "number",
+          "prompt": "Milk : water is 2 : 5. For every 2 litres of milk, how many litres of water?",
+          "answer": 5,
+          "explanation": "Water is named second, so it's the second number: 5."
+        },
+        {
+          "id": "RAT-p2-q4",
+          "type": "number",
+          "prompt": "Omar has 12 points and Sita has 7. In Sita : Omar, what is the first number?",
+          "answer": 7,
+          "explanation": "Sita is named first, and Sita has 7."
+        },
+        {
+          "id": "RAT-p2-q5",
+          "type": "mcq",
+          "prompt": "Salt : flour is 1 : 9. Which sentence is true?",
+          "options": [
+            "There is more salt than flour",
+            "There is 9 times as much flour as salt",
+            "There is 9 times as much salt as flour",
+            "They are equal"
+          ],
+          "answer": 1,
+          "explanation": "Flour is the 9, salt is the 1."
+        },
+        {
+          "id": "RAT-p2-q6",
+          "type": "number",
+          "prompt": "Sand : cement is 5 : 2. A builder uses 4 bags of cement. How many bags of sand?",
+          "answer": 10,
+          "explanation": "Cement is the 2, so 4 bags is 2 groups. Sand: 2 × 5 = 10."
+        }
+      ]
+    },
+    {
+      "order": 3,
+      "id": "RAT-p3",
+      "title": "Make the numbers small",
+      "subtitle": "The simplest form of a ratio",
+      "concepts": [
+        "ar.ratio-parts"
+      ],
+      "passMark": 0.75,
+      "brief": "A school has **120 boys and 80 girls**. The ratio is 120 : 80. That's true. But can you feel what it means?\n\nNow look at this one: 3 : 2. For every 3 boys, 2 girls. You can picture that at once.\n\nThey are the same ratio. Let's see how to get from one to the other.\n\n## Shrink both sides together\n\nA ratio keeps its pattern when you **multiply** both sides by the same number. It also keeps its pattern when you **divide** both sides by the same number.\n\nSo look for a number that goes into both. For 120 and 80, start with an easy one, 10:\n\n- 120 ÷ 10 = 12\n- 80 ÷ 10 = 8\n\nNow we have 12 : 8. Does something still go into both? Yes, 4:\n\n- 12 ÷ 4 = 3\n- 8 ÷ 4 = 2\n\nNow it's 3 : 2. Nothing bigger than 1 goes into both 3 and 2, so we stop.\n\n120 : 80 = 12 : 8 = **3 : 2**\n\nYou don't have to find the biggest number at once. Small easy steps get you there.\n\n## When there are three\n\nIt's the same with three numbers. 20 : 30 : 50. All three can be divided by 10, so it's 2 : 3 : 5.\n\nThe number must go into **all** of them.\n\n## Different units\n\nA ribbon is 2 metres and a string is 50 centimetres. Is that 2 : 50? No. You would be comparing metres with centimetres.\n\nMake them the same first: 200 cm and 50 cm. Both can be divided by 50, so ribbon : string = **4 : 1**.\n\n**The rule:** same units first. Then divide both sides by the same number until nothing goes into both.\n\n*You have a small, clean ratio now. Next, a picture that makes almost every ratio question easy.*",
+      "examples": [
+        {
+          "ask": "Make 18 : 24 as small as you can.",
+          "steps": [
+            "Both are even: 18 ÷ 2 = 9 and 24 ÷ 2 = 12.",
+            "9 and 12 can both be divided by 3.",
+            "9 ÷ 3 = 3 and 12 ÷ 3 = 4.",
+            "**3 : 4**"
+          ]
+        },
+        {
+          "ask": "Ravi earns ₹45,000 and saves ₹10,000. What is earns : saves?",
+          "steps": [
+            "Drop the thousands from both: 45 : 10.",
+            "5 goes into both: 45 ÷ 5 = 9 and 10 ÷ 5 = 2.",
+            "**9 : 2**"
+          ]
+        },
+        {
+          "ask": "One film is 2 hours, another is 90 minutes. What is the first : the second?",
+          "steps": [
+            "Same units first: 2 hours is 120 minutes.",
+            "120 : 90. Both can be divided by 30.",
+            "120 ÷ 30 = 4 and 90 ÷ 30 = 3.",
+            "**4 : 3**"
+          ]
+        }
+      ],
+      "words": [
+        {
+          "word": "simplest form",
+          "means": "a ratio with the smallest whole numbers, like 3 : 2 for 120 : 80"
+        }
+      ],
+      "trap": {
+        "wrong": "12 : 8 → 10 : 6, by taking 2 from both",
+        "why": "Taking away changes the pattern. Only multiplying or dividing keeps it.",
+        "right": "12 : 8 → 3 : 2, by dividing both by 4"
+      },
+      "quiz": [
+        {
+          "id": "RAT-p3-q1",
+          "type": "number",
+          "prompt": "Make 15 : 10 as small as you can. ? : 2",
+          "answer": 3,
+          "explanation": "Divide both by 5: 15 ÷ 5 = 3 and 10 ÷ 5 = 2."
+        },
+        {
+          "id": "RAT-p3-q2",
+          "type": "number",
+          "prompt": "Make 14 : 35 as small as you can. 2 : ?",
+          "answer": 5,
+          "explanation": "Divide both by 7: 14 ÷ 7 = 2 and 35 ÷ 7 = 5."
+        },
+        {
+          "id": "RAT-p3-q3",
+          "type": "mcq",
+          "prompt": "Which one is the same as 24 : 36?",
+          "options": [
+            "4 : 9",
+            "2 : 3",
+            "3 : 4",
+            "12 : 24"
+          ],
+          "answer": 1,
+          "explanation": "Divide both by 12: 2 : 3."
+        },
+        {
+          "id": "RAT-p3-q4",
+          "type": "number",
+          "prompt": "Make 40 : 60 : 100 as small as you can. 2 : 3 : ?",
+          "answer": 5,
+          "explanation": "Divide all three by 20: 100 ÷ 20 = 5."
+        },
+        {
+          "id": "RAT-p3-q5",
+          "type": "number",
+          "prompt": "A pencil costs ₹5 and a pen costs ₹40. pencil : pen = 1 : ?",
+          "answer": 8,
+          "explanation": "Divide both by 5: 40 ÷ 5 = 8."
+        },
+        {
+          "id": "RAT-p3-q6",
+          "type": "number",
+          "prompt": "One bottle holds 1 litre, another 250 ml. First : second = ? : 1",
+          "answer": 4,
+          "explanation": "1 litre is 1000 ml. 1000 ÷ 250 = 4."
+        }
+      ]
+    },
+    {
+      "order": 4,
+      "id": "RAT-p4",
+      "title": "Draw it as boxes",
+      "subtitle": "Parts: all of them, and the extra ones",
+      "concepts": [
+        "ar.ratio-parts"
+      ],
+      "passMark": 0.75,
+      "brief": "Tea : coffee is 5 : 3. Here's a picture of it:\n\n- tea: ■ ■ ■ ■ ■\n- coffee: ■ ■ ■\n\nTea has 5 boxes and coffee has 3. It looks too simple to be useful. But this picture is how you'll solve nearly every ratio question.\n\n## What's in a box?\n\nEach box is called one **part**. There's one promise about the boxes: **every box holds the same number of drinks**.\n\n| In each box | Teas | Coffees |\n|---|---|---|\n| 1 | 5 | 3 |\n| 2 | 10 | 6 |\n| 10 | 50 | 30 |\n\nThe numbers in the table grow, but the picture never changes. There are always 5 boxes and 3 boxes.\n\nYou usually don't know what's in a box when a question starts. That's fine. You can count the boxes anyway.\n\n## Count all the boxes\n\nHow many boxes are there altogether? 5 + 3 = **8 parts in all**.\n\nWhen a question talks about everything (\"in all\", \"the total\", \"together\"), it means all 8.\n\n## Count the extra boxes\n\nNow pair them up, one tea box with one coffee box:\n\n- tea: ■ ■ ■ **■ ■**\n- coffee: ■ ■ ■\n\nThree pairs match. Tea has 2 boxes left without a partner: 5 − 3 = **2 extra parts**.\n\nWhen a question compares (\"more than\", \"less than\", \"the difference\"), it means these 2.\n\n**The rule:** all the boxes, add. The extra boxes, subtract.\n\n*Someone says: \"3 out of 5 drinks are coffee.\" With 5 : 3, is that right?*",
+      "examples": [
+        {
+          "ask": "Cats : dogs is 4 : 1. How many parts in all? How many extra?",
+          "steps": [
+            "cats: ■ ■ ■ ■, dogs: ■",
+            "All: 4 + 1 = **5 parts**.",
+            "Extra: 4 − 1 = **3 parts** more cats."
+          ]
+        },
+        {
+          "ask": "Milk : water is 3 : 7. Which has more, and by how many parts?",
+          "steps": [
+            "Milk is 3 boxes, water is 7.",
+            "Water has more: 7 − 3 = **4 parts** more."
+          ]
+        },
+        {
+          "ask": "Three friends share money 2 : 3 : 7. How many parts in all? How many more for the largest than the smallest?",
+          "steps": [
+            "All: 2 + 3 + 7 = **12 parts**.",
+            "Largest is 7, smallest is 2.",
+            "Extra: 7 − 2 = **5 parts**. The 3 isn't compared, so leave it out."
+          ]
+        }
+      ],
+      "words": [
+        {
+          "word": "part",
+          "means": "one of the equal boxes in a ratio; 5 : 3 has 8 parts"
+        }
+      ],
+      "trap": {
+        "wrong": "5 : 3, so there are 5 parts in all",
+        "why": "The 5 is only the tea. The coffee boxes count too.",
+        "right": "5 + 3 = 8 parts in all"
+      },
+      "quiz": [
+        {
+          "id": "RAT-p4-q1",
+          "type": "number",
+          "prompt": "Pens : pencils is 4 : 3. How many parts in all?",
+          "answer": 7,
+          "explanation": "4 + 3 = 7."
+        },
+        {
+          "id": "RAT-p4-q2",
+          "type": "number",
+          "prompt": "Pens : pencils is 7 : 4. How many extra parts do the pens have?",
+          "answer": 3,
+          "explanation": "7 − 4 = 3."
+        },
+        {
+          "id": "RAT-p4-q3",
+          "type": "number",
+          "prompt": "Boys : girls is 5 : 9. How many extra parts do the girls have?",
+          "answer": 4,
+          "explanation": "9 − 5 = 4."
+        },
+        {
+          "id": "RAT-p4-q4",
+          "type": "number",
+          "prompt": "A : B : C is 1 : 4 : 6. How many parts in all?",
+          "answer": 11,
+          "explanation": "1 + 4 + 6 = 11."
+        },
+        {
+          "id": "RAT-p4-q5",
+          "type": "mcq",
+          "prompt": "Red : blue is 6 : 5. A question says \"66 beads in all\". Which boxes are the 66?",
+          "options": [
+            "the 6 red ones",
+            "the 5 blue ones",
+            "all 11",
+            "the 1 extra"
+          ],
+          "answer": 2,
+          "explanation": "\"In all\" is every box: 6 + 5 = 11."
+        },
+        {
+          "id": "RAT-p4-q6",
+          "type": "mcq",
+          "prompt": "Red : blue is 8 : 3. A question says \"20 more red than blue\". Which boxes are the 20?",
+          "options": [
+            "all 11",
+            "the 5 extra",
+            "the 8 red ones",
+            "the 3 blue ones"
+          ],
+          "answer": 1,
+          "explanation": "\"More than\" is the extra boxes: 8 − 3 = 5."
+        }
+      ],
+      "drill": "ratio-parts"
+    },
+    {
+      "order": 5,
+      "id": "RAT-p5",
+      "title": "What fraction of the whole?",
+      "subtitle": "5 : 3 is not 3/5",
+      "concepts": [
+        "ar.ratio-parts"
+      ],
+      "passMark": 0.75,
+      "brief": "Tea : coffee is 5 : 3. What fraction of the drinks is coffee?\n\nMany people say 3/5. It feels right: the numbers are 3 and 5. Let's see if it's true.\n\n## Test it\n\nTake the smallest hour: 5 teas and 3 coffees. That's 5 + 3 = 8 drinks. Three of those 8 are coffee.\n\nSo coffee is **3/8** of the drinks. Not 3/5.\n\n## So what is 3/5?\n\n3/5 isn't nonsense. It answers a different question. It compares the coffees with the **teas**: there are 3/5 as many coffees as teas.\n\n| Fraction | Compares coffee with | In words |\n|---|---|---|\n| 3/8 | all the drinks | 3 of every 8 drinks are coffee |\n| 3/5 | the teas | 3/5 as many coffees as teas |\n\nThe number on top is the same. The number below tells you **what you compare with**. So always ask: a fraction **of what**?\n\n## Going back\n\nIt works the other way too. \"2/5 of the students are girls.\" What is girls : boys?\n\n1. The whole class is 5 parts\n2. Girls are 2 of them\n3. Boys are the rest: 5 − 2 = 3\n4. girls : boys = **2 : 3**\n\nYou'll use this a lot. Percentages turn into ratios in the same way: 25% is 1/4, so it's 1 part out of 4, and the rest is 3 parts. That's 1 : 3.\n\n**The rule:** for a fraction **of the whole**, put the sum of the parts below.\n\n*You know what a ratio is now. Next comes a check, to see if it's solid. Then we put real numbers in the boxes.*",
+      "examples": [
+        {
+          "ask": "Sugar : flour is 1 : 4. What fraction of the mix is sugar?",
+          "steps": [
+            "All the parts: 1 + 4 = 5.",
+            "Sugar is 1 of them.",
+            "**1/5**"
+          ]
+        },
+        {
+          "ask": "3/7 of the balls are red, and the rest are blue. What is red : blue?",
+          "steps": [
+            "The whole is 7 parts, and red is 3.",
+            "Blue is the rest: 7 − 3 = 4.",
+            "**3 : 4**"
+          ]
+        },
+        {
+          "ask": "20% of a drink is juice, the rest is water. What is juice : water?",
+          "steps": [
+            "20% is 1/5, so the whole is 5 parts and juice is 1.",
+            "Water is the rest: 5 − 1 = 4.",
+            "**1 : 4**"
+          ]
+        }
+      ],
+      "words": [],
+      "trap": {
+        "wrong": "tea : coffee = 5 : 3, so coffee is 3/5 of the drinks",
+        "why": "3/5 compares coffee with the teas. All the drinks are 5 + 3 = 8 parts.",
+        "right": "coffee is 3/8 of the drinks"
+      },
+      "quiz": [
+        {
+          "id": "RAT-p5-q1",
+          "type": "number",
+          "prompt": "Cats : dogs is 2 : 5. What fraction of the animals are cats? Write it like 3/8.",
+          "answer": "2/7",
+          "explanation": "2 + 5 = 7 parts in all, and cats are 2 of them: 2/7."
+        },
+        {
+          "id": "RAT-p5-q2",
+          "type": "number",
+          "prompt": "Milk : water is 7 : 3. What fraction of the mix is water? Write it like 3/8.",
+          "answer": "3/10",
+          "explanation": "7 + 3 = 10 parts in all, and water is 3 of them: 3/10."
+        },
+        {
+          "id": "RAT-p5-q3",
+          "type": "number",
+          "prompt": "4/9 of a class are boys. In boys : girls = 4 : ?, what is missing?",
+          "answer": 5,
+          "explanation": "The rest of the 9 parts: 9 − 4 = 5."
+        },
+        {
+          "id": "RAT-p5-q4",
+          "type": "mcq",
+          "prompt": "Gold : silver is 3 : 4. What does 3/4 tell you?",
+          "options": [
+            "Gold is 3/4 of all the medals",
+            "There are 3/4 as many gold as silver",
+            "Silver is 3/4 of all the medals",
+            "Nothing"
+          ],
+          "answer": 1,
+          "explanation": "3/4 compares gold with silver. Of all the medals, gold is 3/7."
+        },
+        {
+          "id": "RAT-p5-q5",
+          "type": "number",
+          "prompt": "A mix is 25% oil and the rest is water. In oil : water = 1 : ?, what is missing?",
+          "answer": 3,
+          "explanation": "25% is 1 part out of 4. The rest: 4 − 1 = 3."
+        },
+        {
+          "id": "RAT-p5-q6",
+          "type": "mcq",
+          "prompt": "A : B : C is 2 : 3 : 5. What fraction of the total is C? Write it like 3/8.",
+          "options": [
+            "1/2",
+            "5/3",
+            "1/5",
+            "5/8"
+          ],
+          "answer": 0,
+          "explanation": "2 + 3 + 5 = 10 parts, and C is 5 of them. 5/10 is 1/2."
+        }
+      ]
+    },
+    {
+      "order": 6,
+      "id": "RAT-p6",
+      "title": "Is it solid? What a ratio is",
+      "subtitle": "Mixed questions, no hints",
+      "concepts": [
+        "ar.ratio-parts"
+      ],
+      "check": true,
+      "ask": 6,
+      "passMark": 0.8,
+      "brief": "Six quick questions about everything in this skill, mixed. No hints about which step they come from.\n\nMissed one? You'll see which step to go over, and your next try has new questions. When you're right **and** quick, the skill is solid.",
+      "quiz": [
+        {
+          "id": "RAT-p6-q1",
+          "type": "number",
+          "prompt": "Sugar : flour is 2 : 5. You use 6 cups of sugar. How many cups of flour?",
+          "answer": 15,
+          "explanation": "6 ÷ 2 = 3 groups. 3 × 5 = 15.",
+          "step": "RAT-p1",
+          "seconds": 25
+        },
+        {
+          "id": "RAT-p6-q2",
+          "type": "number",
+          "prompt": "Pens : pencils is 4 : 7, and there are 28 pencils. How many pens?",
+          "answer": 16,
+          "explanation": "28 ÷ 7 = 4 groups. 4 × 4 = 16.",
+          "step": "RAT-p1",
+          "seconds": 25
+        },
+        {
+          "id": "RAT-p6-q3",
+          "type": "mcq",
+          "prompt": "There are 9 buses and 5 trains. What is trains : buses?",
+          "options": [
+            "9 : 5",
+            "5 : 9",
+            "5 : 14",
+            "9 : 14"
+          ],
+          "answer": 1,
+          "explanation": "Trains are named first, and there are 5.",
+          "step": "RAT-p2",
+          "seconds": 15
+        },
+        {
+          "id": "RAT-p6-q4",
+          "type": "number",
+          "prompt": "Won : lost is 7 : 3. In lost : won = 3 : ?, what is missing?",
+          "answer": 7,
+          "explanation": "Won goes second now, and won is 7.",
+          "step": "RAT-p2",
+          "seconds": 15
+        },
+        {
+          "id": "RAT-p6-q5",
+          "type": "number",
+          "prompt": "Make 42 : 28 as small as you can. ? : 2",
+          "answer": 3,
+          "explanation": "Divide both by 14: 42 ÷ 14 = 3 and 28 ÷ 14 = 2.",
+          "step": "RAT-p3",
+          "seconds": 20
+        },
+        {
+          "id": "RAT-p6-q6",
+          "type": "number",
+          "prompt": "One rope is 3 metres, another is 75 cm. First : second = ? : 1",
+          "answer": 4,
+          "explanation": "3 metres is 300 cm. 300 ÷ 75 = 4.",
+          "step": "RAT-p3",
+          "seconds": 30
+        },
+        {
+          "id": "RAT-p6-q7",
+          "type": "number",
+          "prompt": "A : B is 9 : 4. How many parts in all?",
+          "answer": 13,
+          "explanation": "9 + 4 = 13.",
+          "step": "RAT-p4",
+          "seconds": 12
+        },
+        {
+          "id": "RAT-p6-q8",
+          "type": "number",
+          "prompt": "A : B is 5 : 11. How many extra parts does B have?",
+          "answer": 6,
+          "explanation": "11 − 5 = 6.",
+          "step": "RAT-p4",
+          "seconds": 12
+        },
+        {
+          "id": "RAT-p6-q9",
+          "type": "mcq",
+          "prompt": "Red : blue is 4 : 5. What fraction of all the beads is red?",
+          "options": [
+            "4/5",
+            "4/9",
+            "5/9",
+            "5/4"
+          ],
+          "answer": 1,
+          "explanation": "4 + 5 = 9 parts, and red is 4 of them.",
+          "step": "RAT-p5",
+          "seconds": 20
+        },
+        {
+          "id": "RAT-p6-q10",
+          "type": "number",
+          "prompt": "3/8 of the seats are empty. In empty : full = 3 : ?, what is missing?",
+          "answer": 5,
+          "explanation": "The rest: 8 − 3 = 5.",
+          "step": "RAT-p5",
+          "seconds": 25
+        }
+      ]
+    },
+    {
+      "order": 7,
+      "id": "RAT-p7",
+      "title": "One part, from the total",
+      "subtitle": "Share it out",
+      "concepts": [
+        "ar.ratio-one-part"
+      ],
+      "passMark": 0.75,
+      "brief": "Tea : coffee is 5 : 3. Today the café sold **40 drinks in all**. How many drinks are in one box?\n\n## Try some numbers\n\n- tea: ■ ■ ■ ■ ■\n- coffee: ■ ■ ■\n\nWhat if each box held 1 drink? What if it held 2?\n\n| In each box | Teas | Coffees | In all |\n|---|---|---|---|\n| 1 | 5 | 3 | 8 |\n| 2 | 10 | 6 | 16 |\n| 3 | 15 | 9 | 24 |\n\nBefore you read on: which row would give 40 in all?\n\nLook at the first and last columns. \"In all\" is always **8 times** what's in one box. Of course it is: there are 8 boxes.\n\n## Go backwards\n\nSo 8 boxes hold 40 drinks, and we want one box.\n\n1. All the boxes: 5 + 3 = 8\n2. Those 8 boxes hold 40 drinks\n3. One box: 40 ÷ 8 = **5 drinks**\n\n## Check it\n\nPut 5 in every box. Teas: 5 × 5 = 25. Coffees: 3 × 5 = 15. Together: 25 + 15 = 40 ✓\n\nThe check takes a few seconds and catches nearly every mistake.\n\n## Why we want one box\n\nOne box is the key to the whole question. When you know what's in one box, you know what's in any number of boxes: the teas, the coffees, anything they ask.\n\n**The rule:** when you know the total, divide it by **all** the parts.\n\n*What if they don't tell you the total, but only how many teas?*",
+      "examples": [
+        {
+          "ask": "Red : blue is 2 : 5, with 28 beads in all. How many in one part?",
+          "steps": [
+            "All the parts: 2 + 5 = 7.",
+            "The 7 parts are the 28 beads.",
+            "28 ÷ 7 = **4 beads**.",
+            "Check: 8 red and 20 blue make 28 ✓"
+          ]
+        },
+        {
+          "ask": "₹240 is shared 2 : 3 : 7. How much is one part?",
+          "steps": [
+            "Three people now, but nothing else changes.",
+            "All the parts: 2 + 3 + 7 = 12.",
+            "240 ÷ 12 = **₹20**."
+          ]
+        },
+        {
+          "ask": "Cement : sand is 1 : 6, and the mix weighs 84 kg. How much is one part?",
+          "steps": [
+            "\"The mix\" is everything, so it's all the parts: 1 + 6 = 7.",
+            "84 ÷ 7 = **12 kg**."
+          ]
+        },
+        {
+          "ask": "A rope of 65 m is cut in the ratio 9 : 4. How long is one part?",
+          "steps": [
+            "The rope is the total. No one says \"in all\", but the pieces together make the rope.",
+            "All the parts: 9 + 4 = 13.",
+            "65 ÷ 13 = **5 m**."
+          ]
+        }
+      ],
+      "words": [],
+      "trap": {
+        "wrong": "5 : 3 and 40 drinks, so one part is 40 ÷ 5 = 8",
+        "why": "40 is tea **and** coffee, so it fills all 8 boxes, not only the 5 tea boxes.",
+        "right": "one part is 40 ÷ 8 = 5"
+      },
+      "quiz": [
+        {
+          "id": "RAT-p7-q1",
+          "type": "number",
+          "prompt": "Cats : dogs is 2 : 1, with 12 animals in all. How many in one part?",
+          "answer": 4,
+          "explanation": "2 + 1 = 3 parts. 12 ÷ 3 = 4."
+        },
+        {
+          "id": "RAT-p7-q2",
+          "type": "number",
+          "prompt": "Pens : pencils is 5 : 4, with 63 in all. How many in one part?",
+          "answer": 7,
+          "explanation": "5 + 4 = 9 parts. 63 ÷ 9 = 7."
+        },
+        {
+          "id": "RAT-p7-q3",
+          "type": "mcq",
+          "prompt": "Milk : water is 7 : 4, with 55 litres in all. Which sum gives one part?",
+          "options": [
+            "55 ÷ 7",
+            "55 ÷ 4",
+            "55 ÷ 11",
+            "55 ÷ 3"
+          ],
+          "answer": 2,
+          "explanation": "55 litres is everything, so it's all 7 + 4 = 11 parts."
+        },
+        {
+          "id": "RAT-p7-q4",
+          "type": "number",
+          "prompt": "A 96 cm ribbon is cut in the ratio 5 : 7. How many cm is one part?",
+          "answer": 8,
+          "explanation": "5 + 7 = 12 parts. 96 ÷ 12 = 8."
+        },
+        {
+          "id": "RAT-p7-q5",
+          "type": "number",
+          "prompt": "Three prizes are 1 : 2 : 5. Together they are ₹400. How many rupees is one part?",
+          "answer": 50,
+          "explanation": "1 + 2 + 5 = 8 parts. 400 ÷ 8 = 50."
+        },
+        {
+          "id": "RAT-p7-q6",
+          "type": "number",
+          "prompt": "Boys : girls is 8 : 7 in a school of 450. How many children are in one part?",
+          "answer": 30,
+          "explanation": "8 + 7 = 15 parts. 450 ÷ 15 = 30."
+        }
+      ],
+      "drill": "ratio-part-from-total"
+    },
+    {
+      "order": 8,
+      "id": "RAT-p8",
+      "title": "One part, from one side",
+      "subtitle": "They tell you only the teas",
+      "concepts": [
+        "ar.ratio-one-part"
+      ],
+      "passMark": 0.75,
+      "brief": "Tea : coffee is 5 : 3. Today the café sold **60 teas**. How many drinks are in one box?\n\nIs it 60 ÷ 8, like last time? Look at the picture before you decide.\n\n## Where do the 60 go?\n\n- tea: **■ ■ ■ ■ ■**\n- coffee: ■ ■ ■\n\nThe 60 are teas. Only teas. So they fill the 5 tea boxes, and nothing else. The coffee boxes aren't part of the 60.\n\n1. The tea boxes: 5\n2. Those 5 boxes hold 60 drinks\n3. One box: 60 ÷ 5 = **12 drinks**\n\n## Check it\n\nTeas: 5 × 12 = 60 ✓\n\nAnd now you know the coffees too, although nobody told you: 3 × 12 = 36. That works because **every box is the same**, on both rows.\n\n## Total or one side?\n\nThe two questions look almost the same:\n\n| The question says | It fills | One box |\n|---|---|---|\n| 120 **drinks** | all 8 | 120 ÷ 8 = 15 |\n| 120 **teas** | the 5 tea boxes | 120 ÷ 5 = 24 |\n\nOnly one word is different. That word decides everything. So read what the number **counts**: drinks, or teas?\n\n**The rule:** when you know one side, divide it by **that side's** parts.\n\n*The next kind tells you neither the total nor a side. It only says \"24 more\". Where does that go?*",
+      "examples": [
+        {
+          "ask": "Ravi : Meera is 2 : 7. Meera pays ₹630. How much is one part?",
+          "steps": [
+            "The ₹630 is Meera's, so it fills Meera's 7 boxes.",
+            "630 ÷ 7 = **₹90**."
+          ]
+        },
+        {
+          "ask": "Boys : girls is 4 : 5. There are 36 boys. How many in one part?",
+          "steps": [
+            "The 36 are boys, so they fill the 4 boy boxes.",
+            "36 ÷ 4 = **9**.",
+            "Check: 4 × 9 = 36 ✓"
+          ]
+        },
+        {
+          "ask": "Sand : cement : stone is 3 : 1 : 4. You use 12 bags of stone. How many bags in one part?",
+          "steps": [
+            "The 12 bags are stone, so they fill the 4 stone boxes.",
+            "12 ÷ 4 = **3 bags**."
+          ]
+        }
+      ],
+      "words": [],
+      "trap": {
+        "wrong": "5 : 3 and 60 teas, so one part is 60 ÷ 8",
+        "why": "60 counts only teas. The coffee boxes aren't in it.",
+        "right": "one part is 60 ÷ 5 = 12"
+      },
+      "quiz": [
+        {
+          "id": "RAT-p8-q1",
+          "type": "number",
+          "prompt": "Cats : dogs is 3 : 4, and there are 15 cats. How many in one part?",
+          "answer": 5,
+          "explanation": "Cats fill 3 boxes: 15 ÷ 3 = 5."
+        },
+        {
+          "id": "RAT-p8-q2",
+          "type": "number",
+          "prompt": "Cats : dogs is 3 : 4, and there are 28 dogs. How many in one part?",
+          "answer": 7,
+          "explanation": "Dogs fill 4 boxes: 28 ÷ 4 = 7."
+        },
+        {
+          "id": "RAT-p8-q3",
+          "type": "mcq",
+          "prompt": "Red : blue is 5 : 6. There are 55 **beads**. Which sum gives one part?",
+          "options": [
+            "55 ÷ 5",
+            "55 ÷ 6",
+            "55 ÷ 11",
+            "55 ÷ 1"
+          ],
+          "answer": 2,
+          "explanation": "55 counts all the beads, so it's all 11 boxes."
+        },
+        {
+          "id": "RAT-p8-q4",
+          "type": "number",
+          "prompt": "Red : blue is 5 : 6. There are 55 **red** beads. How many in one part?",
+          "answer": 11,
+          "explanation": "Red fills 5 boxes: 55 ÷ 5 = 11."
+        },
+        {
+          "id": "RAT-p8-q5",
+          "type": "number",
+          "prompt": "Juice : water is 2 : 9. There are 72 litres of water. How many litres in one part?",
+          "answer": 8,
+          "explanation": "Water fills 9 boxes: 72 ÷ 9 = 8."
+        },
+        {
+          "id": "RAT-p8-q6",
+          "type": "number",
+          "prompt": "A : B : C is 3 : 5 : 8. B gets ₹250. How many rupees is one part?",
+          "answer": 50,
+          "explanation": "B fills 5 boxes: 250 ÷ 5 = 50."
+        }
+      ]
+    },
+    {
+      "order": 9,
+      "id": "RAT-p9",
+      "title": "What if you only know how many more?",
+      "subtitle": "One part, from the difference",
+      "concepts": [
+        "ar.ratio-one-part"
+      ],
+      "passMark": 0.75,
+      "brief": "Tea : coffee is 5 : 3. Today the café sold **24 more teas than coffees**. How many drinks are in one box?\n\nLeave the 24 for now. We start with something smaller.\n\n## Fill the boxes yourself\n\n- tea: ■ ■ ■ ■ ■\n- coffee: ■ ■ ■\n\nSuppose each box holds 1 drink. That's 5 teas and 3 coffees, so 2 more teas.\n\nNow put 2 drinks in each box. That's 10 teas and 6 coffees, so 4 more teas.\n\nBefore you look at the table: with 3 drinks in each box, how many more teas?\n\n| In each box | Teas | Coffees | More teas |\n|---|---|---|---|\n| 1 | 5 | 3 | 2 |\n| 2 | 10 | 6 | 4 |\n| 3 | 15 | 9 | 6 |\n| 10 | 50 | 30 | 20 |\n\nLook at the first and last columns. \"More teas\" is always **2 times** what's in a box.\n\n## Why always 2?\n\nPair the boxes up, one tea box with one coffee box:\n\n- tea: ■ ■ ■ **■ ■**\n- coffee: ■ ■ ■\n\nThree pairs match. In each pair, tea and coffee have the same number of drinks, so those boxes don't put tea ahead.\n\nOnly the 2 boxes without a partner do that. These are the extra boxes: 5 − 3 = 2.\n\n## Back to the 24\n\n\"24 more teas\" means the extra boxes hold 24 drinks.\n\n1. Extra boxes: 5 − 3 = 2\n2. Those 2 boxes hold 24 drinks\n3. One box: 24 ÷ 2 = **12 drinks**\n\n## Check it\n\nTea is 5 × 12 = 60. Coffee is 3 × 12 = 36. The difference is 60 − 36 = 24 ✓\n\n## Other ways to say it\n\n*less than*, *the difference is*, *gets ₹60 extra*, *older by*, *taller by*. All of them talk about the extra boxes.\n\n**The rule:** when you know the **difference**, divide it by the **extra** parts.\n\n*You know three kinds now: total, one side, difference. In a real question, nobody tells you which one it is.*",
+      "examples": [
+        {
+          "ask": "Ravi : Meera is 2 : 7. Ravi has ₹40 **less** than Meera. How much is one part?",
+          "steps": [
+            "\"₹40 less\" is still a difference. Meera is ahead by ₹40.",
+            "Extra boxes: 7 − 2 = 5.",
+            "40 ÷ 5 = **₹8**.",
+            "Check: ₹16 and ₹56, and 56 − 16 = 40 ✓"
+          ]
+        },
+        {
+          "ask": "A mother and son have ages 9 : 4. She was 25 when he was born. How many years is one part?",
+          "steps": [
+            "She was 25 when he was 0, so she is always 25 years older. That's the difference.",
+            "Extra boxes: 9 − 4 = 5.",
+            "25 ÷ 5 = **5 years**.",
+            "Check: 45 and 20, and 45 − 20 = 25 ✓"
+          ]
+        },
+        {
+          "ask": "Three prizes are 5 : 6 : 9. The largest is ₹84 more than the smallest. How much is one part?",
+          "steps": [
+            "Which two are compared? The 9 and the 5. Leave the 6 out.",
+            "Extra boxes: 9 − 5 = 4.",
+            "84 ÷ 4 = **₹21**."
+          ]
+        },
+        {
+          "ask": "Tea : coffee is 6 : 5, with 14 more teas. How many drinks in one part?",
+          "steps": [
+            "Extra boxes: 6 − 5 = 1.",
+            "One box holds all 14, so one part is **14**. Nothing to divide."
+          ]
+        }
+      ],
+      "words": [],
+      "trap": {
+        "wrong": "5 : 3 and 24 more teas, so one part is 24 ÷ 8 = 3",
+        "why": "24 is not all the drinks. Check it: 15 teas and 9 coffees is only 6 more.",
+        "right": "one part is 24 ÷ 2 = 12"
+      },
+      "quiz": [
+        {
+          "id": "RAT-p9-q1",
+          "type": "number",
+          "prompt": "Cats : dogs is 3 : 1. There are 10 more cats than dogs. How many in one part?",
+          "answer": 5,
+          "explanation": "3 − 1 = 2 extra parts. 10 ÷ 2 = 5."
+        },
+        {
+          "id": "RAT-p9-q2",
+          "type": "number",
+          "prompt": "Pens : pencils is 7 : 4. There are 18 more pens. How many in one part?",
+          "answer": 6,
+          "explanation": "7 − 4 = 3 extra parts. 18 ÷ 3 = 6."
+        },
+        {
+          "id": "RAT-p9-q3",
+          "type": "number",
+          "prompt": "A : B is 4 : 9. A has ₹60 less than B. How many rupees is one part?",
+          "answer": 12,
+          "explanation": "9 − 4 = 5 extra parts. 60 ÷ 5 = 12."
+        },
+        {
+          "id": "RAT-p9-q4",
+          "type": "mcq",
+          "prompt": "Apples : pears is 8 : 3, with 35 more apples. Which boxes are the 35?",
+          "options": [
+            "all 11",
+            "the 8 apple boxes",
+            "the 5 extra ones",
+            "the 3 pear boxes"
+          ],
+          "answer": 2,
+          "explanation": "\"More\" is the extra boxes: 8 − 3 = 5."
+        },
+        {
+          "id": "RAT-p9-q5",
+          "type": "number",
+          "prompt": "Two towers are 11 : 8. One is 36 m taller. How many metres is one part?",
+          "answer": 12,
+          "explanation": "11 − 8 = 3 extra parts. 36 ÷ 3 = 12."
+        },
+        {
+          "id": "RAT-p9-q6",
+          "type": "number",
+          "prompt": "Three heights are 3 : 4 : 7. The tallest is 48 cm more than the shortest. How many cm is one part?",
+          "answer": 12,
+          "explanation": "Compare 7 and 3: 4 extra parts. 48 ÷ 4 = 12."
+        }
+      ],
+      "drill": "ratio-part-from-difference"
+    },
+    {
+      "order": 10,
+      "id": "RAT-p10",
+      "title": "Which boxes is my number?",
+      "subtitle": "See the kind before you solve",
+      "concepts": [
+        "ar.ratio-one-part"
+      ],
+      "passMark": 0.75,
+      "brief": "Read these four questions. **Don't solve them.** Tea : coffee is 5 : 3 in all of them.\n\n- The café sold 120 drinks in all.\n- The café sold 120 more teas than coffees.\n- The café sold 120 teas.\n- The café sold 120 coffees.\n\nThe ratio is the same. The number is the same. Will the answers be the same?\n\n## Four different answers\n\n| The question says | Which boxes? | One box |\n|---|---|---|\n| 120 drinks **in all** | all 8 | 120 ÷ 8 = 15 |\n| 120 **more** teas than coffees | the 2 extra | 120 ÷ 2 = 60 |\n| 120 **teas** | the 5 tea boxes | 120 ÷ 5 = 24 |\n| 120 **coffees** | the 3 coffee boxes | 120 ÷ 3 = 40 |\n\nDividing is the easy bit. Choosing the boxes is the thinking. If you choose the right boxes, the rest is one small division.\n\n## One question to ask yourself\n\nPeople who are quick with ratios don't calculate faster. They ask one thing before anything else:\n\n**Which boxes is this number?**\n\n## Clues, and where they fool you\n\n| You read | Usually |\n|---|---|\n| in all, total, together, the mix, shared, split | all the boxes |\n| more, less, older, taller, the difference | the extra boxes |\n| only one name: \"36 boys\", \"Meera pays ₹630\" | that side's boxes |\n\nClues help, but don't trust them alone. \"Meera and Ravi **together** pay ₹90\" is the total. \"Meera pays ₹90 **more** than last month\" isn't about Ravi at all. So look at the picture, and put the number where it belongs.\n\n**The rule:** before you divide, say which boxes the number fills.\n\n*Then comes the check for this skill. Right and quick, and finding one part is yours.*",
+      "examples": [
+        {
+          "ask": "Pens : pencils is 7 : 4, and there are 33 more pens. Which boxes?",
+          "steps": [
+            "33 is a difference.",
+            "**The 3 extra boxes**: 7 − 4 = 3."
+          ]
+        },
+        {
+          "ask": "₹720 is split between two people, 4 : 5. Which boxes?",
+          "steps": [
+            "The ₹720 is what they share, so it's everything.",
+            "**All 9 boxes**: 4 + 5 = 9."
+          ]
+        },
+        {
+          "ask": "Milk : water is 2 : 3, and there are 18 litres of water. Which boxes?",
+          "steps": [
+            "18 is only the water.",
+            "**The 3 water boxes**."
+          ]
+        },
+        {
+          "ask": "Father and daughter are 7 : 2, and he is 30 years older. Which boxes?",
+          "steps": [
+            "\"Older\" is a difference.",
+            "**The 5 extra boxes**: 7 − 2 = 5."
+          ]
+        }
+      ],
+      "words": [],
+      "trap": {
+        "wrong": "\"Boys : girls is 3 : 5, with 40 girls\", so 40 ÷ 8",
+        "why": "I saw a ratio and a number, and used the total without looking. 40 counts only girls.",
+        "right": "40 fills the 5 girl boxes: 40 ÷ 5 = 8"
+      },
+      "quiz": [
+        {
+          "id": "RAT-p10-q1",
+          "type": "mcq",
+          "prompt": "A : B is 5 : 2. Together they have ₹84. Which boxes is the 84?",
+          "options": [
+            "5",
+            "2",
+            "7",
+            "3"
+          ],
+          "answer": 2,
+          "explanation": "Together is all of them: 5 + 2 = 7."
+        },
+        {
+          "id": "RAT-p10-q2",
+          "type": "number",
+          "prompt": "A : B is 5 : 2. A has ₹84 more than B. How many boxes is the 84?",
+          "answer": 3,
+          "explanation": "The extra boxes: 5 − 2 = 3."
+        },
+        {
+          "id": "RAT-p10-q3",
+          "type": "number",
+          "prompt": "A : B is 5 : 2. B has ₹84. How many boxes is the 84?",
+          "answer": 2,
+          "explanation": "B's own boxes: 2."
+        },
+        {
+          "id": "RAT-p10-q4",
+          "type": "number",
+          "prompt": "Salt : water is 1 : 9, and the drink weighs 500 g. How many boxes is the 500?",
+          "answer": 10,
+          "explanation": "The drink is salt and water: 1 + 9 = 10."
+        },
+        {
+          "id": "RAT-p10-q5",
+          "type": "number",
+          "prompt": "Two cities are 8 : 5 in size. The small one has 5,000 fewer people. How many boxes is the 5,000?",
+          "answer": 3,
+          "explanation": "Fewer is a difference: 8 − 5 = 3."
+        },
+        {
+          "id": "RAT-p10-q6",
+          "type": "mcq",
+          "prompt": "Boys : girls is 6 : 7. Which question needs 91 ÷ 13?",
+          "options": [
+            "There are 91 boys",
+            "There are 91 girls",
+            "There are 91 children",
+            "There are 91 more girls"
+          ],
+          "answer": 2,
+          "explanation": "13 is all the boxes, 6 + 7, so 91 must be all the children."
+        }
+      ]
+    },
+    {
+      "order": 11,
+      "id": "RAT-p11",
+      "title": "Is it solid? Finding one part",
+      "subtitle": "Mixed questions, no hints",
+      "concepts": [
+        "ar.ratio-one-part"
+      ],
+      "check": true,
+      "ask": 6,
+      "passMark": 0.8,
+      "brief": "Six questions, mixed: totals, one side, differences. Nobody tells you which is which.\n\nAsk yourself each time: **which boxes is my number?**",
+      "quiz": [
+        {
+          "id": "RAT-p11-q1",
+          "type": "number",
+          "prompt": "Tea : coffee is 7 : 2, with 72 drinks in all. How many in one part?",
+          "answer": 8,
+          "explanation": "7 + 2 = 9 parts. 72 ÷ 9 = 8.",
+          "step": "RAT-p7",
+          "seconds": 30
+        },
+        {
+          "id": "RAT-p11-q2",
+          "type": "number",
+          "prompt": "₹780 is shared 3 : 4 : 6. How many rupees is one part?",
+          "answer": 60,
+          "explanation": "3 + 4 + 6 = 13 parts. 780 ÷ 13 = 60.",
+          "step": "RAT-p7",
+          "seconds": 30
+        },
+        {
+          "id": "RAT-p11-q3",
+          "type": "number",
+          "prompt": "Red : blue is 4 : 9, and there are 63 blue beads. How many in one part?",
+          "answer": 7,
+          "explanation": "Blue fills 9 boxes: 63 ÷ 9 = 7.",
+          "step": "RAT-p8",
+          "seconds": 20
+        },
+        {
+          "id": "RAT-p11-q4",
+          "type": "number",
+          "prompt": "Boys : girls is 6 : 5, and there are 72 boys. How many in one part?",
+          "answer": 12,
+          "explanation": "Boys fill 6 boxes: 72 ÷ 6 = 12.",
+          "step": "RAT-p8",
+          "seconds": 20
+        },
+        {
+          "id": "RAT-p11-q5",
+          "type": "number",
+          "prompt": "Ravi : Meera is 3 : 8. Ravi has ₹75 less. How many rupees is one part?",
+          "answer": 15,
+          "explanation": "8 − 3 = 5 extra parts. 75 ÷ 5 = 15.",
+          "step": "RAT-p9",
+          "seconds": 25
+        },
+        {
+          "id": "RAT-p11-q6",
+          "type": "number",
+          "prompt": "Two ages are 11 : 5, and the difference is 24 years. How many years is one part?",
+          "answer": 4,
+          "explanation": "11 − 5 = 6 extra parts. 24 ÷ 6 = 4.",
+          "step": "RAT-p9",
+          "seconds": 25
+        },
+        {
+          "id": "RAT-p11-q7",
+          "type": "number",
+          "prompt": "Three ropes are 2 : 5 : 9. The longest is 63 m longer than the shortest. How many metres is one part?",
+          "answer": 9,
+          "explanation": "9 − 2 = 7 extra parts. 63 ÷ 7 = 9.",
+          "step": "RAT-p9",
+          "seconds": 30
+        },
+        {
+          "id": "RAT-p11-q8",
+          "type": "mcq",
+          "prompt": "A : B is 9 : 4, and A has 65 more. Which sum gives one part?",
+          "options": [
+            "65 ÷ 13",
+            "65 ÷ 9",
+            "65 ÷ 5",
+            "65 ÷ 4"
+          ],
+          "answer": 2,
+          "explanation": "\"More\" is the extra boxes: 9 − 4 = 5.",
+          "step": "RAT-p10",
+          "seconds": 20
+        },
+        {
+          "id": "RAT-p11-q9",
+          "type": "mcq",
+          "prompt": "A : B is 7 : 3. Which question needs 210 ÷ 10?",
+          "options": [
+            "A has 210",
+            "B has 210",
+            "They have 210 together",
+            "A has 210 more"
+          ],
+          "answer": 2,
+          "explanation": "10 is all the boxes, 7 + 3.",
+          "step": "RAT-p10",
+          "seconds": 20
+        }
+      ]
+    },
+    {
+      "order": 12,
+      "id": "RAT-p12",
+      "title": "From one part to the answer",
+      "subtitle": "What did they really ask for?",
+      "concepts": [
+        "ar.ratio-use"
+      ],
+      "passMark": 0.75,
+      "brief": "Tea : coffee is 5 : 3, and you found that one part is **12 drinks**. Well done. But the question was: how many drinks in all?\n\n12 isn't the answer. It's the key to the answer.\n\n## Go back to the picture\n\n- tea: ■ ■ ■ ■ ■\n- coffee: ■ ■ ■\n\nNow you know that every box holds 12. So you can answer anything. You only have to ask: **which boxes do they want?**\n\n| They ask for | Boxes | Answer |\n|---|---|---|\n| the teas | 5 | 5 × 12 = 60 |\n| the coffees | 3 | 3 × 12 = 36 |\n| all the drinks | 5 + 3 = 8 | 8 × 12 = 96 |\n| how many more teas | 5 − 3 = 2 | 2 × 12 = 24 |\n\n## A short cut you've already earned\n\nLook at \"all the drinks\". You could find the teas, then the coffees, then add: 60 + 36 = 96. That's right.\n\nOr you count the boxes first, 8, and multiply once: 8 × 12 = 96. Same answer, one step instead of three.\n\n**The rule:** count the boxes they ask for, then multiply by one part.\n\n*You have all the steps now. Next, we put them together.*",
+      "examples": [
+        {
+          "ask": "Red : blue is 2 : 5. One part is 4 beads. How many are blue?",
+          "steps": [
+            "Blue has 5 boxes.",
+            "5 × 4 = **20 beads**."
+          ]
+        },
+        {
+          "ask": "Ravi : Meera is 2 : 7. One part is ₹90. How much is the whole bill?",
+          "steps": [
+            "The whole bill is every box: 2 + 7 = 9.",
+            "9 × 90 = **₹810**."
+          ]
+        },
+        {
+          "ask": "Two ages are 9 : 5. One part is 5 years. How much older is the first person?",
+          "steps": [
+            "\"How much older\" is the extra boxes: 9 − 5 = 4.",
+            "4 × 5 = **20 years**."
+          ]
+        },
+        {
+          "ask": "A : B : C is 2 : 3 : 7. One part is ₹20. How much do A and B have together?",
+          "steps": [
+            "A and B together: 2 + 3 = 5 boxes.",
+            "5 × 20 = **₹100**. C isn't asked for, so leave C out."
+          ]
+        }
+      ],
+      "words": [],
+      "trap": {
+        "wrong": "One part is 12, so the answer is 12",
+        "why": "12 is what one box holds. The question asked for all 8 boxes.",
+        "right": "8 × 12 = 96 drinks"
+      },
+      "quiz": [
+        {
+          "id": "RAT-p12-q1",
+          "type": "number",
+          "prompt": "Cats : dogs is 3 : 2. One part is 4. How many cats?",
+          "answer": 12,
+          "explanation": "Cats have 3 boxes: 3 × 4 = 12."
+        },
+        {
+          "id": "RAT-p12-q2",
+          "type": "number",
+          "prompt": "Cats : dogs is 3 : 2. One part is 4. How many animals in all?",
+          "answer": 20,
+          "explanation": "All 5 boxes: 5 × 4 = 20."
+        },
+        {
+          "id": "RAT-p12-q3",
+          "type": "number",
+          "prompt": "Pens : pencils is 7 : 4. One part is 6. How many **more** pens than pencils?",
+          "answer": 18,
+          "explanation": "3 extra boxes: 3 × 6 = 18."
+        },
+        {
+          "id": "RAT-p12-q4",
+          "type": "mcq",
+          "prompt": "Apples : pears is 5 : 8, and one part is 11. They ask for all the fruit. Which boxes?",
+          "options": [
+            "5",
+            "8",
+            "13",
+            "3"
+          ],
+          "answer": 2,
+          "explanation": "All the fruit is every box: 5 + 8 = 13."
+        },
+        {
+          "id": "RAT-p12-q5",
+          "type": "number",
+          "prompt": "A : B is 4 : 9. One part is ₹15. How many rupees do they have together?",
+          "answer": 195,
+          "explanation": "13 boxes: 13 × 15 = 195."
+        },
+        {
+          "id": "RAT-p12-q6",
+          "type": "number",
+          "prompt": "A : B : C is 5 : 6 : 9. One part is ₹21. How many rupees is the largest?",
+          "answer": 189,
+          "explanation": "9 boxes: 9 × 21 = 189."
+        },
+        {
+          "id": "RAT-p12-q7",
+          "type": "number",
+          "prompt": "A : B : C is 5 : 6 : 9. One part is ₹21. How many rupees do B and C have together?",
+          "answer": 315,
+          "explanation": "6 + 9 = 15 boxes: 15 × 21 = 315."
+        }
+      ],
+      "drill": "ratio-total-from-part"
+    },
+    {
+      "order": 13,
+      "id": "RAT-p13",
+      "title": "All the steps together",
+      "subtitle": "From the question to the answer",
+      "concepts": [
+        "ar.ratio-use"
+      ],
+      "passMark": 0.75,
+      "brief": "A café sells tea and coffee. For every **5 teas**, it sells **3 coffees**.\n\nToday it sold **24 more teas than coffees**. How many drinks did it sell in all?\n\nYou know every step of this now. Let's walk through it once, slowly, from the question to the answer.\n\n## Step 1: See the ratio as boxes\n\n\"5 teas for every 3 coffees\" is **tea : coffee = 5 : 3**. Draw it as boxes:\n\n- tea: ■ ■ ■ ■ ■\n- coffee: ■ ■ ■\n\nEvery box holds the same number of drinks.\n\nWe don't know how many drinks are in a box yet. It could be 2, or 10, or 50. That number is what we're looking for.\n\n## Step 2: Find the extra boxes\n\nPut the two rows side by side. The first 3 boxes match. Tea has some left over:\n\n- tea: ■ ■ ■ **■ ■**\n- coffee: ■ ■ ■\n\nTea has 5 − 3 = **2 extra boxes**.\n\n## Step 3: Match the boxes to the real number\n\nNow read the question again: there were **24 more teas** than coffees.\n\nWhere are those 24 extra teas in the picture? They are the 2 extra boxes. Nothing else is extra.\n\nSo **2 boxes = 24 drinks**.\n\nThis is the most important step. You have the same thing in two ways: in boxes, and in drinks.\n\n## Step 4: Find one box\n\n2 boxes hold 24 drinks, and both boxes are the same size.\n\nSo 1 box holds 24 ÷ 2 = **12 drinks**.\n\n## Step 5: Answer the question\n\nThe question asks for all the drinks. Count all the boxes: 5 + 3 = 8.\n\nEach box holds 12 drinks: 8 × 12 = **96 drinks**.\n\n## Check it\n\n- tea: 5 × 12 = 60\n- coffee: 3 × 12 = 36\n- 60 − 36 = 24 more teas ✓\n- 60 + 36 = 96 drinks ✓\n\n## The rule\n\nEvery question of this kind goes the same way:\n\n1. **What real number do I know?**\n2. **How many boxes is it?**\n3. **Divide.** That's one box.\n4. **Multiply** by the boxes the question asks for.\n\nOnly step 2 needs thinking:\n\n| The question tells you | For 5 : 3, that is |\n|---|---|\n| the total | 5 + 3 = 8 boxes |\n| how many more | 5 − 3 = 2 boxes |\n| the tea | 5 boxes |\n| the coffee | 3 boxes |\n\n## Mistakes to avoid\n\n- **Dividing by the wrong boxes.** \"24 more\" is not all 8 boxes. 24 ÷ 8 = 3 is wrong, because 24 is only the 2 extra boxes.\n- **Stopping too early.** 12 is one box, not the answer. Read again what the question asks for.\n- **Mixing up the order.** Tea : coffee = 5 : 3 means tea has the 5.\n\n**To remember: which boxes is my number?**\n\n*Next: what if three people share?*",
+      "examples": [
+        {
+          "ask": "Red : blue is 2 : 5. There are 28 beads in all. How many are blue?",
+          "steps": [
+            "What number do I know? All the beads: 28.",
+            "Which boxes is that? All of them: 2 + 5 = 7.",
+            "One box: 28 ÷ 7 = 4.",
+            "They ask for blue, 5 boxes: 5 × 4 = **20 beads**."
+          ]
+        },
+        {
+          "ask": "Ravi : Meera is 2 : 7. Meera pays ₹630. How much is the whole bill?",
+          "steps": [
+            "What number do I know? Meera's share: ₹630.",
+            "Which boxes is that? Meera's 7.",
+            "One box: 630 ÷ 7 = ₹90.",
+            "They ask for the whole bill, 9 boxes: 9 × 90 = **₹810**."
+          ]
+        },
+        {
+          "ask": "Two numbers are 5 : 9. One is 36 more than the other. What is the larger one?",
+          "steps": [
+            "What number do I know? The difference: 36.",
+            "Which boxes is that? The extra ones: 9 − 5 = 4.",
+            "One box: 36 ÷ 4 = 9.",
+            "They ask for the larger, 9 boxes: 9 × 9 = **81**."
+          ]
+        }
+      ],
+      "words": [],
+      "trap": {
+        "wrong": "5 : 3 and 24 more teas, so one part is 24 ÷ 8 = 3",
+        "why": "24 is not all the drinks. It is only the **extra** teas, which are 5 − 3 = 2 parts.",
+        "right": "one part is 24 ÷ 2 = 12"
+      },
+      "quiz": [
+        {
+          "id": "RAT-p13-q1",
+          "type": "mcq",
+          "prompt": "Cats : dogs is 4 : 3. There are 35 animals **in all**. Which boxes are the 35?",
+          "options": [
+            "4 boxes",
+            "3 boxes",
+            "7 boxes",
+            "1 box"
+          ],
+          "answer": 2,
+          "explanation": "35 is all the animals, so it's all the boxes: 4 + 3 = 7."
+        },
+        {
+          "id": "RAT-p13-q2",
+          "type": "mcq",
+          "prompt": "Cats : dogs is 7 : 4. There are 15 **more cats than dogs**. Which boxes are the 15?",
+          "options": [
+            "11 boxes",
+            "3 boxes",
+            "7 boxes",
+            "4 boxes"
+          ],
+          "answer": 1,
+          "explanation": "15 is only the extra cats: 7 − 4 = 3 boxes."
+        },
+        {
+          "id": "RAT-p13-q3",
+          "type": "number",
+          "prompt": "Cats : dogs is 7 : 4. There are 15 more cats than dogs. How many animals are in **one box**?",
+          "answer": 5,
+          "explanation": "15 is the 3 extra boxes. 15 ÷ 3 = 5."
+        },
+        {
+          "id": "RAT-p13-q4",
+          "type": "number",
+          "prompt": "Pens : pencils is 3 : 2. There are 40 in all. How many are in **one box**?",
+          "answer": 8,
+          "explanation": "40 is all 5 boxes. 40 ÷ 5 = 8."
+        },
+        {
+          "id": "RAT-p13-q5",
+          "type": "number",
+          "prompt": "Pens : pencils is 3 : 2. There are 40 in all. How many are **pens**?",
+          "answer": 24,
+          "explanation": "One box is 40 ÷ 5 = 8. Pens have 3 boxes: 3 × 8 = 24."
+        },
+        {
+          "id": "RAT-p13-q6",
+          "type": "number",
+          "prompt": "Apples : pears is 4 : 9. There are 36 **apples**. How many pears are there?",
+          "answer": 81,
+          "explanation": "36 is the 4 apple boxes, so one box is 9. Pears have 9 boxes: 9 × 9 = 81."
+        },
+        {
+          "id": "RAT-p13-q7",
+          "type": "number",
+          "prompt": "Adults : children is 8 : 3. There are 30 more adults than children. How many **people** are there?",
+          "answer": 66,
+          "explanation": "30 is the 8 − 3 = 5 extra boxes, so one box is 6. In all there are 11 boxes: 11 × 6 = 66."
+        },
+        {
+          "id": "RAT-p13-q8",
+          "type": "number",
+          "prompt": "Two friends share some money 5 : 9. One gets ₹60 more than the other. How much does the friend with **less** get, in rupees?",
+          "answer": 75,
+          "explanation": "60 is the 9 − 5 = 4 extra boxes, so one box is 15. The smaller share is 5 boxes: 5 × 15 = ₹75."
+        }
+      ]
+    },
+    {
+      "order": 14,
+      "id": "RAT-p14",
+      "title": "Three people, or more",
+      "concepts": [
+        "ar.ratio-use"
+      ],
+      "planned": true
+    },
+    {
+      "order": 15,
+      "id": "RAT-p15",
+      "title": "Is it solid? Solving ratio questions",
+      "concepts": [
+        "ar.ratio-use"
+      ],
+      "planned": true
+    },
+    {
+      "order": 16,
+      "id": "RAT-p16",
+      "title": "Only one side changes",
+      "concepts": [
+        "ar.ratio"
+      ],
+      "planned": true
+    },
+    {
+      "order": 17,
+      "id": "RAT-p17",
+      "title": "Things move from one to the other",
+      "concepts": [
+        "ar.ratio"
+      ],
+      "planned": true
+    },
+    {
+      "order": 18,
+      "id": "RAT-p18",
+      "title": "Both sides change",
+      "concepts": [
+        "ar.ratio"
+      ],
+      "planned": true
+    },
+    {
+      "order": 19,
+      "id": "RAT-p19",
+      "title": "Is it solid? Ratios that change",
+      "concepts": [
+        "ar.ratio"
+      ],
+      "planned": true
+    }
+  ],
+  "skills": [
+    {
+      "id": "ar.ratio-parts",
+      "title": "What a ratio is",
+      "can": "say what 5 : 3 means, draw it, and count its parts"
+    },
+    {
+      "id": "ar.ratio-one-part",
+      "title": "Finding one part",
+      "can": "find one part from a total, one side or a difference",
+      "uses": [
+        "What a ratio is",
+        "dividing"
+      ]
+    },
+    {
+      "id": "ar.ratio-use",
+      "title": "Solving ratio questions",
+      "can": "go from any ratio question to its answer, alone",
+      "uses": [
+        "Finding one part",
+        "multiplying"
+      ]
+    },
+    {
+      "id": "ar.ratio",
+      "title": "Ratios that change",
+      "can": "handle a ratio when something is added, taken away or moved",
+      "uses": [
+        "Solving ratio questions",
+        "spotting what stayed the same"
+      ]
+    }
+  ]
+}

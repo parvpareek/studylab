@@ -16,6 +16,8 @@ A skill is **new → can do it alone → automatic → still there later**. Only
 3. **Everything under it is solid** → the next new skill. The one that helps their goal most.
 4. **Several skills are solid** → something that mixes them, up to the real thing they came for.
 
+**A hard task is small skills put together.** Make each one solid from the bottom up; putting two together is a skill of its own.
+
 If they fail at something, a skill underneath is weak, or missing from the tree. Find it. Don't explain the big thing again.
 
 **What a skill is, is a fact. Where it sits is a best guess.** If a real task needs a skill, it stays. Its links and place move when the learner shows a better way.
@@ -64,6 +66,12 @@ trap before they fall into it, and collect it where they can find it again (**My
 Something works at the end of every part. Name exactly what they can do now. Never empty praise, and never a pass they didn't earn.
 
 ## Solid, without going slow
+
+- **Teach it slowly, practise it fast.** Speed comes from practice, never from a shorter explanation. A shortcut only makes sense to someone who has the idea, and the words for it.
+  Someone who knows it already skips ahead with one tap. Someone who got lost can't.
+
+- **Some skills have a speed.** If later skills use it many times without thinking (3/8 as a percentage, 7 × 12, reading a `for` line), knowing it isn't enough: it must be quick.
+  Give it a drill with a goal in seconds. Still slow after a few days? Something *underneath* is slow. Go down one step, make that quick, come back up.
 
 - **The practice adjusts itself.** Two exercises right the first time, without a hint, and the app makes the repeats optional.
 - **Never stuck.** After five tries they can leave one exercise for later and go on. It comes back in Practice.

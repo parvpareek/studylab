@@ -424,6 +424,6 @@ def for_browser(exam, cur, events: list = (), mods: list = (), state: dict | Non
     concepts = [k for k in (cur or {}).get("concepts") or [] if isinstance(k, dict)] if isinstance(cur, dict) else []
     states = skill_states(cur, list(events), list(mods), state or {}, load_bank())
     subject = {t.get("id"): t.get("subject") or t.get("name") for t in cur.get("tracks") or [] if isinstance(t, dict)} if isinstance(cur, dict) else {}
-    return {"rev": bank_rev(), "exam": ok and {k: ok.get(k) for k in ("name", "goal", "sections", "locked_sections")},
-            "skills": [{"id": k.get("id"), "title": k.get("title"), "track": k.get("track"), "weight": k.get("weight") or 0, "subject": subject.get(k.get("track")),
+    return {"rev": bank_rev(), "questions": len(load_bank()["questions"]), "exam": ok and {k: ok.get(k) for k in ("name", "goal", "sections", "locked_sections")},
+            "skills": [{"id": k.get("id"), "title": k.get("title"), "track": k.get("track"), "weight": k.get("weight") or 0, "prereqs": k.get("prereqs") or [], "subject": subject.get(k.get("track")),
                         **states[k.get("id")]} for k in concepts]}

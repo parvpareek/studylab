@@ -168,6 +168,10 @@ In a parts module the top level keeps `id`, `track`, `title`, `subtitle`, `order
 | | **`quiz`** | array | ≥1 question. 3–8 accepted (warning outside that range). With 4 questions, set `passMark` to 0.75 so one miss still passes (a warning says so if you don't). |
 | | `challenges` | array | Optional, same shape as flat challenges. Once a part has code, 6–10 small ones, easy to harder. |
 | | `trap` | object | Optional. The one mistake people really make here: `{"wrong": "code", "why": "one plain sentence", "right": "code"}`. Shown side by side under the brief, and collected on the **My words** page. |
+| | `examples` | array | Optional. `[{"ask", "steps": [two or more lines]}]`: worked examples, revealed one line at a time; the next one on request. |
+| | `drill` | string | Optional. A drill id from the bank, offered when the part is passed until one round is quick that day. |
+| | `check`, `ask` | bool, number | Optional. A skill check: `ask` questions per round, least-asked first, spread over the steps. Its questions need `step` (a part id) and `seconds`. Passed with a median right answer within 1.5× `seconds` = solid. |
+| | (lesson) `skills` | array | Optional. `[{"id", "title", "can", "uses"}]`: groups the parts by their first concept, in order. |
 | | `words` | array | Optional. `[{"word": "operator", "means": "a sign that does a job, like `+`"}]`. Shown in a box under the brief; listed by `labctl words`. Optional `also`: other answers to accept when they type it (`["text"]`). Optional `later` (what the simple version leaves out) and `later_in` (the concept that goes deeper) are notes for the tutor: `next --json` returns them as `already_met` when that concept is up. |
 | | `order` | number | Sort key; defaults to array position. Decimals are fine: `3.5` adds a part between 3 and 4. |
 | | `subtitle` | string | |
@@ -337,8 +341,8 @@ lesson that owns the question or challenge, even during spaced review.
 | `code_run` | `lesson_id, challenge_id, passed, attempt, elapsed_ms, error` | every run (server-side). `attempt` counts all runs of that challenge in the log. `mode: "review"` = written again from the Reviews page. |
 | `lesson_finished` | `lesson_id` | first Finish lesson click |
 | `explain` | `lesson_id, text` | no longer written; older courses may have some |
-| `feel` | `lesson_id, rating` (`too_easy`\|`just_right`\|`too_hard`), optional `part_id` | "How did that feel?" after a quiz and on the wrap-up. A fact for the tutor's pace judgment. |
-| `drill_finished` | `drill_id, concept, right, total, median_ms, target_ms, good, automatic` | One round of a speed drill. `good`: 90% right and fast enough. |
+| `feel` | `lesson_id, rating` (`too_easy`\|`just_right`\|`too_fast`\|`too_hard`), optional `part_id` | "How did that feel?" after a quiz and on the wrap-up. A fact for the tutor's pace judgment. |
+| `drill_finished` | `drill_id, concept, right, total, median_ms, target_ms, good, automatic, stuck, hard` | One round of a speed drill. `stuck`: three weak rounds over two days or more, hardly quicker. `hard`: the prompts that were wrong or slow. `good`: 90% right and fast enough. |
 | `why` | `question_id, mode, reason, note` | What the learner says happened: `reason` is `didnt_know` \| `slip` \| `guessed` \| `no_time` \| `skipped` or null, `note` is their own words. The latest one counts. A right answer marked `guessed` is read as not known. |
 | `test_finished` | `name, score, max, right, wrong, skipped, partly, lost_to_wrong, sections, skipped_ids, slow_ids` | A timed test. Its answers are also logged as `answer` with `mode: "test"` and `seconds`. |
 | `word_answer` | `word, correct, given, hint, picked` | The learner found a word from its meaning (picked from choices, or typed) on the **My words** page. `labctl words` counts them. |
@@ -427,7 +431,7 @@ resets it to 1 day and adds a fumble. A fumble clears the next time that questio
   Run every `predict` snippet and every solution yourself; `validate` runs the solutions for you.
 - Ids: keep a lesson-specific prefix for question/challenge ids (`A2D-q1`, `A2D-c1`) so they never
   collide across lessons.
-- Keep briefs short (under ~600 words), quizzes closed-book (5–8 questions), challenges small with
+- Make briefs as long as the idea needs, one idea each, quizzes closed-book (5–8 questions), challenges small with
   deterministic tests (inject clocks/RNG; keep timing tolerances wide).
 - Put the "why this lesson" in `source.reason`; it tells you later why it was made.
 - Tag parts and questions with curriculum `concepts`.

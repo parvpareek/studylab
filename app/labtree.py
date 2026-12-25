@@ -130,10 +130,10 @@ def apply(cur: dict, change: dict, used: set = frozenset()) -> tuple[dict | None
             return True
         return False
 
-    def open_(cid, what):
+    def open_(cid, what, locked=LOCKED):
         if cid not in ks:
             errs.append(f"{cid}: can't {what} it, it isn't in the tree")
-        elif ks[cid].get("status") in LOCKED:
+        elif ks[cid].get("status") in locked:
             errs.append(f"{cid}: can't {what} it, it's {ks[cid]['status']}. Add a new skill instead")
         else:
             return True
@@ -143,10 +143,13 @@ def apply(cur: dict, change: dict, used: set = frozenset()) -> tuple[dict | None
         cid, under = (s.get("id"), s.get("under")) if isinstance(s, dict) else (None, None)
         if not (isinstance(under, list) and under and s.get("can")):
             errs.append(f"{cid}: a split needs 'under' (the smaller skills) and 'can' (what is left for the old one)")
-        elif open_(cid, "split"):
+        elif open_(cid, "split", LOCKED[1:]):          # being taught is exactly when you see how many steps it really is
             old = ks[cid]
             made = [p["id"] for i, p in enumerate(under) if new(p, old, old["prereqs"] if i == 0 else [str(under[i - 1].get("id"))])]
-            ks[cid] = {**old, "can": s["can"], "title": s.get("title") or old["title"], "prereqs": list(dict.fromkeys((s.get("prereqs") or old["prereqs"]) + made))}
+            if old.get("status") == "active":
+                old = {**old, "status": "todo", "modules": []}      # what is left of it comes after its smaller skills
+            old = {x: v for x, v in old.items() if x != "steps"}           # they described the bigger skill
+            ks[cid] = {**old, **({"steps": s["steps"]} if s.get("steps") else {}), "can": s["can"], "title": s.get("title") or old["title"], "prereqs": list(dict.fromkeys((s.get("prereqs") or old["prereqs"]) + made))}
             count["split"] += 1
     for k in change.get("add", []):
         count["added"] += new(k)

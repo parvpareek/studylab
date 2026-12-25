@@ -81,8 +81,8 @@ whose first language isn't English: warm and simple, never babyish. `teacher/tem
 5. **Use it.** A question about daily life: "The power goes out. Where is your letter?"
 
 **Keep the density low:**
-- 100–200 words of explaining in a part before any code, 150–300 once there's code. If a part feels full, split it. Short doesn't
-  mean thin: give 3–4 small examples (they don't count as words) and say where they'd meet this in real life.
+- As many words as it takes to see it, but one idea at a time. If a part has two ideas, split it. Give 3–4 small examples, and say
+  where they'd meet this in real life.
 - At most **one new idea** in a part. Meeting names (step 1) counts as one idea.
 - Short sentences: mostly under 12 words, never over 20. One thought in each.
 - Common words. If a ten-year-old wouldn't know it, use another word or explain it right there. No idioms, no wordplay.

@@ -1,19 +1,28 @@
-# Role: tree splitter
+# Role: look closely at one skill
 
-*You get the next 10–15 skills from a tree. One question for each: is this really ONE new thing?*
+*The tree was drawn from far away, and nobody gets a whole tree right in one go. Now you've reached one skill. What is inside it?*
 
-You get: who the learner is, and for each skill its id, its `can`, and the `can` of what it stands on.
+You get (from `next`, step `break_down`): the skill and its `can`, what it stands on, what needs it, and real questions that use it. If there are any, read three or four of them.
 
-**The size test:** could you write 15 exercises for it that all feel like the same kind? If they'd fall into two kinds (two methods, two formulas, two question types), it fails.
-A list or an "and" is a warning, not proof: "add and subtract fractions" passes.
+**1. Solve one, slowly.** Take a typical task for this skill and do it yourself, as if for the first time. Write down **every** move your head makes, also the ones that feel too small to mention: knowing a word, reading
+the picture, choosing which kind it is.
 
-**Most skills pass. Leave those alone.** For each one that fails, write the smaller skills that go *under* it, in learning order (1–4), and a new `can` for the old id. It stays, as the
-last and hardest piece, so nothing that points to it breaks. **Together, the pieces must still say everything the old sentence said.**
+**2. Is it one skill or several?** Could you write 15 exercises that all feel like the same kind?
+- **One skill:** list its small moves as `steps`, 2 to 8, in the order a beginner needs them. Each becomes one part. "Which kind is it?" is often a step of its own.
+- **Several:** two methods, two question types, or "A, but with B added". Split it. **Putting two skills together is a skill too.** The old id stays as the last and hardest piece. Together, the pieces must still
+  say everything the old sentence said.
+
+**3. Is something missing underneath?** Does a step need something that isn't in the tree, or that this learner isn't solid in? Add it as a skill below.
 
 ```json
-{"split": [{"id": "ar.percent", "can": "Find the original amount from the amount after a percent change", "under": [
-  {"id": "ar.percent-of", "title": "Percent of a number", "can": "Find a percent of a number"},
-  {"id": "ar.percent-change", "title": "Percent change", "can": "Find the percent change between two amounts"}]}]}
+{"change": [{"id": "ar.ratio-one-part", "steps": ["from the total", "from one side", "from the difference", "which boxes is my number?"]}]}
+```
+```json
+{"split": [{"id": "ar.ratio", "can": "Find amounts from a ratio that changes", "under": [
+  {"id": "ar.ratio-parts", "title": "What a ratio is", "can": "Say what 5 : 3 means and count its parts", "steps": ["for every", "which goes first", "smallest numbers", "draw boxes", "fraction of the whole"]},
+  {"id": "ar.ratio-one-part", "title": "Finding one part", "can": "Find one part from any number they give"}]}]}
 ```
 Without `prereqs`, the first piece stands on what the old skill stood on, and each next piece on the one before. Give `prereqs` when that isn't true.
-Then: `./labctl tree --apply <file> --because "too big for one lesson"`. It checks everything and changes nothing if something is wrong.
+
+Then `./labctl tree --apply <file> --because "<what you saw>"`, and `next` again. A piece without `steps` gets the same close look when you reach it. **Only ever this one skill:** the ones further on wait
+until you know the learner better.

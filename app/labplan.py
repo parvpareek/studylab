@@ -35,12 +35,14 @@ MAX_WORDS = 8            # new terms one lesson can introduce without becoming a
 DONE_STATUSES = ("mastered", "tested_out", "skipped")
 CONCEPT_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$")
 JOURNAL_ACTIONS = ("onboard", "diagnose", "plan", "author", "adapt", "answer", "note", "tree", "research", "update")
+MAX_STEPS = 8        # more small moves than this is more than one skill
 PLAYBOOKS = {
     "init": "AGENTS.md (First run)",
     "onboard": "teacher/01-onboard.md",
     "diagnose": "teacher/02-diagnose.md",
     "research": "teacher/09-exam.md",
     "plan": "teacher/03-plan.md",
+    "break_down": "teacher/roles/tree-splitter.md",
     "author": "teacher/04-author.md",
     "adapt": "teacher/05-adapt.md",
     "answer": "teacher/07-answer.md",
@@ -174,7 +176,12 @@ def check_curriculum(c) -> tuple[list, list]:
             errs.append(f"{where}: can must be one sentence: what they can write alone when it's learned")
         if not (isinstance(k.get("words", []), list) and all(_str(w) for w in k.get("words", []))):
             errs.append(f"{where}: words must be a list of the terms this lesson introduces")
-        elif len(k.get("words", [])) > MAX_WORDS:
+        steps = k.get("steps", [])
+        if not (isinstance(steps, list) and all(_str(s) for s in steps)):
+            errs.append(f"{where}: steps must be a list of short lines: the small moves inside this skill, in order")
+        elif len(steps) > MAX_STEPS:
+            errs.append(f"{where}: {len(steps)} steps (at most {MAX_STEPS}): that is more than one skill, so split it (teacher/roles/tree-splitter.md)")
+        if len(k.get("words", []) if isinstance(k.get("words", []), list) else []) > MAX_WORDS:
             warns.append(f"{where}: {len(k['words'])} new words in one lesson (at most {MAX_WORDS}); move some to where they're first needed")
         pre = k.get("prereqs", [])
         if not (isinstance(pre, list) and all(isinstance(x, str) for x in pre)):
@@ -306,7 +313,7 @@ def concept_mastery(mods: list | None = None, events: list | None = None) -> dic
     def row(cid):
         return stats.setdefault(cid, {"first_try": 0, "first_ok": 0, "answers": 0, "correct": 0, "recent": [],
                                       "review_ok": 0, "lapses": 0, "challenges": {},
-                                      "seconds": [], "checks": []})
+                                      "seconds": [], "drills": {}, "checks": []})
 
     seen_q: set = set()
     for e in events:
@@ -347,6 +354,10 @@ def concept_mastery(mods: list | None = None, events: list | None = None) -> dic
         elif t == "set_aside" and e.get("challenge_id") in cmap:
             for cid in cmap[e["challenge_id"]]:
                 row(cid)["challenges"].setdefault(e["challenge_id"], {"runs": 0, "passed_on": None, "last": ts, "hints": False})["aside"] = True
+        elif t == "drill_finished" and e.get("concept"):         # the latest round of each: its goal in seconds is the standard
+            row(e["concept"])["drills"][e.get("drill_id")] = {
+                "seconds": round(e["median_ms"] / 1000, 1) if e.get("median_ms") else None, "goal": (e.get("target_ms") or 0) / 1000, "right": f"{e.get('right')}/{e.get('total')}",
+                "automatic": bool(e.get("automatic")), "stuck": bool(e.get("stuck")), "hard": e.get("hard") or []}
         elif t == "understanding_checked":
             for cid in e.get("concepts") or []:
                 row(cid)["checks"].append(e.get("note") or e.get("level") or "")
@@ -358,7 +369,7 @@ _OLD_FEEDBACK = {"harder": "too_easy", "easier": "too_hard"}   # pre-"feel" diff
 
 def _unit_first_try(events: list) -> list:
     """[(finished_ts, lesson_id, part_id, first_try_acc, runs_max, feel)] per finished part/lesson, oldest first.
-    feel is the learner's latest too_easy | just_right | too_hard rating for that unit, or None."""
+    feel is the learner's latest too_easy | just_right | too_fast | too_hard rating for that unit, or None."""
     first: dict = {}
     seen: set = set()
     runs: dict = {}
@@ -440,7 +451,11 @@ def shaky_under(concept: dict, cur, mastery: dict) -> list:
         last = sorted(((i, c) for i, c in r["challenges"].items() if c["last"]), key=lambda x: x[1]["last"])[-RECENT_EXERCISES:]
         hard = [i for i, c in last if not c.get("solid") and (c.get("aside") or (c["passed_on"] or c["runs"]) >= HARD_RUNS)]
         wrong = len(r["recent"]) - sum(r["recent"])
-        if len(hard) >= 2:
+        stuck = next(((i, d) for i, d in r["drills"].items() if d["stuck"]), None)
+        if stuck:
+            i, d = stuck
+            out.append({"concept": cid, "why": f"stuck on the drill {i}: {d['seconds'] or '?'} seconds each, goal {d['goal']:g}, {d['right']} right. Hardest: {', '.join(d['hard'][:5]) or '-'}"})
+        elif len(hard) >= 2:
             out.append({"concept": cid, "why": f"{len(hard)} of the last {len(last)} exercises took {HARD_RUNS}+ runs: {', '.join(hard)}"})
         elif wrong >= 3:
             out.append({"concept": cid, "why": f"{wrong} of the last {len(r['recent'])} answers wrong"})
@@ -655,6 +670,11 @@ def attention_flags(mods: list | None = None, events: list | None = None, state:
     state = core.load_state() if state is None else state
     cur = load_curriculum() if cur is None else cur
     flags = []
+    checks = {e["check"]: e for e in events if e.get("type") == "quiz_finished" and e.get("check")}
+    for cid, e in checks.items():
+        if not (e.get("passed") and e.get("quick")):
+            again = f"; steps to go over: {', '.join(e['missed'])}" if e.get("missed") else ""
+            flags.append(f"{cid}: skill check {'right but slow' if e.get('passed') else 'not passed'} ({e.get('score')}/{e.get('total')}){again}")
     cutoff = _days_ago_iso(RECENT_DAYS)
     for cid, r in sorted(concept_mastery(mods, events).items()):
         wrong = len(r["recent"]) - sum(r["recent"])
@@ -669,6 +689,8 @@ def attention_flags(mods: list | None = None, events: list | None = None, state:
             elif runs >= 4 and ch["last"] >= cutoff and not ch.get("solid"):
                 flags.append(f"{chid}: {'passed on run ' + str(runs) if ch['passed_on'] else str(runs) + ' runs, not passed yet'}")
     feels = [e.get("rating") for e in events if e.get("type") == "feel"]
+    if "too_fast" in feels[-2:]:
+        flags.append("they said a part went too fast: next ones start from the plain idea and its words, one step per line (teacher/pacing.md)")
     if feels[-2:] == ["too_hard", "too_hard"]:
         flags.append("the last two parts both felt too hard")
     if feels[-2:] == ["too_easy", "too_easy"]:
@@ -921,7 +943,8 @@ def next_step() -> dict:
     due = {"tree_check": tree} if tree else {}       # rides along with a step the tutor takes anyway; never a step of its own
     last_adapt = _last_index(events, lambda e: e.get("type") == "tutor_note" and e.get("action") in ("adapt", "plan"))
     last_finish = _last_index(events, lambda e: e.get("type") in ("part_finished", "lesson_finished", "synthesis_finished", "test_finished")
-                              or (e.get("type") == "why" and (e.get("note") or e.get("reason") == "didnt_know")))
+                              or (e.get("type") == "why" and (e.get("note") or e.get("reason") == "didnt_know"))
+                              or (e.get("type") == "drill_finished" and e.get("stuck")))
     if others or last_finish > last_adapt:
         return _step("adapt", "New results or messages since the last adaptation.", **due, **marks,
                      messages=[{"file": f, **m} for f, m in others], recent_units=recent_units(events),
@@ -957,7 +980,14 @@ def next_step() -> dict:
             return _step("author", reason, **due, **marks, revisit=back, concepts=_to_teach([skill], profile, cur, mods, events),
                          recent_units=recent_units(events), flags=attention_flags(mods, events, state, cur),
                          student=student(mods, events, state, cur, profile))
-        return _step("author", "Nothing new is queued. Write the next lesson.", **due, **marks,
+        if not upcoming[0].get("steps"):         # nobody sees a whole tree at once: look closely at each skill when you reach it
+            k, bank = upcoming[0], labexam.load_bank()["questions"]
+            stands = {p: next((x.get("can") or x.get("title") for x in cur["concepts"] if x.get("id") == p), "") for p in k.get("prereqs") or []}
+            return _step("break_down", f"Next is {k['id']}. Look closely at just this one: what are the smaller skills or steps inside it? Write them in the tree, then run next again.",
+                         **due, skill=k, stands_on=stands, needed_by=[x["id"] for x in cur["concepts"] if k["id"] in (x.get("prereqs") or [])],
+                         **({"past_questions": [q["id"] for q in bank if k["id"] in q["concepts"]][:12]} if bank else {}),
+                         flags=attention_flags(mods, events, state, cur))
+        return _step("author", "Nothing new is queued. Write the next lesson from the skill's steps (teacher/04-author.md §1).", **due, **marks,
                      concepts=_to_teach(upcoming, profile, cur, mods, events),
                      recent_units=recent_units(events), flags=attention_flags(mods, events, state, cur),
                      student=student(mods, events, state, cur, profile))

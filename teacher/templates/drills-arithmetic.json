@@ -4,7 +4,7 @@
       "id": "fraction-to-percent",
       "title": "Fractions to percentages",
       "concept": "num.fractions-percent",
-      "seconds": 3,
+      "seconds": 6,
       "items": [
         [
           "1/2 as a %",
@@ -96,7 +96,7 @@
       "id": "fraction-to-percent-2",
       "title": "Harder fractions to percentages (2 decimals)",
       "concept": "num.fractions-percent",
-      "seconds": 4,
+      "seconds": 8,
       "items": [
         [
           "1/3 as a %",
@@ -140,7 +140,7 @@
       "id": "percent-to-fraction",
       "title": "Percentages to fractions",
       "concept": "num.fractions-percent",
-      "seconds": 3,
+      "seconds": 6,
       "items": [
         [
           "50% as a fraction",
@@ -232,7 +232,7 @@
       "id": "fraction-to-decimal",
       "title": "Fractions to decimals",
       "concept": "num.fractions-percent",
-      "seconds": 3,
+      "seconds": 6,
       "items": [
         [
           "1/2 as a decimal",
@@ -324,7 +324,7 @@
       "id": "squares",
       "title": "Squares up to 30",
       "concept": "num.squares-cubes",
-      "seconds": 3,
+      "seconds": 5,
       "items": [
         [
           "11²",
@@ -412,7 +412,7 @@
       "id": "square-roots",
       "title": "Square roots",
       "concept": "num.squares-cubes",
-      "seconds": 3,
+      "seconds": 5,
       "items": [
         [
           "√121",
@@ -500,7 +500,7 @@
       "id": "cubes",
       "title": "Cubes up to 12",
       "concept": "num.squares-cubes",
-      "seconds": 4,
+      "seconds": 6,
       "items": [
         [
           "2³",
@@ -552,7 +552,7 @@
       "id": "tables-12-19",
       "title": "Times tables, 12 to 19",
       "concept": "num.tables",
-      "seconds": 4,
+      "seconds": 6,
       "items": [
         [
           "12 × 3",
@@ -784,7 +784,7 @@
       "id": "percent-of",
       "title": "Percent of a number",
       "concept": "num.fractions-percent",
-      "seconds": 6,
+      "seconds": 9,
       "make": {
         "let": {
           "p": {
@@ -816,7 +816,7 @@
       "id": "two-digit-add",
       "title": "Adding two-digit numbers",
       "concept": "num.tables",
-      "seconds": 4,
+      "seconds": 7,
       "make": {
         "let": {
           "a": [
@@ -836,7 +836,7 @@
       "id": "two-digit-by-one",
       "title": "Two digits times one digit",
       "concept": "num.tables",
-      "seconds": 6,
+      "seconds": 9,
       "make": {
         "let": {
           "a": [

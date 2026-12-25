@@ -14,7 +14,7 @@ A few rules are fixed. Everything else is yours: you know this learner, so use i
 | 1 | **One new idea per part.** Adding and taking away can be one idea; adding and dividing are two. | |
 | 2 | **Nothing untaught.** Every question and exercise uses only what this lesson or an earlier one taught. | |
 | 3 | **Everything is true and was run.** Every snippet, output and error message. | ✔ solutions |
-| 4 | **Short to read:** at most 350 words of explaining in a part. Examples and exercises don't count, so never cut those. | ✔ |
+| 4 | **As many words as it needs.** There is no limit. Write until this learner would say "ah, I see it": every step, every why, another picture if one isn't enough. Cut only what doesn't help them see it. | |
 | 5 | **Show it:** at least 2 examples with their output in a part with code. 3–4 for a beginner. | ✔ |
 | 6 | **Type it:** 6–10 small exercises in a part with code, and the last one is written alone. | ✔ |
 | 7 | **No free passes:** an exercise can't be passed by typing the answer. | ✔ partly |
@@ -55,8 +55,14 @@ Ten parts that all look the same are boring even when each one is good. Surprise
 | `mix_in` | old skills to bring back, most useful first, and why |
 | `mistakes` | what they keep getting wrong. Each gets a `trap`, or a question that targets it |
 
-**One lesson = one topic.** Pick the next concept, unless something blocks it. Get to what they came for early: fold small refreshers into
-lessons they're excited about.
+**A lesson is a topic. A topic has skills. A skill has steps.** Every hard task is a few small skills put together: a mixture question needs "ratio when something is added" and "a percentage as a ratio", and
+the first of those needs "finding one part". So walk down from the task until you reach what they own, then build back up.
+- **Skill:** one thing they can master, and an id in the tree. **Putting two skills together is a skill too,** with its own steps. Too big, or one missing? Split or add it (`roles/tree-splitter.md`), also when the lesson has begun.
+- **Step:** one part, one small move, practised until it's easy.
+- **Skill check:** the last part of each skill (`"check": true`). Mixed questions, no hints. Right and quick means solid. A miss sends them to that step, and the next try has new questions.
+
+The skill's `steps` in the brief are your parts: you found them in the step before this one. List the skills in the lesson's `skills`, in order; each part's first concept says which one it belongs to. A small topic with one skill needs no `skills`: a plain list of parts is fine.
+Get to what they came for early: fold small refreshers into lessons they're excited about.
 
 **List all the parts first**, in `plan/outlines.md`: the last step first (the `can`), then the small steps that lead to it.
 ```
@@ -83,7 +89,7 @@ further ahead only if you rarely run.
 
 | | new to it | comfortable | fast |
 |---|---|---|---|
-| explaining | 150–300 words, very simple English (`beginners.md` §4) | up to 350 | short |
+| explaining | every step, every why, very simple English (`beginners.md` §4) | every new step | the new idea in full, the known ones in a line |
 | examples | 3–4 | 2–3 | 2 |
 | first exercises | nearly the same, one gap to fill | small steps, whole lines | start from an empty box |
 | help | steps given, two hints | hints that nudge | few hints, edge cases |
@@ -137,9 +143,11 @@ where they'd use it → one line to remember → the question that leads to the 
 
 Format: `teacher/lesson-format.md`. One finished part to match: `teacher/templates/example-part.json`.
 
-**No code in this subject?** The questions are the exercises: 6–10 per part, at least half typed. For an exam: `09-exam.md` §4.
+**No code in this subject?** The questions are the exercises: 6–10 per part, at least half typed. One finished part to match: `teacher/templates/example-lesson-maths.json`. For an exam: `09-exam.md` §4.
 
 ## 6. Going back to a skill, and mixed checks
+
+**Stuck on a drill?** They understand it but something underneath is slow. Don't teach it again: find that smaller step first (`09-exam.md` §4, "Stuck").
 
 **Going back to one skill** (`revisit` in `next`). `"role": "review"`, tagged with that concept, and written in `parts`: 3–5 short ones. Read `./labctl mistakes` first and aim at
 what actually went wrong. A new angle and new examples, never the old lesson again. Start with something they can do, end with them doing it alone, then

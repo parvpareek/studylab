@@ -6,6 +6,7 @@ const ROUND = 5, DRILL_ROUND = 15, DRILL_ENOUGH = 8, DRILL_DAYS = 3;   // a roun
 
 function bankInfo(){ return (S.content && S.content.bank) || {}; }
 function hasBank(){ return !!bankInfo().rev; }
+function hasExam(){ return hasBank() && !!(bankInfo().exam || bankInfo().questions); }     // drills alone live in Practice
 async function loadBank(){
   if(!hasBank() || EX.rev === bankInfo().rev) return;
   const rev = bankInfo().rev;
@@ -154,11 +155,39 @@ function renderPast(){
 /* ---------- speed drills: until it's automatic ---------- */
 function drillState(d){ const all = S.state.drills = S.state.drills || {}; return all[d.id] = all[d.id] || { items: {}, good: [], best: null }; }
 function drillAutomatic(d){ return ((S.state.drills || {})[d.id] || { good: [] }).good.length >= DRILL_DAYS; }
-function startDrill(id){
+/* Stuck = three slow or shaky rounds, on two days or more, and hardly getting quicker. More of the same won't help: something underneath is slow. */
+function drillStuck(d){
+  const bad = ((S.state.drills || {})[d.id] || {}).bad || [], a = bad[0], z = bad[bad.length - 1];
+  return bad.length >= 3 && new Set(bad.map(x => x.day)).size >= 2 && !(a.ms && z.ms && z.ms < a.ms * .85);
+}
+const treeAt = id => (bankInfo().skills || []).findIndex(k => k.id === id);
+function taughtDrills(){ return EX.bank ? EX.bank.drills.filter(d => skillById(d.concept).taught).sort((a, b) => treeAt(a.concept) - treeAt(b.concept)) : []; }   // foundations first
+/* The lowest drill under this one that isn't automatic yet. */
+function drillUnder(d){
+  const under = new Set(), todo = [...(skillById(d.concept).prereqs || [])];
+  while(todo.length){ const id = todo.pop(); if(!under.has(id)){ under.add(id); todo.push(...(skillById(id).prereqs || [])); } }
+  return taughtDrills().find(x => under.has(x.concept) && !drillAutomatic(x) && !drillStuck(x) && !drillState(x).good.includes(todayStr()));
+}
+/* The next drill worth doing: one that was never quick, then one that isn't automatic yet. Stuck on it? The one underneath. */
+function nextDrillUp(){
+  const ds = S.state.drills || {}, all = taughtDrills(), good = d => (ds[d.id] || { good: [] }).good;
+  for(const d of [...all.filter(d => !good(d).length), ...all.filter(d => good(d).length && !drillAutomatic(d) && !good(d).includes(todayStr()))]){
+    const under = drillStuck(d) ? drillUnder(d) : d;
+    if(under) return under;
+  }
+  return null;
+}
+/* One round a day in Practice. */
+function drillDue(){ return Object.values(S.state.drills || {}).some(x => x.day === todayStr()) ? null : nextDrillUp(); }
+function startPracticeDrill(){ const d = drillDue(); if(d) startDrill(d.id, true); }
+/* The part's own drill, until it was quick once today. */
+function partDrill(u){ const d = u.drill && EX.bank && EX.bank.drills.find(x => x.id === u.drill); return d && !drillAutomatic(d) && !((S.state.drills || {})[d.id] || { good: [] }).good.includes(todayStr()) ? d : null; }
+function backToPart(){ S.view = "module"; render(true); }
+function startDrill(id, practice, part){
   const d = EX.bank.drills.find(x => x.id === id), st = drillState(d);
   const need = i => { const x = st.items[d.items[i][0]]; return !x ? 2 : !x.ok ? 3 : x.ms > d.seconds * 1000 ? 1.5 : 0; };   // wrong, then new, then slow, then known
   const order = shuffle(d.items.map((_, i) => i)).sort((a, b) => need(b) - need(a)).slice(0, DRILL_ROUND);
-  EX.drill = { d, queue: shuffle(order), total: order.length, first: {}, shown: false, from: 0 };
+  EX.drill = { d, queue: shuffle(order), total: order.length, first: {}, shown: false, from: 0, practice: !!practice, part: !!part };
   S.view = "drill"; render(true); askDrill();
 }
 function askDrill(){ EX.drill.from = activeNow(); const el = document.getElementById("drill-input"); if(el) el.focus(); }
@@ -182,8 +211,11 @@ function endDrill(){
   if(!good) st.good = st.good.slice(-1);
   const kept = Object.entries(st.items); if(kept.length > 200) st.items = Object.fromEntries(kept.slice(-200));
   if(mid && right >= all.length * .9 && (!st.best || mid < st.best)) st.best = mid;
-  x.result.good = good;
-  logEvent("drill_finished", { drill_id: x.d.id, concept: x.d.concept, right, total: all.length, median_ms: mid, target_ms: x.d.seconds * 1000, good: !!good, automatic: drillAutomatic(x.d) });
+  x.result.good = good; st.day = todayStr();
+  st.bad = good ? [] : [...(st.bad || []), { day: todayStr(), ms: right >= all.length * .7 ? mid : null }].slice(-6);
+  const hard = Object.entries(x.first).filter(([, r]) => !r.ok || r.ms > x.d.seconds * 1500).sort((a, b) => a[1].ok - b[1].ok || b[1].ms - a[1].ms).map(([i]) => x.d.items[i][0]).slice(0, 8);
+  logEvent("drill_finished", { drill_id: x.d.id, concept: x.d.concept, right, total: all.length, median_ms: mid, target_ms: x.d.seconds * 1000, good: !!good, automatic: drillAutomatic(x.d), stuck: drillStuck(x.d), hard });
+  if(x.practice) S.practised = todayStr();
   markActivity(); saveState(true); render(true); setTimeout(pollContent, 300);     // it may have opened new questions
 }
 const secs1 = ms => (ms / 1000).toFixed(1);
@@ -191,11 +223,14 @@ function renderDrill(){
   const x = EX.drill, r = x.result;
   if(r){
     const slow = Object.entries(x.first).filter(([, v]) => !v.ok || v.ms > x.d.seconds * 1500).map(([i]) => x.d.items[i]);
-    return `${viewHeader(esc(x.d.title), "Speed drill")}<div class="card summary"><div class="score-big">${r.mid ? secs1(r.mid) : "–"} <span>seconds each</span></div>
+    const stuck = drillStuck(x.d), under = stuck && drillUnder(x.d);
+    return `${viewHeader(esc(x.d.title), x.practice ? "Practice" : "Speed drill")}<div class="card summary"><div class="score-big">${r.mid ? secs1(r.mid) : "–"} <span>seconds each</span></div>
       <p class="sub">${r.right} of ${Object.keys(x.first).length} right the first time. ${drillAutomatic(x.d) ? "This is automatic now." : r.good ? `Fast enough. Do it again on ${DRILL_DAYS - drillState(x.d).good.length} more day${DRILL_DAYS - drillState(x.d).good.length === 1 ? "" : "s"} and it's yours.`
+        : under ? `This one leans on something smaller. Make that quick first, and this gets easy.` : stuck ? "Leave this one for now. Your tutor will look for the smaller step that slows you down."
         : r.right < x.total * .9 ? "Get them right first. Speed comes after." : `The goal is ${x.d.seconds} seconds each.`}</p>
       ${slow.length ? `<div class="wrong-list"><h3>Look at these</h3>${slow.map(([p, a]) => `<div class="wrong-item"><div class="wq">${inline(p)}</div><div class="wa">${inline(a)}</div></div>`).join("")}</div>` : ""}
-      <div class="quiz-actions"><button class="btn primary" onclick="startDrill('${x.d.id}')">Go again</button><button class="btn ghost" onclick="goExam()">Back to exam practice</button></div></div>`;
+      <div class="quiz-actions">${x.part ? (r.good ? `<button class="btn primary" onclick="backToPart()">Back to the lesson</button>` : `<button class="btn primary" onclick="startDrill('${x.d.id}', false, true)">Go again</button><button class="btn ghost" onclick="backToPart()">Back to the lesson</button>`) : x.practice ? practiceNext() + `<button class="btn ghost" onclick="startDrill('${x.d.id}', true)">Go again</button>`
+        : `<button class="btn primary" onclick="startDrill('${(under || x.d).id}')">${under ? esc(under.title) : "Go again"}</button><button class="btn ghost" onclick="${hasExam() ? "goExam()" : "goHome()"}">${hasExam() ? "Back to exam practice" : "Back to Today"}</button>`}</div></div>`;
   }
   const [p, a] = x.d.items[x.queue[0]];
   return `${viewHeader(esc(x.d.title), `Aim for ${x.d.seconds} seconds each`)}<div class="card quiz-wrap">
@@ -353,14 +388,12 @@ function renderResult(){
 /* One clear next thing: get a taught skill quick, then missed questions, then keep speed alive, then the skill with the most marks to gain. */
 function bestNext(){
   if(!EX.bank) return null;
-  const st = bankState(), ds = S.state.drills || {}, today = todayStr(), drills = EX.bank.drills.filter(d => skillById(d.concept).taught);
+  const st = bankState(), ds = S.state.drills || {}, today = todayStr(), up = nextDrillUp();
   const drill = (d, why) => ({ title: d.title, why, go: `startDrill('${d.id}')` });
-  const slow = drills.find(d => !(ds[d.id] || { good: [] }).good.length);
-  if(slow) return drill(slow, "Get this quick first. It opens new questions.");
+  if(up && !(ds[up.id] || { good: [] }).good.length) return drill(up, "Get this quick first. It opens new questions.");
   const open = EX.bank.questions.filter(q => opens(q) && !q.hold), due = open.find(q => (st[q.id] || {}).due && st[q.id].due <= today);
   if(due) return { title: skillById(mainSkill(due)).title, why: "You missed one of these. Try it again.", go: `startPast('${mainSkill(due)}')` };
-  const keep = drills.find(d => !drillAutomatic(d) && !ds[d.id].good.includes(today));
-  if(keep) return drill(keep, "Once more today, so it stays automatic.");
+  if(up) return drill(up, "Once more today, so it stays automatic.");
   const by = {};
   for(const q of open){ const k = by[mainSkill(q)] = by[mainSkill(q)] || { tried: 0, right: 0, fresh: 0, today: false }, s = st[q.id]; if(s){ k.tried++; if(s.right) k.right++; if(s.last === today) k.today = true; } else k.fresh++; }
   const best = Object.entries(by).filter(([, k]) => k.fresh).map(([id, k]) => [id, ((skillById(id).weight || 1) * (1 - (k.tried ? k.right / k.tried : 0) * Math.min(1, k.tried / 5)) + .1) * (k.today ? .3 : 1), k]).sort((a, b) => b[1] - a[1])[0];
@@ -380,7 +413,7 @@ function renderExam(){
   const open = rows.filter(x => pickQuestions(x.k.id).length), later = rows.filter(x => !open.includes(x)), total = EX.bank.questions.length, now = EX.bank.questions.filter(opens).length;
   const subjects = [...new Set(open.map(x => x.k.subject || ""))];
   const score = qs => { const t = qs.filter(q => st[q.id]); return t.length ? `${t.filter(q => st[q.id].right).length} of ${t.length} right` : "Not tried yet"; };
-  const drills = EX.bank.drills.filter(d => skillById(d.concept).taught), papers = exam ? papersInBank() : [];
+  const drills = taughtDrills(), papers = exam ? papersInBank() : [];
   const can = s => EX.bank.questions.filter(q => s.tracks.includes(questionTrack(q)) && opens(q)).length;
   const row = (title, note, btn) => `<div class="ex-row"><div><b>${title}</b><span class="sub">${note}</span></div>${btn}</div>`;
   return `${viewHeader("Exam practice", exam ? esc(`${exam.name}: ${exam.goal}`) : "Real questions on what you've learned.")}
