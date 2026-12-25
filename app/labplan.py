@@ -836,6 +836,18 @@ def _running_low(mods: list, state: dict) -> dict | None:
     return None
 
 
+REASONS = {"didnt_know": "didn't know how", "slip": "small mistake", "guessed": "guessed", "no_time": "ran out of time", "skipped": "chose to skip it"}
+
+
+def what_happened(mods: list, events: list, since: int = -1) -> list:
+    """Questions where the learner said what happened, newest first: the skills it needs, their reason and their own words."""
+    qmap, _ = _concept_index(mods)
+    last = {(e.get("question_id"), e.get("mode")): e for e in events[since + 1:] if e.get("type") == "why"}
+    return [{"question": e["question_id"], "skills": qmap.get(e.get("question_id"), []), "happened": REASONS.get(e.get("reason"), "didn't say"),
+             **({"in_their_words": str(e["note"])[:500]} if e.get("note") else {})}
+            for e in sorted(last.values(), key=lambda e: e.get("ts") or "", reverse=True) if e.get("reason") or e.get("note")][:25]
+
+
 def placement(mods: list, events: list) -> dict | None:
     """The placement check, question by question: right, how long it took, and how long this learner usually takes."""
     tests = [m for m in mods if m.get("role") == "diagnostic"]
@@ -846,6 +858,8 @@ def placement(mods: list, events: list) -> dict | None:
     right = [last[i]["seconds"] for i in qs if last[i].get("correct") and isinstance(last[i].get("seconds"), (int, float))]
     return {"usual_seconds_when_right": round(median(right)) if right else None,
             "answers": [{"question": i, "concepts": c, "correct": bool(last[i].get("correct")), "seconds": last[i].get("seconds"),
+                         **({"happened": REASONS.get(last[i]["reason"])} if last[i].get("reason") else {}),
+                         **({"in_their_words": last[i]["note"][:500]} if last[i].get("note") else {}),
                          **({"said": "I don't know"} if "don't know" in str(last[i].get("given")).replace("\u2019", "'").lower() else {})} for i, c in qs.items()]}
 
 
@@ -906,10 +920,12 @@ def next_step() -> dict:
     tree = tree_check(mods, events, cur)
     due = {"tree_check": tree} if tree else {}       # rides along with a step the tutor takes anyway; never a step of its own
     last_adapt = _last_index(events, lambda e: e.get("type") == "tutor_note" and e.get("action") in ("adapt", "plan"))
-    last_finish = _last_index(events, lambda e: e.get("type") in ("part_finished", "lesson_finished", "synthesis_finished"))
+    last_finish = _last_index(events, lambda e: e.get("type") in ("part_finished", "lesson_finished", "synthesis_finished", "test_finished")
+                              or (e.get("type") == "why" and (e.get("note") or e.get("reason") == "didnt_know")))
     if others or last_finish > last_adapt:
         return _step("adapt", "New results or messages since the last adaptation.", **due, **marks,
                      messages=[{"file": f, **m} for f, m in others], recent_units=recent_units(events),
+                     **({"what_happened": said} if (said := what_happened(mods, events, last_adapt)) else {}),
                      flags=attention_flags(mods, events, state, cur))
     low = _running_low(mods, state)
     if low:

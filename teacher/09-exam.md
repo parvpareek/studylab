@@ -102,6 +102,13 @@ Ready-made: `teacher/templates/drills-arithmetic.json` (change `concept` to your
 
 Section tests from the first few skills on (the app uses only open questions). Full tests once most heavy skills are ready, then regularly.
 
+After a miss they can tap what happened, or write it in their own words: `adapt` lists it as `what_happened`, with the skills that question needs. **Their words come first.** "I didn't
+see that the triangles are similar" names a skill better than any score. Then place it on the tree:
+- It names a step the tree has → that skill isn't solid, whatever its numbers say. Practise or teach *that*, not the whole topic.
+- It names a step the tree doesn't have → add it (`missing` on the question, then `03-plan.md`).
+- **Guessed** and right counts as not known; the app already does that. **Small mistake:** the skill is there. Don't teach it again.
+- They may be wrong about why. "Small mistake" three times on one skill is not a small mistake. Look at what they answered, and ask.
+
 `adapt` shows `exam`: the most marks to gain, what opens the most questions, and what the last tests cost. Read *why* marks were lost; the cure is different:
 
 | Lost because | Do |

@@ -1028,6 +1028,7 @@ EVENT_TYPES = {
     "intro_read", "part_started", "part_finished", "synthesis_finished",
     "question",                                   # "Ask tutor" from the app (also an outbox message)
     "feel",                                       # one-tap "too easy / just right / too hard" after a quiz
+    "why",                                       # what happened on a question, in one tap or their own words
     "test_finished", "drill_finished",            # a timed test; a round of a speed drill
     "word_answer",                                # typed a word on the My words page
     "set_aside",                                  # left an exercise for later; it comes back in Reviews
@@ -1055,7 +1056,9 @@ def append_event(ev: dict) -> dict:
 
 
 def read_events() -> list:
-    """Every event, except runs that were never checked: those aren't tries the learner failed."""
+    """Every event, except runs that were never checked: those aren't tries the learner failed.
+    What the learner said about an answer is put on that answer (`reason`, `note`); a right answer they guessed counts as not known.
+    The file itself keeps what happened."""
     if not EVENTS.exists():
         return []
     out = []
@@ -1066,6 +1069,17 @@ def read_events() -> list:
                 out.append(ev)
         except json.JSONDecodeError:
             continue
+    asked = {}
+    for ev in out:
+        key = (ev.get("question_id"), ev.get("mode"))
+        if ev.get("type") == "answer":
+            asked[key] = ev
+        elif ev.get("type") == "why" and key in asked:
+            a = asked[key]
+            a["reason"], a["note"] = ev.get("reason"), ev.get("note") or ""
+            if a.get("correct") or a.get("lucky"):
+                a["lucky"] = ev.get("reason") == "guessed"
+                a["correct"] = not a["lucky"]
     return out
 
 

@@ -339,6 +339,7 @@ lesson that owns the question or challenge, even during spaced review.
 | `explain` | `lesson_id, text` | no longer written; older courses may have some |
 | `feel` | `lesson_id, rating` (`too_easy`\|`just_right`\|`too_hard`), optional `part_id` | "How did that feel?" after a quiz and on the wrap-up. A fact for the tutor's pace judgment. |
 | `drill_finished` | `drill_id, concept, right, total, median_ms, target_ms, good, automatic` | One round of a speed drill. `good`: 90% right and fast enough. |
+| `why` | `question_id, mode, reason, note` | What the learner says happened: `reason` is `didnt_know` \| `slip` \| `guessed` \| `no_time` \| `skipped` or null, `note` is their own words. The latest one counts. A right answer marked `guessed` is read as not known. |
 | `test_finished` | `name, score, max, right, wrong, skipped, partly, lost_to_wrong, sections, skipped_ids, slow_ids` | A timed test. Its answers are also logged as `answer` with `mode: "test"` and `seconds`. |
 | `word_answer` | `word, correct, given, hint, picked` | The learner found a word from its meaning (picked from choices, or typed) on the **My words** page. `labctl words` counts them. |
 | `set_aside` | `lesson_id, challenge_id, runs`, optional `part_id` | The learner left an exercise for later (offered after 5 runs, one per part). The part can finish; the exercise comes back in Reviews. |

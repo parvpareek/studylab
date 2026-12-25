@@ -58,9 +58,37 @@ function questionHtml(q, given, done, pick){
 }
 function toggleIn(list, i){ return (list || []).includes(i) ? list.filter(x => x !== i) : [...(list || []), i]; }
 function noteAnswer(q, given, correct, secs, mode, extra){
+  if(S.state.why) delete S.state.why[q.id];           // a new answer, a new reason
   const all = bankState(), b = all[q.id] || { n: 0, ok: 0 };
   all[q.id] = { n: b.n + 1, ok: b.ok + (correct ? 1 : 0), right: correct, last: todayStr(), secs, due: correct ? null : addDays(todayStr(), 3) };
   logEvent("answer", Object.assign({ lesson_id: null, question_id: q.id, correct, given: answerText(q, given), mode, seconds: secs }, extra));
+}
+
+/* ---------- what happened? One tap after a miss, and their own words if they like ---------- */
+const WHYS = { didnt_know: "Didn't know how", slip: "Small mistake", guessed: "I guessed", no_time: "Ran out of time", skipped: "Chose to skip it" };
+function whyOf(id){ return (S.state.why || {})[id] || {}; }
+function whyRow(q, ok, mode, blank){
+  if(ok && q.type !== "mcq" && q.type !== "multi") return "";
+  const now = whyOf(q.id), keys = ok ? ["guessed"] : blank ? ["didnt_know", "no_time", "skipped"] : ["didnt_know", "slip", "guessed", ...(mode === "test" ? ["no_time"] : [])];
+  return `<div class="why-row" data-q="${escAttr(q.id)}" data-mode="${mode}" data-ok="${ok ? 1 : ""}">${ok ? "" : `<h3>What happened?</h3>`}
+    <div class="why-taps">${keys.map(k => `<button class="btn small ${now.reason === k ? "on" : ""}" aria-pressed="${now.reason === k}" onclick="tapWhy(this, '${k}')">${WHYS[k]}</button>`).join("")}</div>
+    ${ok ? "" : `<input class="answer-input why-note" type="text" maxlength="500" aria-label="In your own words" placeholder="Or say it in your own words. Which step was hard?" value="${escAttr(now.note || "")}" onchange="noteWhy(this)">`}
+    <span class="saved" role="status"></span></div>`;
+}
+/* These change only their own row: drawing the page again would close what they opened and lose a click. */
+function tapWhy(btn, k){
+  const row = btn.closest(".why-row"), on = whyOf(row.dataset.q).reason === k ? null : k;
+  row.querySelectorAll(".why-taps .btn").forEach(b => { const me = b === btn && !!on; b.classList.toggle("on", me); b.setAttribute("aria-pressed", me); });
+  saveWhy(row, { reason: on });
+}
+function noteWhy(el){ saveWhy(el.closest(".why-row"), { note: el.value.trim() }); }
+function saveWhy(row, change){
+  const id = row.dataset.q, all = S.state.why = S.state.why || {}, w = all[id] = Object.assign({}, all[id], change), b = bankState()[id];
+  if(b && row.dataset.ok){ const lucky = w.reason === "guessed"; b.right = !lucky; b.due = lucky ? addDays(todayStr(), 3) : null; }   // a lucky guess comes back, like a miss
+  const kept = Object.entries(all); if(kept.length > 300) S.state.why = Object.fromEntries(kept.slice(-300));
+  logEvent("why", { question_id: id, mode: row.dataset.mode, reason: w.reason || null, note: w.note || "" });
+  row.querySelector(".saved").textContent = "Saved ✓ Your tutor will see it";
+  saveState();
 }
 
 /* ---------- past questions, one skill at a time ---------- */
@@ -96,6 +124,7 @@ function checkPast(gaveUp){
   x.done = true; x.secs = secs; x.ok = ok; x.gaveUp = !!gaveUp;
   x.results.push({ q, ok, secs });
   noteAnswer(q, gaveUp ? null : x.given, ok, secs, "past");
+  if(gaveUp){ (S.state.why = S.state.why || {})[q.id] = { reason: "didnt_know" }; logEvent("why", { question_id: q.id, mode: "past", reason: "didnt_know", note: "" }); }
   markActivity(); saveState(); render();
   const b = document.getElementById("ex-next"); if(b) b.focus();
 }
@@ -117,7 +146,7 @@ function renderPast(){
     <div class="quiz-top"><span>Question ${x.i + 1} of ${x.qs.length}</span><span>${LEVEL_NAME[q.level]}</span></div>
     ${questionHtml(q, x.given, x.done, "pickPast")}
     ${x.done ? `<div class="feedback ${x.ok ? "ok" : "bad"}" role="status"><div class="fb-title">${x.ok ? "Correct" : `The answer is ${inline(rightText(q))}`}</div>
-      <p>You took ${clock(x.secs)}. A strong candidate takes about ${clock(q.seconds)}.</p></div>${solutionHtml(q)}<p class="sub">${sourceText(q)}</p>` : ""}
+      <p>You took ${clock(x.secs)}. A strong candidate takes about ${clock(q.seconds)}.</p></div>${whyRow(q, x.ok, "past")}${solutionHtml(q)}<p class="sub">${sourceText(q)}</p>` : ""}
     <div class="quiz-actions">${x.done ? `<button id="ex-next" class="btn primary" onclick="nextPast()">${x.i + 1 < x.qs.length ? "Next question" : "See how it went"}</button>`
       : `<button class="btn primary" onclick="checkPast()">Check my answer</button><button class="btn ghost" onclick="checkPast(true)">I don't know, show me</button>`}</div></div>`;
 }
@@ -280,7 +309,7 @@ function finishTest(){
       const w = worth(q, s), { plus, minus } = w, part = blank || ok ? 0 : partMarks(q, given, w);
       max += plus; if(ok) score += plus; else if(part) score += part; else if(!blank){ score -= minus; lost += minus; }
       rows.push({ id, sec: s.name, given, blank, ok, part, took, slow: took > q.seconds * 1.5 });
-      if(!blank) noteAnswer(q, given, ok, took, "test");
+      if(!blank) noteAnswer(q, given, ok, took, "test"); else if(S.state.why) delete S.state.why[id];
     }
     secs.push({ name: s.name, score: +score.toFixed(2), max, lost: +lost.toFixed(2) });
   }
@@ -299,7 +328,7 @@ function renderTest(){
   return `<div class="test-top"><div><b>${esc(t.name)}</b><span class="sub">${esc(sec.name)}</span></div><div id="test-clock" role="timer">${clock(Math.max(0, Math.round((t.ends - Date.now()) / 1000)))}</div></div>
     <div class="palette">${ids.map((id, i) => `<button class="step ${i === t.i ? "active" : ""} ${isBlank(t.answers[id]) ? "" : "done"} ${t.marked[id] ? "marked" : ""}" onclick="goTest(${i})"
       aria-label="Question ${i + 1}${isBlank(t.answers[id]) ? "" : ", answered"}${t.marked[id] ? ", marked" : ""}">${i + 1}</button>`).join("")}</div>
-    <div class="card quiz-wrap"><div class="quiz-top"><span>Question ${t.i + 1} of ${ids.length}, <span id="q-clock">${clock(onQuestion(t))}</span> on it</span><span>+${plus}${part ? `, +${part} for each right one if none are wrong` : ""}${minus ? `, −${+minus.toFixed(2)} if wrong` : ", nothing lost if wrong"}</span></div>
+    <div class="card quiz-wrap"><div class="quiz-top"><span>Question ${t.i + 1} of ${ids.length}, <span id="q-clock">${clock(onQuestion(t))}</span> on this one</span><span>+${plus}${part ? `, +${part} for each right one if none are wrong` : ""}${minus ? `, −${+minus.toFixed(2)} if wrong` : ", nothing lost if wrong"}</span></div>
     ${questionHtml(q, t.answers[q.id], false, "pickTest")}
     <div class="quiz-actions">${t.i + 1 < ids.length ? `<button class="btn primary" onclick="goTest(${t.i + 1})">Next</button>` : ""}
       <button class="btn ghost" onclick="markTest()">${t.marked[q.id] ? "Remove the mark" : "Mark, come back later"}</button>
@@ -315,9 +344,9 @@ function renderResult(){
     <div class="test-stats">${box(n(x => x.ok), "right")}${n(x => x.part) ? box(n(x => x.part), "partly right") : ""}${box(n(x => !x.ok && !x.blank && !x.part), `wrong${r.lost ? `, cost ${r.lost} mark${r.lost === 1 ? "" : "s"}` : ""}`)}${box(n(x => x.blank), "skipped")}${box(slowRight, "right but slow")}</div>
     ${r.secs.length > 1 ? `<dl class="word-list">${r.secs.map(s => `<div><dt>${esc(s.name)}</dt><dd>${s.score} of ${s.max}</dd></div>`).join("")}</dl>` : ""}
     ${weak.length ? `<h3>Where the marks went</h3><dl class="word-list">${weak.map(([id, v]) => `<div><dt>${v.all - v.right} lost</dt><dd>${esc(skillById(id).title)}</dd></div>`).join("")}</dl>` : ""}
-    <p class="sub">Your tutor plans what comes next from this.</p><div class="quiz-actions"><button class="btn primary" onclick="goExam()">Back to exam practice</button></div></div>
+    <p class="sub">${n(x => !x.ok) && !EX.shown ? "Open the ones you missed below and say what happened. That tells your tutor what to teach next." : "Your tutor plans what comes next from this."}</p><div class="quiz-actions"><button class="btn primary" onclick="goExam()">Back to exam practice</button></div></div>
     <section class="lesson-group"><h2>Every question</h2>${r.rows.map((x, i) => { const q = EX.bank && EX.bank.by[x.id]; return q ? `<details class="trap-row"><summary>${i + 1}. ${x.ok ? `<span class="ok">Right</span>` : x.blank ? "Skipped" : `<span class="no">Wrong</span>`}, ${clock(x.took)} (aim for ${clock(q.seconds)})</summary>
-      ${questionHtml(q, x.given, true, "void")}${q.options ? "" : `<p>The answer is <b>${inline(rightText(q))}</b>.</p>`}${solutionHtml(q)}<p class="sub">${sourceText(q)}</p></details>` : ""; }).join("")}</section>`;
+      ${questionHtml(q, x.given, true, "void")}${q.options ? "" : `<p>The answer is <b>${inline(rightText(q))}</b>.</p>`}${EX.shown ? "" : whyRow(q, x.ok, "test", x.blank)}${solutionHtml(q)}<p class="sub">${sourceText(q)}</p></details>` : ""; }).join("")}</section>`;
 }
 
 /* ---------- the exam practice page ---------- */

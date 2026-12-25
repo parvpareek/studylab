@@ -824,6 +824,19 @@ def exams():
     import labctl as cli
     http = lambda code: urllib.error.HTTPError("u", code, "x", {}, None)
     check(cli._blocked(http(403)) and cli._blocked(http(429)) and not cli._blocked(http(404)), "blocked: ask the learner; missing: don't")
+    # what happened: their words reach the tutor, and a lucky guess isn't knowledge
+    qid = labexam.load_bank()["questions"][0]["id"]
+    core.append_event({"type": "answer", "question_id": qid, "correct": True, "mode": "past", "seconds": 5})
+    n = len(core.read_events())
+    core.append_event({"type": "why", "question_id": qid, "mode": "past", "reason": "guessed", "note": ""})
+    check(core.read_events()[n - 1]["correct"] is False, "a right answer they guessed counts as not known")
+    core.append_event({"type": "why", "question_id": qid, "mode": "past", "reason": None, "note": "I didn't see the ratio"})
+    evs = core.read_events()
+    said = labplan.what_happened([], evs)[0]
+    check(evs[n - 1]["correct"] is True and evs[n - 1]["note"] and said["in_their_words"] == "I didn't see the ratio" and said["skills"],
+          "taking it back works, and their own words come with the skills the question needs")
+    core.append_event({"type": "why", "question_id": qid, "mode": "past", "reason": None, "note": ""})
+    check(labplan.what_happened([], core.read_events()) == [], "what they take back doesn't reach the tutor")
     # right but slow isn't solid
     qs = [{"id": f"SL{i}", "concepts": ["s"], "seconds": 60} for i in range(4)]
     said = lambda secs: [{"type": "answer", "mode": "past", "question_id": f"SL{i}", "correct": True, "seconds": secs, "ts": core.now_iso()} for i in range(4)]
