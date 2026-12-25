@@ -790,6 +790,7 @@ function checkAnswer(q, given){
 
 /* ---------- navigation ---------- */
 function goHome(){
+  if(S.newApp){ location.reload(); return; }
   S.view = "home"; S.quiz = null; S.moduleId = null; S.partId = null; S.challengeId = null; S.run = null;
   render(true);
 }
@@ -1252,9 +1253,9 @@ function runResultHtml(out){
   if(r.error) return `<p class="run-status bad" role="status">${esc(r.error)}</p>`;
   const printed = String(r.stdout || "").split("\n").filter(l => l.trim() !== "TESTS PASSED").join("\n").replace(/\s+$/, "");
   const why = r.passed ? null : failedCheck(r.stderr);
-  const status = r.passed ? "It works!" : r.timed_out ? "Your code ran for too long, so it was stopped" : why ? "Not yet" : "Python stopped with an error";
+  const status = r.passed ? "It works!" : r.timed_out ? "Your code ran for too long, so it was stopped" : why ? "Not yet" : r.stderr ? "Python stopped with an error" : "Your program ended before it could be checked";
   return `<p class="run-status ${r.passed ? "ok" : "bad"}" role="status">${status}</p>
-    ${why ? `<p class="run-why">${esc(why)}</p>` : ""}
+    ${why ? `<p class="run-why">${esc(why)}</p>` : !r.passed && !r.timed_out && !r.stderr ? `<p class="run-why">If you used exit() or quit(), take it out and run it again.</p>` : ""}
     ${printed ? screenHtml(printed, "Your program printed") : ""}
     ${!r.passed && !why && r.stderr ? screenHtml(r.stderr.trimEnd(), "Error message", "err") : ""}`;
 }
@@ -1311,7 +1312,7 @@ async function runCode(){
   } catch(e){
     res = { error: "Could not reach the runner: " + String(e) };
   }
-  c.attempts = (c.attempts || 0) + 1;
+  if(!res.error) c.attempts = (c.attempts || 0) + 1;   // a run that never happened isn't a try
   if(res && res.passed) c.passed = true;
   S.run = { challengeId: ch.id, running: false, output: res, passed: !!(res && res.passed) };
   if(res && res.passed) checkCompletion(u);
@@ -1928,8 +1929,10 @@ async function pollContent(){
     raw = await r.text();
   } catch(e){ return; }
   if(raw === lastContentRaw) return;
-  lastContentRaw = raw;
+  const old = S.content.app; lastContentRaw = raw;
   S.content = JSON.parse(raw);
+  if(old !== S.content.app) S.newApp = true;   // StudyLab was updated: load the new page as soon as nothing can be lost
+  if(S.newApp && S.view === "home" && !document.getElementById("modal").innerHTML){ location.reload(); return; }
   migrateAll(); loadBank();
   const pm = S.view === "module" ? moduleById(S.moduleId) : null;
   const safeToRerender = S.view === "home"

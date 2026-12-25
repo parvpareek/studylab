@@ -31,6 +31,7 @@ PORT = int(os.environ.get("STUDYLAB_PORT", "8765"))
 # code_run is logged server-side; tutor events come from labctl; questions arrive via /api/outbox
 CLIENT_EVENT_TYPES = core.EVENT_TYPES - {"code_run", "question"} - core.TUTOR_EVENT_TYPES
 OUTBOX_KINDS = {"request_next", "question"}
+APP = core.app_version()          # the code this process started with; `labctl` compares it after an update
 LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1"}
 MAX_NOTE = 4000
 
@@ -49,6 +50,8 @@ def handle_run(data: dict) -> tuple[int, dict]:
     mod, unit_key, ch = core.find_challenge(challenge_id)
     if ch is None:
         return 404, {"error": "unknown challenge"}
+    if not ch.get("tests"):           # never run it unchecked and call it a failed try
+        return 200, {"error": "This exercise can't be checked right now. It's not your code. Please tell your tutor."}
     res = core.run_challenge(code, ch)
     attempt = core.count_code_runs(challenge_id) + 1
     core.append_event({
@@ -184,13 +187,13 @@ class Handler(BaseHTTPRequestHandler):
             bank = labexam.load_bank()
             self._send(200, {**bank, "drills": labexam.drills_for_browser(bank["drills"])})
         elif path == "/api/content":
-            self._send(200, core.load_client_content())
+            self._send(200, {**core.load_client_content(), "app": APP})
         elif path == "/api/state":
             with _state_lock:
                 state, rev = core.load_state(), state_rev()
             self._send(200, state, headers={"ETag": rev})
         elif path == "/api/whoami":
-            self._send(200, {"data": str(core.DATA)})
+            self._send(200, {"data": str(core.DATA), "app": APP, "pid": os.getpid()})
         elif path == "/api/report":
             since = (parse_qs(url.query).get("since") or ["all"])[0]
             try:

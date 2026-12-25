@@ -111,8 +111,9 @@ def set_course_method():
 def app_version() -> str:
     """Changes whenever the app's own code does, so a running app from before an update can be noticed."""
     h = hashlib.sha256()
-    for f in sorted((REPO / "app").glob("*.py")):
-        h.update(f.read_bytes())
+    for f in sorted([*(REPO / "app").glob("*.py"), *(REPO / "app" / "static").iterdir()]):
+        if f.is_file() and not f.name.startswith("."):
+            h.update(f.read_bytes())
     return h.hexdigest()[:12]
 
 
@@ -517,6 +518,9 @@ def run_challenge(code: str, ch: dict) -> dict:
     return res
 
 
+UNCHECKED = f"Exited 0 but did not print {PASS_MARKER}"      # the checks never ran: says nothing about the learner
+
+
 def error_summary(res: dict) -> str | None:
     """One line describing why a run failed (for events and reports)."""
     if res.get("passed"):
@@ -527,7 +531,7 @@ def error_summary(res: dict) -> str | None:
     if lines:
         return lines[-1][:300]
     if res.get("exit_code") == 0:
-        return f"Exited 0 but did not print {PASS_MARKER}"
+        return UNCHECKED
     return f"exit code {res.get('exit_code')}"
 
 
@@ -1051,13 +1055,14 @@ def append_event(ev: dict) -> dict:
 
 
 def read_events() -> list:
+    """Every event, except runs that were never checked: those aren't tries the learner failed."""
     if not EVENTS.exists():
         return []
     out = []
     for line in EVENTS.read_text(encoding="utf-8").splitlines():
         try:
             ev = json.loads(line)
-            if isinstance(ev, dict):
+            if isinstance(ev, dict) and not (ev.get("type") == "code_run" and ev.get("error") == UNCHECKED):
                 out.append(ev)
         except json.JSONDecodeError:
             continue

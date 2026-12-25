@@ -291,6 +291,19 @@ def learner_and_tutor():
     event({"type": "explain", "lesson_id": "PY1", "text": "Two names can point to one list."})
     check(next_step()["step"] == "wait", "an old explain-back holds nothing up")
 
+    # an exercise with no way to check it is never run and never counted as a failed try
+    old = course() / "lessons" / "OLD1.json"
+    old.write_text(json.dumps({"id": "OLD1", "title": "Old", "track": "PY", "brief": "x", "quiz": [], "challenges": [{"id": "OLD1-c1", "title": "t", "prompt": "p", "template": ""}]}))
+    log = course() / "events.ndjson"
+    n = len(log.read_text().splitlines())
+    res = api("POST", "/api/run", {"challenge_id": "OLD1-c1", "code": "print(1)"})
+    check("not your code" in json.dumps(res) and len(log.read_text().splitlines()) == n, "an exercise that can't be checked says so, and isn't counted")
+    old.unlink()
+    with open(log, "a", encoding="utf-8") as f:
+        f.write(json.dumps({"ts": "2026-12-25T00:00:00Z", "type": "code_run", "lesson_id": "PY1", "part_id": "PY1-p1", "challenge_id": "PY1-p1-c1", "passed": False, "attempt": 9, "error": "Exited 0 but did not print TESTS PASSED"}) + "\n")
+    check(json.loads(labctl("mastery", "--json").stdout)["concepts"]["py.basics.references"]["challenges"]["PY1-p1-c1"]["runs"] == ref["challenges"]["PY1-p1-c1"]["runs"],
+          "runs an old app never checked don't count against the learner")
+
     # request next → adapt; report sections
     api("POST", "/api/outbox", {"kind": "request_next", "note": "more on defaults"})
     check(next_step()["step"] == "adapt", "Request next → adapt")
@@ -407,9 +420,18 @@ def opening():
         check(url("writing") == w and info("writing")["pid"] == wi["pid"], "open again: reuses the running app")
         check("* writing" in labctl("courses").stdout, "open <name> also makes it the active course")
         check(url("py", "--restart") == p and info("py")["pid"] != pi["pid"], "open --restart: new process, same address")
-        pi, sf = info("py"), HOME / "courses" / "py" / "server.json"
-        sf.write_text(json.dumps({k: v for k, v in pi.items() if k != "app"}))
-        check("reload" in labctl("open", "py").stdout and info("py")["pid"] != pi["pid"] and url("py") == p, "after an update, open restarts the old app by itself")
+        probe = REPO / "app" / "static" / "update-probe.tmp"      # stands for a git pull that changed the app
+        for cmd in (("open", "py"), ("next",)):
+            pi = info("py")
+            try:
+                probe.write_text(cmd[0])
+                r = labctl(*cmd)
+                check("reload" in r.stdout + r.stderr and info("py")["pid"] != pi["pid"], f"after an update, `{cmd[0]}` restarts the old app by itself")
+                new = info("py")["pid"]
+                check(labctl(*cmd).returncode == 0 and info("py")["pid"] == new and url("py") == p, "same address, and only once")
+            finally:
+                probe.unlink(missing_ok=True)
+                labctl("open", "py")
         check(labctl("open", "nope", ok=False).returncode == 1, "open rejects an unknown course")
         out = labctl("courses").stdout
         check("(Better writing; not started)" in out and "last studied 20" in out, "courses shows titles and when each was last studied")

@@ -26,6 +26,8 @@ Protocol: docs/PROTOCOL.md. Tutor playbooks: teacher/.
 from __future__ import annotations
 
 import argparse
+import contextlib
+import io
 import json
 import os
 import re
@@ -164,12 +166,25 @@ def cmd_use(args) -> int:
 FIRST_PORT = 8765
 
 
-def _serves(port: int, data: Path) -> bool:
+def _serves(port: int, data: Path) -> dict | None:
+    """What the app on this port says about itself, if it is showing this course."""
     try:
         with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/whoami", timeout=2) as r:
-            return json.loads(r.read()).get("data") == str(data)
+            who = json.loads(r.read())
+            return who if who.get("data") == str(data) else None
     except Exception:
-        return False
+        return None
+
+
+def _refresh_app():
+    """StudyLab was updated while the app was running: restart it, so the learner never studies on the old one."""
+    info = _server_file(core.DATA) if core.DATA else {}
+    who = _serves(info["port"], core.DATA) if info.get("port") else None
+    if who and who.get("app") != core.app_version():
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = cmd_open(argparse.Namespace(name=None, restart=False, browser=False))
+        print("  The app was still running the old version: " + ("restarted. Ask the learner to reload the page." if code == 0 else out.getvalue().strip()), file=sys.stderr)
 
 
 def _port_free(port: int) -> bool:
@@ -200,10 +215,11 @@ def cmd_open(args) -> int:
     _need_course()
     data, info = core.DATA, _server_file(core.DATA)
     port = info.get("port")
-    running = bool(port) and _serves(port, data)
-    updated = running and info.get("app") != core.app_version()      # StudyLab was updated while the app was running
-    if running and (args.restart or updated) and isinstance(info.get("pid"), int):
-        os.kill(info["pid"], signal.SIGTERM)
+    who = _serves(port, data) if port else None
+    running, pid = bool(who), (who or {}).get("pid") or info.get("pid")
+    updated = running and who.get("app") != core.app_version()      # StudyLab was updated while the app was running
+    if running and (args.restart or updated) and isinstance(pid, int):
+        os.kill(pid, signal.SIGTERM)
         for _ in range(50):
             if _port_free(port):
                 break
@@ -229,7 +245,7 @@ def cmd_open(args) -> int:
         if not _serves(port, data):
             print(f"✗ the app didn't start. See {data / 'tmp' / 'server.log'}")
             return 1
-        core.write_json_atomic(data / "server.json", {"port": port, "pid": proc.pid, "app": core.app_version()})
+        core.write_json_atomic(data / "server.json", {"port": port, "pid": proc.pid})
     url = f"http://127.0.0.1:{port}"
     print(f"✓ {core.course_info()['title']}: {url}" + ("" if running else " (restarted with the new version: reload the page if it was open)" if updated else " (just started)"))
     if args.browser:
@@ -249,6 +265,7 @@ def _print_step(step: dict):
 
 
 def cmd_next(args) -> int:
+    _refresh_app()
     step = labplan.next_step()
     if args.json:
         print(json.dumps(step, indent=2, ensure_ascii=False, default=str))
@@ -353,6 +370,7 @@ def cmd_push(args) -> int:
     if broken:
         labplan.journal("author", f"{m['id']} breaks a rule on purpose ({'; '.join(broken)}): {args.because}")
     print(f"✓ pushed {m['id']} ({core.module_counts(m)}) -> {dest}")
+    _refresh_app()
     if core.CURRICULUM and core.CURRICULUM.exists() and m.get("role") != "diagnostic":
         tagged = labplan.lesson_concepts(m)
         activated = labplan.set_concepts(tagged, status="active", only_if=("todo",))
