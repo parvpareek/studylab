@@ -33,7 +33,7 @@ RECENT_EXERCISES = 6
 MAX_WORDS = 8            # new terms one lesson can introduce without becoming a word list
 DONE_STATUSES = ("mastered", "tested_out", "skipped")
 CONCEPT_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$")
-JOURNAL_ACTIONS = ("onboard", "diagnose", "plan", "author", "adapt", "answer", "note", "tree", "research")
+JOURNAL_ACTIONS = ("onboard", "diagnose", "plan", "author", "adapt", "answer", "note", "tree", "research", "update")
 PLAYBOOKS = {
     "init": "AGENTS.md (First run)",
     "onboard": "teacher/01-onboard.md",
@@ -43,6 +43,7 @@ PLAYBOOKS = {
     "author": "teacher/04-author.md",
     "adapt": "teacher/05-adapt.md",
     "answer": "teacher/07-answer.md",
+    "update": "teacher/update.md",
     "wait": "teacher/00-loop.md",
     "complete": "teacher/05-adapt.md",
 }
@@ -589,6 +590,8 @@ def journal(action: str, text: str) -> str:
     with open(core.JOURNAL, "a", encoding="utf-8") as f:
         f.write(line)
     core.append_event({"type": "tutor_note", "action": action, "text": text[:2000]})
+    if action == "update":
+        core.set_course_method()
     return line
 
 
@@ -830,6 +833,22 @@ def _running_low(mods: list, state: dict) -> dict | None:
     return None
 
 
+def unopened_parts(mods: list, state: dict) -> list:
+    """Written parts the learner hasn't opened, that fall short of today's rules for a part."""
+    out = []
+    for m in mods:
+        if not core.is_parts_module(m) or m.get("role") == "diagnostic":
+            continue
+        seen = ((state.get("modules") or {}).get(m["id"]) or {}).get("parts") or {}
+        for p in m["parts"]:
+            if core.is_planned(p) or seen.get(p.get("id")):
+                continue
+            misses = core.house_rules(p)
+            if misses:
+                out.append({"lesson_id": m["id"], "part_id": p.get("id"), "title": p.get("title"), "misses": misses})
+    return out
+
+
 def next_step() -> dict:
     """The single next thing the tutor should do. Order matters: earlier rules win."""
     if core.DATA is None or not core.DATA.exists():
@@ -861,6 +880,12 @@ def next_step() -> dict:
                              "Ask them to open the app and do it.", lessons=rows)
     if cerrs or cur.get("status") != "approved":
         return _step("plan", "The curriculum is missing, invalid, or not approved by the learner yet.", problems=cerrs)
+    if core.course_method() < core.METHOD:
+        ahead, mastery = next_concepts(cur, limit=10), concept_mastery(mods, events)
+        shaky = {s["concept"]: s for k in ahead for s in shaky_under(k, cur, mastery)}
+        return _step("update", "StudyLab was updated and teaches better now. Bring this course up to date once, before anything new.",
+                     tree={"next_skills_without_can": [k["id"] for k in ahead if not k.get("can")]}, unopened=unopened_parts(mods, state),
+                     not_solid=[shaky[k["id"]] for k in learned(cur) if k["id"] in shaky])
     others = [(p.name, m) for p, m in pending_outbox() if m.get("kind") != "question"]
     tree = tree_check(mods, events, cur)
     due = {"tree_check": tree} if tree else {}       # rides along with a step the tutor takes anyway; never a step of its own

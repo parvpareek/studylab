@@ -275,6 +275,18 @@ def learner_and_tutor():
     labctl("journal", "adapt", "references solid; pace unchanged")
     check(next_step()["step"] == "wait", "journaled adapt → wait")
 
+    # a course from before an update catches up once, and nothing else changes
+    cf = course() / "course.json"
+    info = json.loads(cf.read_text())
+    check(info["method"] >= 2, "a new course starts with today's way of teaching")
+    cf.write_text(json.dumps({k: v for k, v in info.items() if k != "method"}))
+    st = next_step()
+    check(st["step"] == "update" and "unopened" in st and "not_solid" in st, "an older course gets the update step first")
+    before = (course() / "state.json").read_text()
+    labctl("journal", "update", "rewrote unopened parts")
+    check(next_step()["step"] == "wait" and json.loads(cf.read_text())["title"] == info["title"]
+          and (course() / "state.json").read_text() == before, "journal update: the step goes away, progress untouched")
+
     # explain-back is gone: old ones stay readable, and never hold the tutor up
     event({"type": "explain", "lesson_id": "PY1", "text": "Two names can point to one list."})
     check(next_step()["step"] == "wait", "an old explain-back holds nothing up")
@@ -395,6 +407,9 @@ def opening():
         check(url("writing") == w and info("writing")["pid"] == wi["pid"], "open again: reuses the running app")
         check("* writing" in labctl("courses").stdout, "open <name> also makes it the active course")
         check(url("py", "--restart") == p and info("py")["pid"] != pi["pid"], "open --restart: new process, same address")
+        pi, sf = info("py"), HOME / "courses" / "py" / "server.json"
+        sf.write_text(json.dumps({k: v for k, v in pi.items() if k != "app"}))
+        check("reload" in labctl("open", "py").stdout and info("py")["pid"] != pi["pid"] and url("py") == p, "after an update, open restarts the old app by itself")
         check(labctl("open", "nope", ok=False).returncode == 1, "open rejects an unknown course")
         out = labctl("courses").stdout
         check("(Better writing; not started)" in out and "last studied 20" in out, "courses shows titles and when each was last studied")

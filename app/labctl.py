@@ -104,7 +104,7 @@ def cmd_init(args) -> int:
     core.configure(data)
     core.write_json_atomic(core.COURSE_FILE, {
         "schema_version": labplan.SCHEMA_VERSION, "name": name, "title": args.title or name.replace("-", " ").title(),
-        "subject": args.subject or "", "created_at": core.now_iso(),
+        "subject": args.subject or "", "created_at": core.now_iso(), "method": core.METHOD,
     })
     core.JOURNAL.write_text(labplan.JOURNAL_HEADER, encoding="utf-8")
     for src, dst in (("target.md", core.TARGET), ("notes.md", core.NOTES), ("mistakes.md", core.MISTAKES)):
@@ -201,7 +201,8 @@ def cmd_open(args) -> int:
     data, info = core.DATA, _server_file(core.DATA)
     port = info.get("port")
     running = bool(port) and _serves(port, data)
-    if running and args.restart and isinstance(info.get("pid"), int):
+    updated = running and info.get("app") != core.app_version()      # StudyLab was updated while the app was running
+    if running and (args.restart or updated) and isinstance(info.get("pid"), int):
         os.kill(info["pid"], signal.SIGTERM)
         for _ in range(50):
             if _port_free(port):
@@ -228,9 +229,9 @@ def cmd_open(args) -> int:
         if not _serves(port, data):
             print(f"✗ the app didn't start. See {data / 'tmp' / 'server.log'}")
             return 1
-        core.write_json_atomic(data / "server.json", {"port": port, "pid": proc.pid})
+        core.write_json_atomic(data / "server.json", {"port": port, "pid": proc.pid, "app": core.app_version()})
     url = f"http://127.0.0.1:{port}"
-    print(f"✓ {core.course_info()['title']}: {url}" + ("" if running else " (just started)"))
+    print(f"✓ {core.course_info()['title']}: {url}" + ("" if running else " (restarted with the new version: reload the page if it was open)" if updated else " (just started)"))
     if args.browser:
         webbrowser.open(url)
     return 0

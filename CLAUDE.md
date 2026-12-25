@@ -6,3 +6,6 @@ changing anything, ask: *does it make a skill solid, or show whether it is?* If 
 When changing the StudyLab code itself (not teaching), keep `app/` Python-stdlib-only and the web app
 build-free vanilla JS, and test with `STUDYLAB_HOME=<temp dir>` so no real course data is touched:
 `python3 tests/run_all.py`.
+
+When a change to the way of teaching should reach courses that are already running, raise `METHOD` in `app/labcore.py` and check that
+`teacher/update.md` still says the right thing.

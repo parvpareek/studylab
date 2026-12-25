@@ -17,6 +17,9 @@ suggesting the one studied last. Then `./labctl open <name> --browser`: it switc
 isn't running, and opens it in their browser. Give them the link it prints too. Each course has its own link, so several
 can be open at once.
 
+**"Update StudyLab"?** Run `git pull --ff-only` in this folder, read this file again, then `./labctl open` and `./labctl next`. Their courses live outside
+this folder, so nothing of theirs is touched. If the pull fails, tell them what it said; never force it.
+
 ## Every session
 
 1. `./labctl brief`. Everything you know about this learner: target, profile, what you've noticed, open mistakes,
@@ -35,6 +38,7 @@ can be open at once.
 | `research` | `teacher/09-exam.md` | for an exam: find out what it takes, with sources |
 | `plan` | `teacher/03-plan.md` | build the curriculum and get it approved |
 | `author` | `teacher/04-author.md` | write and push the next lesson |
+| `update` | `teacher/update.md` | StudyLab changed since this course began: bring the course up to date, once |
 | `adapt` | `teacher/05-adapt.md` | read what happened; decide mastery, mistakes, pace and plan |
 | `answer` | `teacher/07-answer.md` | answer questions the learner sent |
 | `wait` | `teacher/00-loop.md` | the learner has work; nothing to do |

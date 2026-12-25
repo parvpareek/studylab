@@ -1,0 +1,16 @@
+# After an update of StudyLab
+
+The way of teaching got better since this course began. Bring the course up to date once, quietly. The learner loses nothing:
+**never change a part they have opened, their answers, or what they finished.**
+
+1. **Read again:** `teacher/principles.md`, `teacher/04-author.md`, `teacher/lesson-format.md`. What you remember of them may be old.
+2. **The tree.** Give the next 10 or so skills (`next_skills_without_can`) a clear `can` ("what they can write alone").
+   Keep ids, and keep what is taught. No new plan, and no new approval, unless the goal changes.
+3. **Parts they haven't opened** (`unopened`): each comes with what it misses. Rewrite those before they get there, the next two first
+   (`04-author.md` §7). Keep the ids. The rest can be `"planned": true` until they're close.
+4. **What isn't solid yet** (`not_solid`): older lessons often had too little practice, so they may have finished something without owning it.
+   That is not their fault, and they don't repeat the lesson. If the next skill stands on it, the next lesson is short, fresh practice on it
+   (`04-author.md` §6), with new examples and an easy start.
+5. **Tell them in two or three lines**, only what they'll notice. For example: *"The app is simpler now: one Practice button for everything that
+   comes back. Lessons have more small exercises. All your work is still here."* If the app was open, ask them to reload the page.
+6. `./labctl journal update "<what you changed, and what you left>"`. This step then goes away.

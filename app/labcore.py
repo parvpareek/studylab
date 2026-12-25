@@ -18,6 +18,7 @@ Paths
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 import math
 import os
@@ -90,6 +91,29 @@ def _initial_data() -> Path | None:
 
 
 configure(_initial_data())
+
+
+METHOD = 2      # raise it when the way of teaching changes enough that running courses should catch up (teacher/update.md)
+
+
+def course_method() -> int:
+    """The way of teaching this course was last brought up to. Courses from before this existed count as 1."""
+    try:
+        return int(read_json(COURSE_FILE).get("method") or 1)
+    except Exception:
+        return 1
+
+
+def set_course_method():
+    write_json_atomic(COURSE_FILE, {**read_json(COURSE_FILE), "method": METHOD})
+
+
+def app_version() -> str:
+    """Changes whenever the app's own code does, so a running app from before an update can be noticed."""
+    h = hashlib.sha256()
+    for f in sorted((REPO / "app").glob("*.py")):
+        h.update(f.read_bytes())
+    return h.hexdigest()[:12]
 
 
 def course_info() -> dict:
