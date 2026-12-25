@@ -73,7 +73,7 @@ their goal each time ("an API is a few files like this one, left running").
 `04-author.md` has the general rules. For a first-time learner, go further. Write as you'd talk to a bright ten-year-old
 whose first language isn't English: warm and simple, never babyish. `teacher/templates/first-lesson.json` is the model.
 
-**Introduce a new thing in this order, usually across several parts, never all at once:**
+**Introduce a new thing in this order, usually across several parts, never all at once.** Each part still opens with a small mystery (`04-author.md` §5):
 1. **Name the pieces.** "There are three parts inside: the CPU, the RAM and the disk." No explanation yet. Say that's fine.
 2. **Tell the everyday story by itself.** A cook, a counter, a cupboard. No computer words in it.
 3. **Connect them, one pair at a time.** "The CPU is the cook." One or two sentences, then the next pair.

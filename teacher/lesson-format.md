@@ -10,7 +10,7 @@ The short version. `docs/PROTOCOL.md` has every field; you rarely need it. A fin
 | Field | |
 |---|---|
 | `id`, `title`, `subtitle` | `PY3-p4`. The title is short and plain |
-| `brief` | the text: headings, paragraphs, lists, **bold**, *italic*, code. Tables as `| a | b |`. Maths as `\\( x^2 \\)` or `\\[ … \\]`, in LaTeX. No links or images |
+| `brief` | the text. A line `?? A question` stops the page until they've guessed; the answer comes after it. Also: headings, paragraphs, lists, **bold**, *italic*, code. Tables as `| a | b |`. Maths as `\\( x^2 \\)` or `\\[ … \\]`, in LaTeX. No links or images |
 | `quiz` | questions (below). `"passMark"`: 0.6 with 3 or 5 questions, 0.75 with 4, so one miss still passes |
 | `challenges` | exercises (below) |
 | `words` | `[{"word": "operator", "means": "a sign that does a job, like +", "later": "…", "later_in": "<concept>"}]` |
@@ -23,7 +23,7 @@ The short version. `docs/PROTOCOL.md` has every field; you rarely need it. A fin
 | `planned` | `true` with only an `id` and `title`: listed now, written later |
 
 **A topic with skills:** add `"skills": [{"id": "ar.ratio-parts", "title": "What a ratio is", "can": "…", "uses": ["…"]}]` to the lesson, in order. Every part's first concept is one of them.
-**A skill check** is a part with `"check": true`, `"ask": 6` (questions in one round), a short `brief`, and at least 3 more questions than it asks, two or more per step. Each question also has `"step": "<part that taught it>"` and
+**A skill check** is a part with `"check": true`, `"ask": 6` (questions in one round), a short `brief`, and at least twice as many questions as it asks, three or more per step. Each question also has `"step": "<part that taught it>"` and
 `"seconds"` (a good pace). Finished example: `teacher/templates/example-lesson-maths.json`.
 
 **A question:** `id`, `type`, `prompt`, `explanation`, and

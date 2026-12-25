@@ -237,6 +237,7 @@
   .up-next h2{font-size:24px; margin:2px 0 6px}
   .up-next .bar{margin:18px 0 20px}
   .skill{border-bottom:1px solid var(--line); padding:14px 4px} .skill summary{cursor:pointer; display:flex; justify-content:space-between; gap:16px} .sk-t{font-weight:600; font-size:18px} .skill > .sub{margin:8px 0 0}
+  .pause{border-left:3px solid var(--blue); padding:4px 0 4px 16px; margin:22px 0} .pause p{font-weight:600; margin:0 0 10px} .pause p:last-child{margin:0}
   .examples{margin:28px 0} .example{border-left:3px solid var(--line); padding:2px 0 2px 16px; margin:16px 0} .example li{margin:6px 0}
   .skip-row{margin:0 0 18px; color:var(--muted)}
   .why-row{margin:18px 0}
@@ -1082,16 +1083,26 @@ function examplesHtml(u){
       : !done ? `<button class="btn small" onclick="exampleStep()">${steps.length ? "Show the next line" : "Show the first line"}</button>`
       : last ? `<p class="sub">That's every example here. Still not clear? Press "Ask tutor".</p>` : `<button class="btn small" onclick="exampleNext()">Show me another example</button>`}</div>`; }).join("")}</section>`;
 }
+/* A line "?? question" stops the page: they guess, then look. Nothing after it shows until they do. */
+function briefParts(u){ return String(u.brief || "").split(/^\?\?[ \t]*(.*)$/m); }     // text, question, text, question, text
+function pausesLeft(u){ const n = (briefParts(u).length - 1) / 2; return unitState(u).briefRead ? 0 : Math.max(0, n - ((S.pause || {})[u.id] || 0)); }
+function openPause(){ const u = curUnit(); S.pause = S.pause || {}; S.pause[u.id] = (S.pause[u.id] || 0) + 1; render(); }
+function briefHtml(u){
+  const xs = briefParts(u), upto = (xs.length - 1) / 2 - pausesLeft(u);
+  return xs.map((x, i) => i % 2 === 0 ? (i / 2 <= upto ? md(x) : "")
+    : (i - 1) / 2 > upto ? "" : `<div class="pause"><p>${inline(x)}</p>${(i - 1) / 2 === upto ? `<button class="btn primary" onclick="openPause()">I have a guess. Show me</button>` : ""}</div>`).join("");
+}
 function renderLearn(u){
   if(u.kind === "synthesis"){
-    return `<article class="prose">${md(u.brief)}</article>
+    return `<article class="prose">${md(u.brief.replace(/^\?\?[ \t]*/gm, ""))}</article>
       <div class="learn-foot"><button class="btn primary" onclick="markBriefRead()">${u.quiz.length ? "Go to the quiz" : "Go to the code"}</button></div>`;
   }
   const connects = (u.connects || []).length ? `<p class="connects">Uses what you learned in ${u.connects.map(esc).join("; ")}.</p>` : "";
   const words = (u.words || []).length ? `<section class="words"><h2>${u.words.length === 1 ? "A word to know" : "Words to know"}</h2><dl>${u.words.map(w =>
     `<dt>${esc(w.word)}</dt><dd>${inline(w.means)}</dd>`).join("")}</dl></section>` : "";
   const skip = u.kind === "part" && !u.check && u.quiz.length && !unitState(u).briefRead ? `<p class="skip-row">Know this already? <button class="link" onclick="markBriefRead()">Try the quiz now</button></p>` : "";
-  return `${skip}<article class="prose">${md(u.brief || "")}</article>${u.kind === "part" ? examplesHtml(u) : ""}${u.trap ? `<section class="trap"><h2>Common mistake</h2>${trapHtml(u.trap, !u.challenges.length)}</section>` : ""}${words}${connects}
+  if(pausesLeft(u)) return `${skip}<article class="prose">${briefHtml(u)}</article>`;
+  return `${skip}<article class="prose">${briefHtml(u)}</article>${u.kind === "part" ? examplesHtml(u) : ""}${u.trap ? `<section class="trap"><h2>Common mistake</h2>${trapHtml(u.trap, !u.challenges.length)}</section>` : ""}${words}${connects}
     <div class="learn-foot"><button class="btn primary" onclick="markBriefRead()">${u.check ? "Start the check" : "Go to the quiz"}</button></div>`;
 }
 function renderQuiz(u){

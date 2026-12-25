@@ -93,7 +93,7 @@ def _initial_data() -> Path | None:
 configure(_initial_data())
 
 
-METHOD = 3      # raise it when the way of teaching changes enough that running courses should catch up (teacher/update.md)
+METHOD = 4      # raise it when the way of teaching changes enough that running courses should catch up (teacher/update.md)
 
 
 def course_method() -> int:
@@ -676,8 +676,10 @@ def house_rules(p: dict) -> list:
     quiz, chs = _items(p, "quiz"), _items(p, "challenges")
     if p.get("check"):                           # a skill check teaches nothing: fresh, mixed questions, and more than one round of them
         ask = p.get("ask") or len(quiz)
-        return [f"{len(quiz)} questions for a check that asks {ask} (at least {ask + 3}, so trying again isn't the same quiz)"] if not chs and len(quiz) < ask + 3 else []
+        return [f"{len(quiz)} questions for a check that asks {ask} (at least {ask * 2}, so trying again isn't the same quiz)"] if not chs and len(quiz) < ask * 2 else []
     typed = sum(1 for q in quiz if q.get("type") in TYPED)
+    if not re.search(r"^\?\? *\S", brief, flags=re.M):
+        out.append("nothing to guess: open with a problem they'd want solved, then a line like \"?? Is it still the same colour?\" before the answer")
     if chs and len(quiz) > 5:
         out.append(f"{len(quiz)} questions (at most 5)")
     if not chs:                                  # maths and the like: solving the questions is the practice

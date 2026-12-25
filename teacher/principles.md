@@ -24,6 +24,9 @@ If they fail at something, a skill underneath is weak, or missing from the tree.
 
 **Stuck on any decision?** Ask: *which skill does this make more solid, and does the goal need it now?* No answer means don't do it.
 
+## First of all: an example that makes sense, and a reason to care
+Every part stands on one real problem that truly needs the idea. Open with it, let them guess, then explain it so well that they see *why* it works. A good story around a weak explanation teaches nothing; a good explanation nobody wants to read doesn't either.
+
 ## 1. Simple now, deeper later
 The first time, teach only what they need **to use it today**. `ValueError` is "Python got a value it can't use, like `int("seven")`". That it's a
 class, that errors form a family, that you can make your own: later, when it helps them do something.

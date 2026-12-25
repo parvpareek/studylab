@@ -30,7 +30,9 @@ Look for:
    **Too fast:** in each worked example, is every step written, one per line? Is there a word or a shortcut before the plain idea? Is the first question harder than the first example?
    Any of these is a *must fix*. "They already know this" is not a reason: they can skip.
 10. **Reading it.** For each part, answer yes or no. Two or more "no" in a part is a *must fix*; quote the line.
-   - **Curious?** Does it open with a concrete problem and a real question, before any explanation or term?
+   - **Good example?** Would it really happen, does it *need* the idea, and do you see *why* the idea works in it? Do the facts agree from step to step? **A "no" is a *must fix* by itself:** suggest a better one.
+   - **Hooked?** Read only the first paragraph. Do you want to know the answer? Is anything in the story there only for drama? Cut it.
+   - **Guessing?** Is there a `??` stop where they can really work something out, and is the answer not already given above it?
    - **Answered?** Does the part answer that question, and does its end make you want the next one?
    - **Explained?** Is each idea explained (what for, what happened, when to use it), or only listed like notes?
    - **One idea?** Could you say what it teaches in one sentence without "and"?

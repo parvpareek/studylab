@@ -167,6 +167,7 @@ In a parts module the top level keeps `id`, `track`, `title`, `subtitle`, `order
 | | **`title`**, **`brief`** | string | |
 | | **`quiz`** | array | ≥1 question. 3–8 accepted (warning outside that range). With 4 questions, set `passMark` to 0.75 so one miss still passes (a warning says so if you don't). |
 | | `challenges` | array | Optional, same shape as flat challenges. Once a part has code, 6–10 small ones, easy to harder. |
+| | (in `brief`) `?? question` | line | A stop: the question shows with a button, and everything after it appears once the learner has guessed. New parts need at least one. |
 | | `trap` | object | Optional. The one mistake people really make here: `{"wrong": "code", "why": "one plain sentence", "right": "code"}`. Shown side by side under the brief, and collected on the **My words** page. |
 | | `examples` | array | Optional. `[{"ask", "steps": [two or more lines]}]`: worked examples, revealed one line at a time; the next one on request. |
 | | `drill` | string | Optional. A drill id from the bank, offered when the part is passed until one round is quick that day. |

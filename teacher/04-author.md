@@ -21,6 +21,7 @@ A few rules are fixed. Everything else is yours: you know this learner, so use i
 | 8 | **Remember it:** 3–5 questions on this part's idea, at least one typed in a part with code. | ✔ |
 | 9 | **Show the trap:** the one mistake people really make here, in `trap`. | ✔ |
 | 10 | **Mix in old skills:** every lesson uses at least two from `mix_in`. | ✔ warns |
+| 11 | **Hook them, then let them guess:** a problem they want solved first, and at least one `??` stop (§5). | ✔ |
 
 A good reason to break one (a project part with one long exercise)? `push … --because "<reason>"`. It goes in the journal.
 
@@ -126,9 +127,21 @@ the concept that goes deeper in `later_in`.
 
 ## 5. Write it
 
-**It should feel good to read when you're tired.** A shape that works; change it when you have something better:
-a situation with a real question → the smallest example that answers it → what just happened, in plain words → another example or two → its name →
-where they'd use it → one line to remember → the question that leads to the next part.
+**Choose the example first. It has to make sense.** One good example carries the whole part; no opening saves a bad one. Ask three things of it:
+1. **Is it true to life?** Would this really happen, with these numbers?
+2. **Does it need the idea?** Change the ratio and the paint changes colour. A café that *happens* to sell 5 teas for every 3 coffees proves nothing: if it sold 6, nobody would notice.
+3. **Can they see *why* the idea works in it,** not only that it gives the answer?
+
+**Then open with its problem, so they want the answer.** A sentence or two is enough. The hook serves the explanation: no drama, no tricks, and nothing in the story that the idea doesn't use.
+
+- **Someone wants something, and it could go wrong.** You love a paint colour and need more of it. The mason left a note that says "1 : 4" and went home. You wrote a page, and the power went out.
+- **Best of all, the first guess is wrong,** in a way that shows what the idea is for.
+- **Stop and let them guess:** a line `?? Is it still the same colour?`. The page waits there until they've decided. One right after the opening in every part, and another wherever they could work out the next step themselves.
+- **Then let it flow.** Each paragraph answers one question and raises the next. No paragraph that could be cut without being missed. The end solves the problem from the beginning.
+- **One picture per topic,** used from the first step to the last. A second picture that isn't connected to the first confuses more than it helps.
+- **A new story and new numbers in each step,** or they remember the answer instead of working it out.
+
+**Two tests.** Read only the first paragraph: do you want to know the answer? Then take the story away: is the explanation still clear, complete and right? It needs both. Read `teacher/templates/example-lesson-maths.json`, steps 1 to 3, for how it feels.
 
 - **Simple English.** Short sentences, everyday words, no idioms. One idea per paragraph.
 - **Explain, don't list.** What it's for, what happened, when you'd choose it.

@@ -678,7 +678,7 @@ def templates():
     check({p["drill"] for p in maths["parts"] if p.get("drill")} <= {d["id"] for d in tpl("drills-ratios.json")["drills"]}, "the sample's drills exist")
     thin = {**sample, "brief": "word " * 400, "trap": None, "challenges": [{"id": "x", "kind": "fix", "cases": [{"output": "5"}]}],
             "quiz": [q for q in sample["quiz"] if q["type"] == "mcq"]}
-    check(len(core.house_rules(thin)) == 6, f"a thin part breaks every checkable rule {core.house_rules(thin)}")
+    check(len(core.house_rules(thin)) == 7, f"a thin part breaks every checkable rule {core.house_rules(thin)}")
     mix_tree = json.loads(json.dumps(tree))
     for k in mix_tree["concepts"]:
         k["status"] = "active" if k["id"] in ("py.variables", "py.strings", "py.sums") else "todo"
@@ -875,7 +875,7 @@ def exams():
     solid = lambda secs: labexam.skill_states({"concepts": [{"id": "s", "status": "active"}]}, said(secs), [], {}, {"questions": qs, "drills": []})["s"]["solid"]
     check(solid(50) and not solid(200), "four right and quick is solid; four right but slow isn't yet")
     check("Most marks to gain" in lab("exam").stdout, "labctl exam prints it")
-    maths = {"id": "M-p1", "brief": "x", "trap": {"wrong": "a", "why": "b", "right": "c"}, "examples": [{"ask": "a", "steps": ["b", "c"]}] * 3, "quiz": [{"type": "number"}] * 5 + [{"type": "mcq"}] * 3}
+    maths = {"id": "M-p1", "brief": "x\n\n?? Which one?\n\ny", "trap": {"wrong": "a", "why": "b", "right": "c"}, "examples": [{"ask": "a", "steps": ["b", "c"]}] * 3, "quiz": [{"type": "number"}] * 5 + [{"type": "mcq"}] * 3}
     check(core.house_rules(maths) == [] and core.house_rules({**maths, "quiz": [{"type": "mcq"}] * 8}), "in maths the questions are the exercises, mostly typed")
     if shutil.which("node"):
         out = subprocess.run(["node", str(REPO / "tests" / "math_test.js")], capture_output=True, text=True)

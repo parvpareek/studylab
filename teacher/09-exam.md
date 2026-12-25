@@ -85,7 +85,7 @@ About 25 questions place someone. Unsure about one? Leave it `todo`: a skill the
 The app runs the last four. You write the lesson, the drill and the bank.
 
 **Lessons** as in `04-author.md`. Without code, the questions are the exercises: 6–10 per part, at least half typed (`number`), from nearly-the-same to exam-like. Match `teacher/templates/example-lesson-maths.json`. The parts of a lesson, in order:
-1. **What it is.** Something from life they can picture, then its words (ratio, part), then the smallest question there is. Also when the placement check says they know it: **one right answer shows they found
+1. **What it is.** A problem from life that needs it (`04-author.md` §5), then its words (ratio, part), then the smallest question there is. Also when the placement check says they know it: **one right answer shows they found
    the answer, not that they own the idea.** They can skip a part they know in one tap, so nobody is held up.
 2. **The plain way,** worked out in full: numbered steps, one thing per step, every calculation written, nothing done in their head, and a check at the end. Two of these before the first question.
 3. **The fast way,** set next to the plain way on the *same* question, so they see why it works. And *when it fails*.
