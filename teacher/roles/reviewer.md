@@ -31,6 +31,7 @@ Look for:
    Any of these is a *must fix*. "They already know this" is not a reason: they can skip.
 10. **Reading it.** For each part, answer yes or no. Two or more "no" in a part is a *must fix*; quote the line.
    - **Good example?** Would it really happen, does it *need* the idea, and do you see *why* the idea works in it? Do the facts agree from step to step? **A "no" is a *must fix* by itself:** suggest a better one.
+   - **On the map?** Does the text say what goes in, what comes out, and what that feeds? Are the `map` rows true for every case taught so far?
    - **Hooked?** Read only the first paragraph. Do you want to know the answer? Is anything in the story there only for drama? Cut it.
    - **Guessing?** Is there a `??` stop where they can really work something out, and is the answer not already given above it?
    - **Answered?** Does the part answer that question, and does its end make you want the next one?

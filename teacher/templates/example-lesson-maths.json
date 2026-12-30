@@ -918,7 +918,15 @@
           "explanation": "8 + 7 = 15 parts. 450 ÷ 15 = 30."
         }
       ],
-      "drill": "ratio-part-from-total"
+      "drill": "ratio-part-from-total",
+      "map": [
+        {
+          "kind": "Finding one part",
+          "name": "The total",
+          "takes": "the total, and all the boxes",
+          "gives": "one part (divide)"
+        }
+      ]
     },
     {
       "order": 9,
@@ -1008,6 +1016,14 @@
           "prompt": "A photo is width : height = 4 : 3, and it's 28 cm wide. How many cm is one part?",
           "answer": 7,
           "explanation": "The width fills 4 boxes: 28 ÷ 4 = 7."
+        }
+      ],
+      "map": [
+        {
+          "kind": "Finding one part",
+          "name": "One side",
+          "takes": "that side's amount, and its boxes",
+          "gives": "one part (divide)"
         }
       ]
     },
@@ -1112,7 +1128,15 @@
           "explanation": "Compare 7 and 3: 4 extra parts. 48 ÷ 4 = 12."
         }
       ],
-      "drill": "ratio-part-from-difference"
+      "drill": "ratio-part-from-difference",
+      "map": [
+        {
+          "kind": "Finding one part",
+          "name": "The difference",
+          "takes": "the gap, and the extra boxes",
+          "gives": "one part (divide)"
+        }
+      ]
     },
     {
       "order": 11,
@@ -1508,7 +1532,15 @@
           "explanation": "6 + 9 = 15 boxes: 15 × 2,100 = 31,500."
         }
       ],
-      "drill": "ratio-total-from-part"
+      "drill": "ratio-total-from-part",
+      "map": [
+        {
+          "kind": "From one part to the answer",
+          "name": "One part",
+          "takes": "one part, and the boxes they want",
+          "gives": "the answer (multiply)"
+        }
+      ]
     },
     {
       "order": 14,

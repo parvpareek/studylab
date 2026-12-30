@@ -93,7 +93,7 @@ def _initial_data() -> Path | None:
 configure(_initial_data())
 
 
-METHOD = 4      # raise it when the way of teaching changes enough that running courses should catch up (teacher/update.md)
+METHOD = 5      # raise it when the way of teaching changes enough that running courses should catch up (teacher/update.md)
 
 
 def course_method() -> int:
@@ -550,7 +550,7 @@ KNOWN_MODULE_KEYS = {
 }
 LESSON_ROLES = ("lesson", "diagnostic", "review", "capstone")
 PART_KEYS = {"id", "order", "title", "subtitle", "minutes", "brief", "quiz", "challenges", "passMark", "connects",
-             "concepts", "planned", "words", "trap", "examples", "drill", "check", "ask"}
+             "concepts", "planned", "words", "trap", "map", "examples", "drill", "check", "ask"}
 INTRO_KEYS = {"title", "subtitle", "minutes", "brief", "goals"}
 SYNTHESIS_KEYS = {"title", "subtitle", "minutes", "brief", "quiz", "challenges", "passMark", "explain_prompt"}
 PART_QUIZ_RANGE = (3, 10)
@@ -754,6 +754,9 @@ def _check_part(p, i: int, errs: list, warns: list):
     trap = p.get("trap")
     if trap is not None and not (isinstance(trap, dict) and all(_is_str(trap.get(k)) for k in ("wrong", "why", "right"))):
         errs.append(f"{label}: trap must be {{\"wrong\": code, \"why\": one plain sentence, \"right\": code}}")
+    rows = p.get("map", [])
+    if not (isinstance(rows, list) and all(isinstance(r, dict) and all(_is_str(r.get(k)) for k in ("name", "kind", "takes", "gives")) for r in rows)):
+        errs.append(f"{label}: map must be a list like [{{\"kind\": \"Comparisons\", \"name\": \"`>=`\", \"takes\": \"two numbers\", \"gives\": \"True or False\"}}]")
     if "check" in p and not isinstance(p["check"], bool) or "ask" in p and not (isinstance(p["ask"], int) and p["ask"] >= 3):
         errs.append(f"{label}: check must be true, and ask (how many questions one round has) a number from 3")
     if p.get("check") and not all(_is_str(q.get("step")) and _is_num(q.get("seconds")) and q["seconds"] > 0 for q in _items(p, "quiz")):

@@ -222,6 +222,8 @@
   .trap-pair > div > span{display:block; font-size:14px; font-weight:600; margin-bottom:4px}
   .trap-pair > div > .ok,.word-list .ok{color:var(--good)} .trap-pair > div > .no{color:var(--bad)}
   .trap-pair pre{margin-bottom:10px}
+  .map-row{display:grid; grid-template-columns:minmax(90px,1fr) 2fr 2fr; gap:6px 18px; padding:9px 4px; border-bottom:1px solid var(--line); align-items:baseline}
+  .map-row.new{background:var(--blue-soft)} .map h3{font-size:15px; margin:18px 0 4px} .map .sub{margin-bottom:0}
   .trap-row{border-bottom:1px solid var(--line); padding:12px 4px}
   .trap-row summary{cursor:pointer} .trap-row[open] summary{margin-bottom:12px; font-weight:600}
   .word-list > div{display:grid; grid-template-columns:170px 1fr; gap:4px 18px; padding:12px 4px; border-bottom:1px solid var(--line)}
@@ -586,7 +588,7 @@ function unitOf(m, partId){
   const parts = orderedParts(m), p = parts.find(x => x.id === partId);
   if(!p) return null;
   return { kind: "part", m, partId: p.id, id: p.id, index: parts.indexOf(p) + 1, title: p.title || p.id,
-    subtitle: p.subtitle || "", brief: p.brief || "", words: p.words || [], trap: p.trap || null, examples: p.examples || [], drill: p.drill || null,
+    subtitle: p.subtitle || "", brief: p.brief || "", words: p.words || [], trap: p.trap || null, map: p.map || [], examples: p.examples || [], drill: p.drill || null,
     skill: (p.concepts || [])[0] || null, check: p.check === true, ask: p.ask || 0, quiz: p.quiz || [], challenges: p.challenges || [],
     passMark: numOr(p.passMark, 0.8), needBrief: true,
     connects: Array.isArray(p.connects) ? p.connects : [], planned: p.planned === true };
@@ -790,12 +792,33 @@ function dueQuestions(){
 function reviewedToday(){ const r = S.state.reviewed || {}; return r.day === todayStr() ? r.n : 0; }
 function dueCount(){ return Math.max(0, Math.min(dueQuestions().length, REVIEW_CAP - reviewedToday())); }   // never a scary pile, and it does end
 const REVIEW_CAP = 8;   // questions a day in Practice; the rest wait (lessons fold due concepts in, too)
-const SRS_LADDER = [1, 3, 7, 14, 30];   // days; a miss resets to 1
+const SRS_LADDER = [1, 3, 7, 14, 30];   // days; a miss resets to 1, and never missed starts at 3
+/* Which questions come back today: what they missed first, then one from each skill in turn, the shakiest skill first.
+   A few good questions show whether a skill is still there; asking all of them doesn't. */
+function skillOf(q){ const m = moduleById(q.moduleId) || {}, p = (m.parts || []).find(x => x.id === q.partId) || {}; return (q.concepts || p.concepts || m.concepts || [q.moduleId])[0]; }
+function missedLately(c){ return (c.lapses || 0) > 0 && (c.reps || 0) < 2; }
+function pickReviews(n){
+  const card = q => S.state.srs[q.id], missed = {}, turn = {};
+  for(const q of allQuestions()) if(card(q)){ const k = skillOf(q), x = missed[k] = missed[k] || [0, 0]; x[0] += missedLately(card(q)) ? 1 : 0; x[1] += 1; }
+  const shaky = k => missed[k][0] / missed[k][1];
+  return dueQuestions().sort((a, b) => String(card(a).due).localeCompare(String(card(b).due)))
+    .map(q => ({ q, k: skillOf(q), miss: missedLately(card(q)) ? 0 : 1 }))
+    .map(x => Object.assign(x, { turn: x.miss ? (turn[x.k] = (turn[x.k] || 0) + 1) : 0 }))
+    .sort((a, b) => a.miss - b.miss || a.turn - b.turn || shaky(b.k) - shaky(a.k)).slice(0, n).map(x => x.q);
+}
+/* Right in Practice: the other questions on the same idea that they never missed can wait too. */
+function restSiblings(q){
+  const today = todayStr();
+  for(const o of allQuestions()){
+    const c = S.state.srs[o.id];
+    if(o.id !== q.id && o.moduleId === q.moduleId && o.partId === q.partId && c && !c.lapses && c.due <= today) c.due = addDays(today, Math.max(3, c.interval || 0));
+  }
+}
 function gradeCard(qid, correct){
   const s = S.state.srs[qid] || { reps: 0, interval: 0, ease: 2.5, lapses: 0, due: null };
   if(correct){
     s.reps = (s.reps || 0) + 1;
-    s.interval = SRS_LADDER[Math.min(s.reps, SRS_LADDER.length) - 1];
+    s.interval = SRS_LADDER[Math.min(s.reps + (s.lapses ? 0 : 1), SRS_LADDER.length) - 1];
   } else {
     s.reps = 0; s.interval = 1;
     s.lapses = (s.lapses || 0) + 1;
@@ -944,8 +967,7 @@ function startUnitQuiz(mid, partId){
   render(true);
 }
 function startReview(){
-  const qs = dueQuestions().sort((a,b) => String(S.state.srs[a.id].due).localeCompare(String(S.state.srs[b.id].due)))
-    .slice(0, dueCount());
+  const qs = pickReviews(dueCount());
   S.view = "review"; S.moduleId = null; S.run = null;
   S.quiz = qs.length ? {
     mode: "review", questions: shuffle(qs), i: 0, answers: [], submitted: false, selected: null, done: false, error: null,
@@ -1019,6 +1041,7 @@ function submitAnswer(dontKnow){
     f.count = (f.count || 0) + 1; f.last = todayStr(); S.state.fumbles[q.id] = f;
   }
   }
+  if(qz.mode === "review" && correct) restSiblings(q);
   if(qz.mode === "review"){ S.practised = todayStr(); S.state.reviewed = { day: todayStr(), n: reviewedToday() + 1 }; }
   qz.answers.push({ qid: q.id, correct, given, seconds });
   logEvent("answer", Object.assign({
@@ -1102,7 +1125,7 @@ function renderLearn(u){
     `<dt>${esc(w.word)}</dt><dd>${inline(w.means)}</dd>`).join("")}</dl></section>` : "";
   const skip = u.kind === "part" && !u.check && u.quiz.length && !unitState(u).briefRead ? `<p class="skip-row">Know this already? <button class="link" onclick="markBriefRead()">Try the quiz now</button></p>` : "";
   if(pausesLeft(u)) return `${skip}<article class="prose">${briefHtml(u)}</article>`;
-  return `${skip}<article class="prose">${briefHtml(u)}</article>${u.kind === "part" ? examplesHtml(u) : ""}${u.trap ? `<section class="trap"><h2>Common mistake</h2>${trapHtml(u.trap, !u.challenges.length)}</section>` : ""}${words}${connects}
+  return `${skip}<article class="prose">${briefHtml(u)}</article>${u.kind === "part" ? examplesHtml(u) : ""}${u.trap ? `<section class="trap"><h2>Common mistake</h2>${trapHtml(u.trap, !u.challenges.length)}</section>` : ""}${partMap(u)}${words}${connects}
     <div class="learn-foot"><button class="btn primary" onclick="markBriefRead()">${u.check ? "Start the check" : "Go to the quiz"}</button></div>`;
 }
 function renderQuiz(u){
@@ -1639,17 +1662,28 @@ function trapHtml(t, words){          // words: no code in this part, so it read
   const show = x => words ? `<p>${inline(x)}</p>` : codeHtml(x);
   return `<div class="trap-pair"><div><span class="no">✗ Not this</span>${show(t.wrong)}</div><div><span class="ok">✓ This</span>${show(t.right)}</div></div><p>${inline(t.why)}</p>`;
 }
+/* The learner's map: what goes into each thing, and what comes out. New rows are open; older ones ask them to remember first. */
+function mapHtml(rows, fresh){
+  return [...new Set(rows.map(r => r.kind))].map(k => `<h3>${esc(k)}</h3>${rows.filter(r => r.kind === k).map(r => `<div class="map-row ${fresh.has(r.name) ? "new" : ""}"><b>${inline(r.name)}</b><span>${inline(r.takes)}</span>
+    <span>→ ${fresh.has(r.name) ? inline(r.gives) : `<button class="link" onclick="this.hidden=true;this.nextElementSibling.hidden=false">What comes out?</button><span hidden>${inline(r.gives)}</span>`}</span></div>`).join("")}`).join("");
+}
+function partMap(u){
+  if(!(u.map || []).length) return "";
+  const kinds = new Set(u.map.map(r => r.kind)), fresh = new Set(u.map.map(r => r.name)), old = wordsMet().map.filter(r => kinds.has(r.kind) && !fresh.has(r.name));
+  return `<section class="map trap"><h2>Your map: what goes in, what comes out</h2>${old.length ? `<p class="sub">New ones are blue. For the others, say it in your head first, then look.</p>` : ""}${mapHtml([...old, ...u.map], fresh)}</section>`;
+}
 function wordsMet(){
-  const words = new Map(), traps = [];
+  const words = new Map(), traps = [], map = new Map();
   const mods = (S.content.modules || []).filter(isParts)
     .sort((a, b) => String((a.source || {}).created_at || "").localeCompare(String((b.source || {}).created_at || "")));
   for(const m of mods) for(const p of orderedParts(m)){
     const st = ((S.state.modules[m.id] || {}).parts || {})[p.id] || {};
     if(!st.briefRead && !st.completedAt) continue;
     for(const w of p.words || []) words.set(w.word.toLowerCase(), Object.assign({}, w, { met: st.completedAt || "" }));   // taught again, deeper: the newer meaning wins
+    for(const r of p.map || []) map.set(r.name, r);
     if(p.trap) traps.push(Object.assign({ title: p.title, words: !(p.challenges || []).length }, p.trap));
   }
-  return { words: [...words.values()], traps };
+  return { words: [...words.values()], traps, map: [...map.values()] };
 }
 const WORD_KNOWN = 3, WORD_ROUND = 8, WORD_DAY = 5;   // right on 3 different days = known
 function wordState(w){ return (S.state.words || {})[w.word.toLowerCase()] || { days: 0, last: "" }; }
@@ -1709,7 +1743,7 @@ function nextWord(){
 }
 function wordHint(){ S.words.hint = true; const v = document.getElementById("word-input").value; render(); document.getElementById("word-input").value = v; focusWord(); }
 function renderWords(){
-  const { words, traps } = wordsMet(), q = S.words;
+  const { words, traps, map } = wordsMet(), q = S.words;
   if(q && q.queue.length){
     const w = q.queue[0], asked = q.state !== "ask";
     const hide = new RegExp("(^|[^\\w])" + w.word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?![\\w])", "gi");   // the meaning mustn't give the word away
@@ -1735,6 +1769,7 @@ function renderWords(){
       <span class="sub">${known} of ${words.length} known well</span></div>
     <dl class="word-list">${words.map(w => `<div><dt>${esc(w.word)}${wordState(w).days >= WORD_KNOWN ? ` <span class="ok">✓</span>` : ""}</dt><dd>${inline(w.means)}</dd></div>`).join("")}</dl>`
       : `<div class="card empty"><h2>No words yet</h2><p>New words from your lessons are collected here.</p></div>`}
+    ${map.length ? `<section class="lesson-group map"><h2>How it fits together</h2><p class="sub">What goes into each one, and what comes out? Say it first, then look.</p>${mapHtml(map, new Set())}</section>` : ""}
     ${traps.length ? `<section class="lesson-group"><h2>Common mistakes</h2>${traps.map(t => `<details class="trap-row"><summary>${esc(t.title)}</summary>${trapHtml(t, t.words)}</details>`).join("")}</section>` : ""}`;
 }
 

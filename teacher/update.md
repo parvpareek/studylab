@@ -10,6 +10,8 @@ The way of teaching got better since this course began. Bring the course up to d
 3. **Parts they haven't opened** (`unopened`): each comes with what it misses. Rewrite those before they get there, the next two first,
    starting with the opening: a problem they'd want solved, and a guess to make (`04-author.md` §5)
    (`04-author.md` §7). Keep the ids. The rest can be `"planned": true` until they're close.
+   **Their map** (`04-author.md` §4): add `map` rows to the parts you rewrite. If they've learned five or more tools, start with one short review lesson that puts those on the map:
+   only what they know, the pieces they mix up first (`./labctl mistakes`), like `teacher/templates/example-map.json`.
 4. **What isn't solid yet** (`not_solid`): older lessons often had too little practice, so they may have finished something without owning it.
    That is not their fault, and they don't repeat the lesson. If the next skill stands on it, the next lesson is short, fresh practice on it
    (`04-author.md` §6), with new examples and an easy start.

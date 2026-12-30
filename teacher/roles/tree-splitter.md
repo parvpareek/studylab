@@ -7,6 +7,8 @@ You get (from `next`, step `break_down`): the skill and its `can`, what it stand
 **1. Solve one, slowly.** Take a typical task for this skill and do it yourself, as if for the first time. Write down **every** move your head makes, also the ones that feel too small to mention: knowing a word, reading
 the picture, choosing which kind it is.
 
+**No past questions?** See how the sources in `plan/sources.md` teach this one skill: their steps, their problems, where they warn that people go wrong. They go fast, so look for the steps they skip.
+
 **2. Is it one skill or several?** Could you write 15 exercises that all feel like the same kind?
 - **One skill:** list its small moves as `steps`, 2 to 8, in the order a beginner needs them. Each becomes one part. "Which kind is it?" is often a step of its own.
 - **Several:** two methods, two question types, or "A, but with B added". Split it. **Putting two skills together is a skill too.** The old id stays as the last and hardest piece. Together, the pieces must still

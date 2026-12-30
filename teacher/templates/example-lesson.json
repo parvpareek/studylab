@@ -1320,7 +1320,15 @@
         "wrong": "menu = {\"tea\": 2}\nprint(menu.get[\"cake\", 0])",
         "why": "`get` is a method, so it takes round brackets. Square brackets give a `TypeError`.",
         "right": "menu = {\"tea\": 2}\nprint(menu.get(\"cake\", 0))"
-      }
+      },
+      "map": [
+        {
+          "kind": "Dictionaries",
+          "name": "`menu.get(key, backup)`",
+          "takes": "a key and a backup answer",
+          "gives": "the value, or the backup if the key is missing"
+        }
+      ]
     },
     {
       "order": 5,

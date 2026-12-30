@@ -122,6 +122,13 @@ Mark pure repeats (usually 3 and 5) `"repeat": true`: the app skips them for som
 - **New clothes every time:** new names, new story, so they recall the idea and not the answer.
 - **The synthesis doesn't say which tool to use.**
 
+**The map** (`map` on a part): each new tool, rule or operator adds a row, *what goes in → what comes out*. The page shows it under the text, with older rows covered, so they remember those first.
+- **Place it:** say in the text what feeds it and what it feeds. "`if` needs a True or False. You already have something that gives you one."
+- **Ask it:** one question per part is about the kind of thing that comes out, or follows a value through two or three steps: `input()` → `"20"` → `int()` → `20` → `>= 18` → `True`.
+- **No labels for their own sake.** "Unary" and "binary" can wait until they help; "takes one value" and "takes two" say the same today.
+- **Before something that joins many pieces** (`if`, loops, functions), or when mistakes are about kinds of values, give the map a short part of its own. Copy the shape of `teacher/templates/example-map.json`.
+- **Any subject has one.** Ratios: the total and all the boxes go in, one part comes out. Nothing goes in or out? Leave it empty.
+
 **Words:** one per part, two if they come as a pair. Show it working, name it, then keep using the name. The easy meaning first; put what you left out in `later` and
 the concept that goes deeper in `later_in`.
 

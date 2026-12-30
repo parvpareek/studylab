@@ -663,6 +663,9 @@ def templates():
     check(not broken, f"the sample lessons follow the house rules {broken or ''}")
     sample = tpl("example-part.json")
     check(sample == next(p for p in example["parts"] if p["id"] == sample["id"]), "example-part.json is still a part of example-lesson.json")
+    themap = tpl("example-map.json")
+    check(not core.validate_module({**themap, "track_meta": {"id": "PY", "name": "Python", "color": "#1d4ed8"}}, others=[])[0] and not core.house_rules(themap["parts"][0]), "the sample map lesson follows the rules")
+    check(any("map must be a list" in e for e in core.validate_module({**themap, "parts": [{**themap["parts"][0], "map": [{"name": "x"}]}]}, others=[])[0]), "a map row says what goes in and what comes out")
     maths = tpl("example-lesson-maths.json")
     errs, _ = core.validate_module(maths, others=[])
     miss = {p["id"]: core.house_rules(p) for p in maths["parts"] if not p.get("planned") and core.house_rules(p)}

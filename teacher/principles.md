@@ -38,6 +38,9 @@ class, that errors form a family, that you can make your own: later, when it hel
 Going deeper starts from what they already have: *"You've met ValueError when `int()` got the word `seven`. Now let's catch it."* Use the same
 words and, if you can, the same example. They should feel "I already know half of this".
 
+**They keep a map in their head: what goes in, and what comes out.** `input()` gives text. `int()` takes text and gives a number. `>=` takes two numbers and gives True or False. `if` takes that True or False. What comes out
+of one goes into the next, and that is how everything connects. Most beginner mistakes are a wrong guess about what comes out. Let them **build** the map from memory, a row at a time; looking at a finished one teaches much less.
+
 ## 3. See it, do it, name it
 Show it working. Let them use it. Then give it its real name, in one plain sentence. Keep using the name after that.
 

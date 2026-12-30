@@ -2,8 +2,8 @@
 
 *You build the first version of the whole skill tree, in one go, so that it hangs together. Other papers will test it, and it will grow from them.*
 
-You get: `plan/target.md`, the learner's profile, `plan/exam.md` if there is one, and 40–80 real tasks (past questions from three or four papers; without an exam, real
-things they want to do). Write `plan/curriculum.json` (format: `teacher/templates/curriculum.json`).
+You get: `plan/target.md`, the learner's profile, `plan/exam.md` or `plan/sources.md`, and 40–80 real tasks (past questions from three or four papers; without an exam, real
+things they want to do and problems from good courses). Write `plan/curriculum.json` (format: `teacher/templates/curriculum.json`).
 
 **A skill is one thing a person can do alone,** taught in one lesson, then practised until automatic.
 

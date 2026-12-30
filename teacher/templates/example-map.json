@@ -1,0 +1,479 @@
+{
+  "schema_version": 1,
+  "id": "MAP",
+  "track": "PY",
+  "role": "review",
+  "title": "What goes in, what comes out",
+  "subtitle": "How the pieces you know fit together",
+  "concepts": [
+    "py.numbers-types"
+  ],
+  "source": {
+    "generated_by": "studylab template",
+    "created_at": "2026-01-10T09:00:00Z",
+    "reason": "You know all these pieces. Seeing how they connect makes the next ones easier."
+  },
+  "parts": [
+    {
+      "order": 1,
+      "id": "MAP-p1",
+      "title": "What goes in, what comes out",
+      "subtitle": "Text, number, or True/False?",
+      "concepts": [
+        "py.numbers-types"
+      ],
+      "passMark": 0.6,
+      "brief": "A shop adds 5 for a bag. The person types the price, `20`, and the screen shows this:\n\n```python\nprice = \"20\"\nprint(price + \"5\")\n```\n\n```output\n205\n```\n\nNobody pays 205 for a 20 shirt.\n\n?? Python did exactly what it was told. So what went wrong?\n\n## Look at what went in\n\n`+` is like a small machine. You put two things in, and one thing comes out. **What** comes out depends on what you put in:\n\n- two numbers go in → a **number** comes out: `20 + 5` gives `25`\n- two texts go in → a **text** comes out: `\"20\" + \"5\"` gives `\"205\"`\n\nThe price came from typing, and typing always gives text. So `+` got two texts, and it joined them.\n\nEverything you've learned works like this. Something goes in, and something comes out.\n\n## What comes out goes into the next one\n\nYou want to know if someone is 18 or older. They type `20`. Here is the whole line:\n\n```python\nprint(int(\"20\") >= 18)\n```\n\n?? Follow the 20 from the inside out. What do you have after `int`? And after `>=`?\n\n| Step | Goes in | Comes out |\n|---|---|---|\n| typing | the keys 2 and 0 | `\"20\"`, a text |\n| `int()` | `\"20\"` | `20`, a number |\n| `>= 18` | `20` and `18` | `True` |\n| `print()` | `True` | `True` on the screen |\n\n```output\nTrue\n```\n\nIt's a chain. Each piece takes what the last one gave.\n\n## When the chain breaks\n\nTake `int` out, and `>=` gets a text and a number:\n\n```python\nprint(\"20\" >= 18)\n```\n\n```error\nTypeError: '>=' not supported between instances of 'str' and 'int'\n```\n\n`str` is text and `int` is a whole number. The message tells you **what went in**: one of each. `>=` can't put a text and a number in order.\n\nSo when something looks wrong, don't stare at the whole line. Ask one question at each step: **what do I have now, a text, a number, or True/False?**\n\n*Soon you'll meet `if`. It takes a True or False, and you already have something that gives you one.*",
+      "map": [
+        {
+          "kind": "Asking and changing",
+          "name": "`input()`",
+          "takes": "what the person types",
+          "gives": "text, always"
+        },
+        {
+          "kind": "Asking and changing",
+          "name": "`int()`",
+          "takes": "text like `\"20\"`, or a number",
+          "gives": "a whole number"
+        },
+        {
+          "kind": "Asking and changing",
+          "name": "`str()`",
+          "takes": "anything",
+          "gives": "text"
+        },
+        {
+          "kind": "Asking and changing",
+          "name": "`len()`",
+          "takes": "text",
+          "gives": "a whole number: how many characters"
+        },
+        {
+          "kind": "Sums",
+          "name": "`+` with numbers",
+          "takes": "two numbers",
+          "gives": "a number"
+        },
+        {
+          "kind": "Sums",
+          "name": "`+` with text",
+          "takes": "two texts",
+          "gives": "one text, joined"
+        },
+        {
+          "kind": "Sums",
+          "name": "`/`",
+          "takes": "two numbers",
+          "gives": "a number with a point, like `4.0`"
+        },
+        {
+          "kind": "Comparisons",
+          "name": "`>` `<` `>=` `<=`",
+          "takes": "two numbers, or two texts",
+          "gives": "`True` or `False`"
+        },
+        {
+          "kind": "Comparisons",
+          "name": "`==` `!=`",
+          "takes": "any two values",
+          "gives": "`True` or `False`"
+        },
+        {
+          "kind": "Joining tests",
+          "name": "`and` `or`",
+          "takes": "two True/False answers",
+          "gives": "`True` or `False`"
+        },
+        {
+          "kind": "Joining tests",
+          "name": "`not`",
+          "takes": "one True/False answer",
+          "gives": "the opposite"
+        }
+      ],
+      "trap": {
+        "wrong": "age = input()\nprint(age >= 18)",
+        "why": "`input()` gives text, and `>=` can't compare a text with a number.",
+        "right": "age = int(input())\nprint(age >= 18)"
+      },
+      "quiz": [
+        {
+          "id": "MAP-p1-q1",
+          "type": "predict",
+          "prompt": "What does this print?",
+          "explanation": "Both have quotes, so two texts go in and one joined text comes out.",
+          "code": "print(\"3\" + \"8\")",
+          "accept": [
+            "38"
+          ]
+        },
+        {
+          "id": "MAP-p1-q2",
+          "type": "mcq",
+          "prompt": "The person types `7`. What comes out of `input()`?",
+          "explanation": "Typing always gives text, even when it looks like a number.",
+          "options": [
+            "the number `7`",
+            "the text `\"7\"`",
+            "`True`"
+          ],
+          "answer": 1
+        },
+        {
+          "id": "MAP-p1-q3",
+          "type": "predict",
+          "prompt": "What does this print?",
+          "explanation": "`len` takes the text `\"50\"` and gives `2`, because it has two characters. Then `2 >= 18` gives `False`.",
+          "code": "print(len(\"50\") >= 18)",
+          "accept": [
+            "False"
+          ]
+        },
+        {
+          "id": "MAP-p1-q4",
+          "type": "mcq",
+          "prompt": "`age >= 18 and has_ticket`: what goes **into** `and`?",
+          "explanation": "`>=` runs first and gives True or False. That goes into `and`, together with `has_ticket`.",
+          "options": [
+            "two numbers",
+            "two True/False answers",
+            "a number and a text"
+          ],
+          "answer": 1
+        },
+        {
+          "id": "MAP-p1-q5",
+          "type": "mcq",
+          "prompt": "Which line stops with an error?",
+          "explanation": "`+` gets a text and a number. It can join two texts or add two numbers, but not one of each.",
+          "options": [
+            "`print(\"6\" + \"1\")`",
+            "`print(int(\"6\") + 1)`",
+            "`print(\"6\" + 1)`",
+            "`print(6 + 1)`"
+          ],
+          "answer": 2
+        }
+      ],
+      "challenges": [
+        {
+          "id": "MAP-p1-c1",
+          "title": "The bag",
+          "kind": "fix",
+          "prompt": "Read a price and print it with 5 added for the bag.",
+          "template": "price = input()\nprint(price + 5)\n",
+          "solution": "price = int(input())\nprint(price + 5)\n",
+          "cases": [
+            {
+              "stdin": "20",
+              "output": "25"
+            },
+            {
+              "stdin": "40",
+              "output": "45"
+            }
+          ],
+          "hints": [
+            "What comes out of `input()`: a text or a number?",
+            "Put `int( … )` around `input()`."
+          ]
+        },
+        {
+          "id": "MAP-p1-c2",
+          "title": "Two of them",
+          "kind": "fix",
+          "prompt": "Read how much one ticket costs and print the cost of two.",
+          "template": "cost = input()\nprint(cost * 2)\n",
+          "solution": "cost = int(input())\nprint(cost * 2)\n",
+          "cases": [
+            {
+              "stdin": "7",
+              "output": "14"
+            },
+            {
+              "stdin": "30",
+              "output": "60"
+            }
+          ],
+          "hints": [
+            "Run it with 7. Why does it show `77`?",
+            "`*` got a text. Turn it into a number first."
+          ]
+        },
+        {
+          "id": "MAP-p1-c3",
+          "title": "Boys and girls",
+          "kind": "fix",
+          "prompt": "Read two numbers, one per line, and print how many children there are.",
+          "template": "boys = input()\ngirls = input()\nprint(boys + girls)\n",
+          "solution": "boys = int(input())\ngirls = int(input())\nprint(boys + girls)\n",
+          "cases": [
+            {
+              "stdin": "4\n5",
+              "output": "9"
+            },
+            {
+              "stdin": "10\n12",
+              "output": "22"
+            }
+          ],
+          "hints": [
+            "What does `+` do when two texts go in?",
+            "Both lines need `int`."
+          ],
+          "repeat": true
+        },
+        {
+          "id": "MAP-p1-c4",
+          "title": "How long is it?",
+          "kind": "write",
+          "prompt": "Read a word and print how many letters it has.",
+          "template": "# your program here\n",
+          "solution": "word = input()\nprint(len(word))\n",
+          "cases": [
+            {
+              "stdin": "lemon",
+              "output": "5"
+            },
+            {
+              "stdin": "tea",
+              "output": "3"
+            }
+          ],
+          "hints": [
+            "Which piece takes a text and gives a number?",
+            "`len()` takes the text just as it is. No `int` here."
+          ]
+        },
+        {
+          "id": "MAP-p1-c5",
+          "title": "Old enough?",
+          "kind": "fix",
+          "prompt": "Read an age. Print `True` if it's 18 or more, or else `False`.",
+          "template": "age = input()\nprint(age >= 18)\n",
+          "solution": "age = int(input())\nprint(age >= 18)\n",
+          "cases": [
+            {
+              "stdin": "20",
+              "output": "True"
+            },
+            {
+              "stdin": "12",
+              "output": "False"
+            }
+          ],
+          "hints": [
+            "Read the last line of the error. What went into `>=`?",
+            "Change the text into a number where you read it."
+          ]
+        },
+        {
+          "id": "MAP-p1-c6",
+          "title": "Is it Rome?",
+          "kind": "write",
+          "prompt": "Read a city. Print `True` if it is `Rome`, or else `False`.",
+          "template": "# your program here\n",
+          "solution": "city = input()\nprint(city == \"Rome\")\n",
+          "cases": [
+            {
+              "stdin": "Rome",
+              "output": "True"
+            },
+            {
+              "stdin": "Paris",
+              "output": "False"
+            }
+          ],
+          "hints": [
+            "What kind of thing is a city: text or number? Does it need changing?",
+            "`==` takes two values and gives True or False."
+          ]
+        },
+        {
+          "id": "MAP-p1-c7",
+          "title": "Say how many",
+          "kind": "fix",
+          "prompt": "Read a word and print how many letters it has, like `Letters: 5`.",
+          "template": "word = input()\nprint(\"Letters: \" + len(word))\n",
+          "solution": "word = input()\nprint(\"Letters: \" + str(len(word)))\n",
+          "cases": [
+            {
+              "stdin": "lemon",
+              "output": "Letters: 5"
+            },
+            {
+              "stdin": "tea",
+              "output": "Letters: 3"
+            }
+          ],
+          "hints": [
+            "What comes out of `len()`? Can `+` join that to a text?",
+            "Use `str( … )`, or an f-string."
+          ]
+        },
+        {
+          "id": "MAP-p1-c8",
+          "title": "At the door",
+          "kind": "write",
+          "prompt": "Read an age, then on the next line `yes` or `no` for a ticket. Print `True` only if they are 18 or more **and** typed `yes`. Or else print `False`.",
+          "template": "# your program here\n",
+          "solution": "age = int(input())\nticket = input()\nprint(age >= 18 and ticket == \"yes\")\n",
+          "cases": [
+            {
+              "stdin": "20\nyes",
+              "output": "True"
+            },
+            {
+              "stdin": "20\nno",
+              "output": "False"
+            },
+            {
+              "stdin": "12\nyes",
+              "output": "False"
+            }
+          ],
+          "hints": [
+            "Which of the two answers has to become a number?",
+            "Make two tests, each giving True or False. Which piece takes those two?"
+          ]
+        }
+      ]
+    }
+  ],
+  "intro": {
+    "title": "One picture of everything so far",
+    "brief": "You already know every piece in this lesson. Today you'll see how they fit together, and why some of them won't.",
+    "goals": [
+      "Say what comes out of each piece",
+      "Find the step where a line goes wrong"
+    ]
+  },
+  "synthesis": {
+    "title": "Follow the chain",
+    "brief": "Follow each value from step to step. What do you have now: a text, a number, or True/False?",
+    "quiz": [
+      {
+        "id": "MAP-s-q1",
+        "type": "predict",
+        "prompt": "What does this print?",
+        "explanation": "`int` gives the number 6, and `6 + 2` is 8.",
+        "code": "print(int(\"6\") + 2)",
+        "accept": [
+          "8"
+        ],
+        "concepts": [
+          "py.numbers-types"
+        ]
+      },
+      {
+        "id": "MAP-s-q2",
+        "type": "predict",
+        "prompt": "What does this print?",
+        "explanation": "`str` gives the text `\"6\"`, and `+` joins two texts.",
+        "code": "print(str(6) + \"2\")",
+        "accept": [
+          "62"
+        ],
+        "concepts": [
+          "py.numbers-types"
+        ]
+      },
+      {
+        "id": "MAP-s-q3",
+        "type": "mcq",
+        "prompt": "What comes out of `9 / 3`?",
+        "explanation": "`/` always gives a number with a point.",
+        "options": [
+          "`3`",
+          "`3.0`",
+          "`\"3\"`"
+        ],
+        "answer": 1,
+        "concepts": [
+          "py.numbers-types"
+        ]
+      },
+      {
+        "id": "MAP-s-q4",
+        "type": "mcq",
+        "prompt": "What comes out of `\"5\" == 5`?",
+        "explanation": "`==` takes any two values. A text and a number are never equal, and that is not an error.",
+        "options": [
+          "`True`",
+          "`False`",
+          "an error"
+        ],
+        "answer": 1,
+        "concepts": [
+          "py.numbers-types"
+        ]
+      },
+      {
+        "id": "MAP-s-q5",
+        "type": "predict",
+        "prompt": "What does this print?",
+        "explanation": "`4 > 1` gives True, and `not` turns it round.",
+        "code": "print(not 4 > 1)",
+        "accept": [
+          "False"
+        ],
+        "concepts": [
+          "py.numbers-types"
+        ]
+      }
+    ],
+    "challenges": [
+      {
+        "id": "MAP-s-c1",
+        "title": "Long enough?",
+        "kind": "write",
+        "prompt": "Read a password. Print `True` if it has 8 letters or more, or else `False`.",
+        "template": "# your program here\n",
+        "solution": "word = input()\nprint(len(word) >= 8)\n",
+        "cases": [
+          {
+            "stdin": "sunflower",
+            "output": "True"
+          },
+          {
+            "stdin": "tea",
+            "output": "False"
+          }
+        ],
+        "hints": [
+          "Text goes in, a number comes out: which piece does that?",
+          "Now compare that number with 8."
+        ],
+        "concepts": [
+          "py.numbers-types"
+        ]
+      },
+      {
+        "id": "MAP-s-c2",
+        "title": "Free delivery",
+        "kind": "write",
+        "prompt": "Read two prices, one per line. Print `True` if together they are 50 or more, or else `False`.",
+        "template": "# your program here\n",
+        "solution": "a = int(input())\nb = int(input())\nprint(a + b >= 50)\n",
+        "cases": [
+          {
+            "stdin": "30\n25",
+            "output": "True"
+          },
+          {
+            "stdin": "10\n15",
+            "output": "False"
+          }
+        ],
+        "hints": [
+          "What must both prices become before `+`?",
+          "`+` runs before `>=`, so the total goes into the test."
+        ],
+        "concepts": [
+          "py.numbers-types"
+        ]
+      }
+    ]
+  }
+}

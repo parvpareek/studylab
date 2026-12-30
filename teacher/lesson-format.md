@@ -15,6 +15,7 @@ The short version. `docs/PROTOCOL.md` has every field; you rarely need it. A fin
 | `challenges` | exercises (below) |
 | `words` | `[{"word": "operator", "means": "a sign that does a job, like +", "later": "…", "later_in": "<concept>"}]` |
 | `trap` | `{"wrong": "print(Hello)", "why": "Text needs quotes.", "right": "print(\"Hello\")"}` |
+| `map` | what this part adds to their map: `[{"kind": "Comparisons", "name": "`>=`", "takes": "two numbers or two texts", "gives": "True or False"}]`. Same `kind` as older rows it belongs with |
 | `examples` | worked examples, shown one line at a time: `[{"ask": "5 : 3, 40 in all. One part?", "steps": ["5 + 3 = 8 parts", "40 ÷ 8 = **5**"]}]`. Without code: 3 or more |
 | `drill` | the id of a drill in the bank. Offered right after the questions, until it's quick |
 | `concepts` | the skills it teaches, from the curriculum |

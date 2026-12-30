@@ -168,6 +168,7 @@ In a parts module the top level keeps `id`, `track`, `title`, `subtitle`, `order
 | | **`quiz`** | array | ≥1 question. 3–8 accepted (warning outside that range). With 4 questions, set `passMark` to 0.75 so one miss still passes (a warning says so if you don't). |
 | | `challenges` | array | Optional, same shape as flat challenges. Once a part has code, 6–10 small ones, easy to harder. |
 | | (in `brief`) `?? question` | line | A stop: the question shows with a button, and everything after it appears once the learner has guessed. New parts need at least one. |
+| | `map` | list | Optional. What this part adds to the learner's map: `[{"kind": "Comparisons", "name": "`>=`", "takes": "two numbers or two texts", "gives": "True or False"}]`. New rows are shown under the brief with the older rows of the same `kind`, whose answers are covered until they've remembered them. The whole map is on **My words**. |
 | | `trap` | object | Optional. The one mistake people really make here: `{"wrong": "code", "why": "one plain sentence", "right": "code"}`. Shown side by side under the brief, and collected on the **My words** page. |
 | | `examples` | array | Optional. `[{"ask", "steps": [two or more lines]}]`: worked examples, revealed one line at a time; the next one on request. |
 | | `drill` | string | Optional. A drill id from the bank, offered when the part is passed until one round is quick that day. |
