@@ -18,7 +18,7 @@
 
 **Done when:** it's pushed, the `workshop` line is in the journal, and you know what the steps they do alone will show.
 
-**Match this one:** `templates/example-workshop.json` (code) or `templates/example-workshop-writing.json` (written). A real thing to do this week (an email, a bug, a decision) is even better: help them do it in chat, record it with `./labctl assess`, and journal it as `workshop`.
+**Match this one:** `templates/example-workshop.md` (code) or `templates/example-workshop-writing.md` (written). A real thing to do this week (an email, a bug, a decision) is even better: help them do it in chat, record it with `./labctl assess`, and journal it as `workshop`.
 
 ## When
 
@@ -47,13 +47,13 @@ Write the finished thing first, then cut it into 8–15 steps (5 is enough for a
 |---|---|---|
 | first third | exactly what to add, and where | two |
 | middle | what it should do now, not how | one |
-| last two or three, `"alone": true` | what the person wants | none |
+| last two or three, `Alone: yes` | what the person wants | none |
 
 - **Right size:** they get the steps they do alone in one to three tries. All at once last time? Less help, earlier. Four or more? A smaller jump, or fewer skills.
 - **Tag every step** with its skills, so a hard step says where to look.
 - **Code:** only the first step has a `template`; the page carries their program on. Each `solution` is the whole program so far.
-- **Written:** `"kind": "text"` with `look_for`: things they can check, like "has one number in it", never "is well written".
-- **End** with `"kind": "own"`: they change it any way they like.
+- **Written:** `Kind: text` with `Look for:`: things they can check, like "has one number in it", never "is well written".
+- **End** with `Kind: own`: they change it any way they like.
 
 Format: `lesson-format.md`. Review, validate and push it like any lesson. Then `./labctl journal workshop "<what they make>: mixes <skills>; <why they'd want it>"`.
 

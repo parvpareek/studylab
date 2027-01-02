@@ -30,7 +30,7 @@
 | 4+ runs, or the same typing slip twice | they get it, their hands don't yet | 2–3 easy exercises on exactly that in the next parts |
 | `left for later` | the step was too big | one easier exercise just before it, next time |
 | wrong everywhere on one skill | it didn't land | explain it from another angle (§3) |
-| `questions_without_code` | we forgot to show the code; it doesn't count | add `code`, give it a **new id**, `push --replace` |
+| `questions_without_code` | we forgot to show the code; it doesn't count | `./labctl edit <lesson>`, put the code under the question, change its `Id:`, and push |
 | wrong where they should be right | maybe a bad question | reread it, and fix it |
 
 `- [watching] input() gives text, so input() + 1 fails. Seen: PY3-p2-q4, PY3-p2-c1.` → `[fixed]` after two right answers on different days.

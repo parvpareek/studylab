@@ -5,7 +5,7 @@
 ## Start below the language: how a computer runs code
 
 Before `print`, give them a mental model of what happens when code runs. Keep it practical (what happens, not how CPUs are built), one
-short module (`teacher/templates/first-lesson.json` is a ready-made one). Use **one analogy** and keep it
+short module (`teacher/templates/first-lesson.md` is a ready-made one). Use **one analogy** and keep it
 for the whole course, so each new idea attaches to something they already have.
 
 The kitchen analogy:
@@ -80,7 +80,7 @@ it. Two outlines to copy the step size from:
 
 ## The traps beginners in Python really fall into
 
-Show each one **in the part where it can first happen**, not as a list. One per part, as its `trap`.
+Show each one **in the part where it can first happen**, not as a list. One per part, under `## Common mistake`.
 
 | Topic | They write | What happens |
 |---|---|---|

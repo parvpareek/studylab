@@ -599,7 +599,7 @@ KNOWN_MODULE_KEYS = {
 }
 LESSON_ROLES = ("lesson", "diagnostic", "review", "workshop", "capstone")      # capstone: only in older courses; now a workshop
 PART_KEYS = {"id", "order", "title", "subtitle", "minutes", "brief", "quiz", "challenges", "passMark", "connects",
-             "concepts", "planned", "words", "trap", "map", "examples", "drill", "check", "ask"}
+             "concepts", "planned", "words", "trap", "map", "examples", "drill", "check", "ask", "from"}
 INTRO_KEYS = {"title", "subtitle", "minutes", "brief", "goals"}
 SYNTHESIS_KEYS = {"title", "subtitle", "minutes", "brief", "quiz", "challenges", "passMark", "explain_prompt"}
 PART_QUIZ_RANGE = (3, 10)
@@ -759,6 +759,34 @@ def workshop_rules(m: dict, known: set | None = None) -> list:
     return out
 
 
+def wrong_outputs(p: dict) -> list:
+    """Shown outputs that aren't what the code above them prints. So nobody has to copy each example out and try it."""
+    blocks = re.findall(r"^```(\w*)[^\n]*\n(.*?)^```", str(p.get("brief") or ""), flags=re.S | re.M)
+    out, before = [], []
+    for (lang, code), (after, shown) in zip(blocks, blocks[1:] + [("", "")]):
+        if lang != "python":
+            continue
+        if after == "output" and not re.search(r"\binput\(|\b(random|time|datetime)\b", "".join(before) + code):
+            got = run_python(code)
+            if got["exit_code"] != 0 and before:              # it may go on from the blocks before it (one of them may crash on purpose)
+                got = run_python("import contextlib as _c, io as _io\nfor _b in " + repr(before) + ":\n    with _c.suppress(BaseException), _c.redirect_stdout(_io.StringIO()):\n        exec(_b, globals())\n" + code)
+            squeeze = lambda s: "\n".join(x.rstrip() for x in s.strip().splitlines())
+            if squeeze(got["stdout"]) != squeeze(shown):
+                said = got["stdout"].strip() or (got["stderr"].strip().splitlines() or ["nothing"])[-1]
+                out.append(f"the output shown under `{code.strip().splitlines()[0]}` isn't what it prints. It prints: {said[:200]!r}")
+        before.append(code)
+    return out
+
+
+def source_rules(p: dict, from_book: bool) -> list:
+    """A part taught from a book or a news story says where, and so does every question: then anyone can check it. (teacher/more/books.md)"""
+    if not (from_book or p.get("from")):
+        return []
+    bare = [q.get("id") for q in _items(p, "quiz") if not _is_str(q.get("from"))]
+    return ([] if p.get("from") else ["taught from a book, but no `From:` (the book and the pages)"]) + (
+        [f"questions without `From:` (the page that has the answer): {bare}"] if bare else [])
+
+
 def house_rules(p: dict) -> list:
     """What a new part is missing (teacher/04-author.md, "The rules"). Checked by push, not on lessons already in a course."""
     out, brief = [], str(p.get("brief") or "")
@@ -777,20 +805,23 @@ def house_rules(p: dict) -> list:
             out.append(f"{len(quiz)} questions, {typed} typed (at most 10, and half typed when there are more than 5)")
         solving = sum(1 for q in quiz if q.get("type") == "number") * 2 >= max(1, len(quiz))      # they calculate, so they need to see it done
         if solving and len(_items(p, "examples")) < 3:
-            out.append(f"{len(_items(p, 'examples'))} worked examples (at least 3, in \"examples\", one line per step)")
+            out.append(f"{len(_items(p, 'examples'))} worked examples (at least 3, under ## Worked examples, one line per step)")
         if solving and not p.get("trap"):
             out.append("no trap (the mistake people really make here)")
         return out
     if not PART_CHALLENGE_RANGE[0] <= len(chs) <= PART_CHALLENGE_RANGE[1]:
         out.append(f"{len(chs)} exercise(s) (needs {PART_CHALLENGE_RANGE[0]}-{PART_CHALLENGE_RANGE[1]})")
     if chs[-1].get("kind", "write") != "write":
-        out.append("the last exercise must be written alone (kind \"write\")")
+        out.append("the last exercise must be written alone (no `Kind:`)")
     if sum(1 for lang in blocks if lang not in ("output", "error")) < 2:
         out.append("fewer than 2 examples in the brief")
     if not typed:
         out.append("no typed question (short, predict or number)")
     if not p.get("trap"):
         out.append("no trap (the mistake people really make here)")
+    strict = [c.get("id") for c in chs if any(re.search(r"\w\s*=\s*\w", str(x)) for x in c.get("must_use") or [])]
+    if strict:
+        out.append(f"`Must use` asks for a whole line, so other right ways fail: {strict}. Ask for one small piece, like `while`, or let the output decide")
     free = [c.get("id") for c in chs if len(c.get("cases") or []) > 0 and not c.get("must_use") and len({str(x.get("output")) for x in c["cases"]}) == 1]
     if free:
         out.append(f"passes by just printing the answer: {', '.join(map(str, free))} (add a case with another output)")
@@ -854,6 +885,8 @@ def _check_part(p, i: int, errs: list, warns: list):
     exs = p.get("examples", [])
     if not (isinstance(exs, list) and all(isinstance(x, dict) and _is_str(x.get("ask")) and isinstance(x.get("steps"), list) and len(x["steps"]) > 1 and all(_is_str(s) for s in x["steps"]) for x in exs)):
         errs.append(f"{label}: examples must be a list like [{{\"ask\": the question, \"steps\": [one line per step, two or more]}}]")
+    if not all(_is_str(x.get("from", "-")) for x in [p, *_items(p, "quiz")]):
+        errs.append(f"{label}: from must be text: where this comes from, like \"Indian Constitution at Work, page 3\"")
     if "drill" in p and not _is_str(p["drill"]):
         errs.append(f"{label}: drill must be the id of a drill in the bank")
     known = curriculum_concepts()
@@ -1237,6 +1270,13 @@ def load_state() -> dict:
 
 
 _WRITE_LOCK = threading.Lock()
+
+
+def write_text_atomic(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    tmp.write_text(text, encoding="utf-8")
+    os.replace(tmp, path)
 
 
 def write_json_atomic(path: Path, data) -> None:

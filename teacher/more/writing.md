@@ -28,7 +28,7 @@ breaks if…?"; *building it* → a small version of their own.
 | 7 | mix with an older skill | put the answer in an f-string |
 | 8 | something real, alone | split a bill between friends |
 
-Mark pure repeats (usually 3 and 5) `"repeat": true`: the app skips them for someone who clearly has it.
+Mark pure repeats (usually 3 and 5) `Repeat: yes`: the app skips them for someone who clearly has it.
 
 **Mixing (interleaving).** Practising one thing in a row feels good, but mixing is what teaches *which tool to pick*. So:
 - **Inside a part:** new skill alone first. Mix from exercise 6 or 7 on, never before.
@@ -42,7 +42,7 @@ Mark pure repeats (usually 3 and 5) `"repeat": true`: the app skips them for som
 - **Place it:** say in the text what feeds it and what it feeds. "`if` needs a True or False. You already have something that gives you one."
 - **Ask it:** one question per part is about the kind of thing that comes out, or follows a value through two or three steps: `input()` → `"20"` → `int()` → `20` → `>= 18` → `True`.
 - **No labels for their own sake.** "Unary" and "binary" can wait until they help; "takes one value" and "takes two" say the same today.
-- **Before something that joins many pieces** (`if`, loops, functions), or when mistakes are about kinds of values, give the map a short part of its own. Copy the shape of `teacher/templates/example-map.json`.
+- **Before something that joins many pieces** (`if`, loops, functions), or when mistakes are about kinds of values, give the map a short part of its own. Copy the shape of `teacher/templates/example-map.md`.
 - **Any subject has one.** Ratios: the total and all the boxes go in, one part comes out. Nothing goes in or out? Leave it empty.
 
 **Words:** one per part, two if they come as a pair. Show it working, name it, then keep using the name. The easy meaning first; put what you left out in `later` and
@@ -64,7 +64,7 @@ the concept that goes deeper in `later_in`.
 - **One picture per topic,** used from the first step to the last. A second picture that isn't connected to the first confuses more than it helps.
 - **A new story and new numbers in each step,** or they remember the answer instead of working it out.
 
-**Two tests.** Read only the first paragraph: do you want to know the answer? Then take the story away: is the explanation still clear, complete and right? It needs both. Read `teacher/templates/example-lesson-maths.json`, steps 1 to 3, for how it feels.
+**Two tests.** Read only the first paragraph: do you want to know the answer? Then take the story away: is the explanation still clear, complete and right? It needs both. Read `teacher/templates/example-lesson-maths.md`, steps 1 to 3, for how it feels.
 
 - **Simple English.** Short sentences, everyday words, no idioms. One idea per paragraph.
 - **Explain, don't list.** What it's for, what happened, when you'd choose it.
@@ -77,6 +77,6 @@ the concept that goes deeper in `later_in`.
 - **Real services** (an API) can't be used in exercises: write a small fake one, and do the real call on their machine.
 - **Terminal, pip and git** are done together in chat (`00-loop.md`), not as a lesson.
 
-Format: `teacher/lesson-format.md`. One finished part to match: `teacher/templates/example-part.json`.
+Format: `teacher/lesson-format.md`. One finished part to match: `teacher/templates/example-part.md`.
 
-**No code in this subject?** The questions are the exercises: 6–10 per part, at least half typed. One finished part to match: `teacher/templates/example-lesson-maths.json`. For an exam: `09-exam.md` §4.
+**No code in this subject?** The questions are the exercises: 6–10 per part, at least half typed. One finished part to match: `teacher/templates/example-lesson-maths.md`. For an exam: `09-exam.md` §4.

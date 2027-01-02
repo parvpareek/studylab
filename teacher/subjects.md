@@ -16,6 +16,7 @@ Learning counts when they **use** it: several skills together, on something real
 | **Pass an exam with written answers** (UPSC) | a whole answer to a new question, with the clock | a checklist, then the tutor reads it |
 | **Get better at their job** with a new idea | information theory for someone who builds agent memory: measure their own notes, decide what to forget | the numbers, and a decision they can defend |
 | **Work with data** (statistics, SQL, spreadsheets) | answer a question they really have, from their own data: "where does my money go?" | the result can be worked out a second way |
+| **Know a subject from books** (polity, history, biology) | questions they haven't seen, and a short answer that uses it | the page in the book that says so |
 | **Understand something** (physics, economics, history) | take a headline or a big claim apart: what's measured, what's a guess? | the sums and sources hold, and they can explain it to a friend |
 | **Write better** | the email, proposal or article they have to send this week | a real reader understands it and knows what to do |
 | **Read and write a language** | a message to a landlord, a form, a complaint | the other person would understand and could answer |

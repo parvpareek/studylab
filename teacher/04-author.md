@@ -7,9 +7,9 @@
 - Choose an example that is true to life and truly needs the idea.
 - Open with its problem, then stop for a guess: a line `?? Is it still the same colour?`
 - Use as many words as it needs, in simple English. Show every step and every why.
-- Make the exercises climb in tiny steps. The last one they do alone.
+- Make the exercises climb in tiny steps, using only moves your examples showed. The last one they do alone.
 - Write three or four parts, and list the rest as `planned`.
-- Run every piece of code you show.
+- Write in the file `next` started for you. It's Markdown.
 
 **Don't**
 - Use a word, tool or skill they haven't been taught.
@@ -18,9 +18,9 @@
 - Ask "What does this print?" without showing the code.
 - Repeat an old lesson. Use a new angle and new numbers.
 
-**Done when:** the reviewer finds no *must fix*, `./labctl push` accepts it, and it's in the journal.
+**Done when:** the reviewer finds no *must fix*, and `./labctl push` accepts the file. Push does the rest: ids, running all the code, checking the outputs you show, and the journal.
 
-**Before you write, read one finished part and match it:** `templates/example-part.json` (code) or `templates/example-lesson-maths.json`, steps 1 to 3 (no code). The format: `lesson-format.md`.
+**How:** `next` ends with `WRITE HERE: <file>`. Open it, and open one finished example: `templates/example-part.md` (code), `templates/example-lesson-maths.md`, steps 1 to 3 (sums), or `templates/example-lesson-book.md` (from a book). Replace every `[[TODO: …]]`, push, and fix what it names. Unsure how to write something? `lesson-format.md`.
 
 ## The rules
 
@@ -32,14 +32,14 @@ These are fixed. Everything else is yours: the story, the way in, the order, how
 |---|---|
 | **With code** | 2+ examples with their output ✔ · 6–10 small exercises ✔ · 3–5 questions, one or more typed ✔ |
 | **Without code** | the questions are the exercises: 6–10, at least half typed ✔ |
-| **Every part** | a `??` stop ✔ · a `trap`: the one mistake people really make here ✔ · ids that start with the lesson's id |
+| **Every part** | a `??` stop ✔ · a **common mistake**: the one people really make here ✔ |
 | **Every lesson** | two or more old skills from `mix_in`, tagged with their ids |
 
 ## 1. Decide what to teach
 
-`./labctl next --json` has everything: `concepts` (the skill, its `can`, `steps`, how deep: `teach_at`, what's `shaky`) and `student` (what they can do, the words they know, `mistakes`, `mix_in`, `used_for`).
+`./labctl next --json` has everything: `concepts` (the skill, its `can`, `steps`, how deep: `teach_at`, what's `shaky`, and `read`: open those pages first, `more/books.md`) and `student` (what they can do, the words they know, `mistakes`, `mix_in`, `used_for`).
 
-**A lesson is a topic → a topic has skills → a skill has steps → a step is one part.** Each skill ends in a check: `"check": true`, mixed questions, no hints. Only one skill? Then a plain list of parts is enough.
+**A lesson is a topic → a topic has skills → a skill has steps → a step is one part.** Each skill ends in a check: `Check: yes`, mixed questions, no hints. Only one skill? Then a plain list of parts is enough.
 
 List all the parts first in `plan/outlines.md`, as questions. Each should lead to the next, like a conversation:
 ```
@@ -50,7 +50,7 @@ List all the parts first in `plan/outlines.md`, as questions. Each should lead t
 
 ## 2. Pick the shape
 
-**Parts**, then a last step that mixes them: the normal case, about ten small parts. · **Flat**, `"role": "review"`: an answer or a mixed check, never a new topic. · **Workshop:** `06-workshop.md`.
+**Parts**, then a last step that mixes them: the normal case, about ten small parts. · **Flat**, `role: review`: an answer or a mixed check, never a new topic. · **Workshop:** `06-workshop.md`.
 
 ## 3. Fit their level
 
@@ -64,7 +64,7 @@ Take away one support at a time. Stuck? One step down, not back to the start.
 
 ## 4. Practise until it's easy, then mix
 
-1–3 the same with new values → 4–5 one small change → 6 fix the trap → 7 mix with an old skill → 8 something real, alone. Mark pure repeats `"repeat": true`.
+1–3 the same with new values → 4–5 one small change → 6 fix the trap → 7 mix with an old skill → 8 something real, alone. Mark pure repeats `Repeat: yes`.
 
 **The map:** each new tool adds a `map` row: what goes in → what comes out. Ask one question about what comes out.
 
@@ -83,24 +83,20 @@ Then test the part: read only its first paragraph. Do you want the answer? Take 
 
 ## 6. Going back to a skill, and mixed checks
 
-**`revisit` in `next`:** a `"role": "review"` lesson with 3–5 short parts. Read `./labctl mistakes`, aim at what went wrong, start with something they can do, and end with them doing it alone, the way the waiting skill needs it.
+**`revisit` in `next`:** a `role: review` lesson with 3–5 short parts. Read `./labctl mistakes`, aim at what went wrong, start with something they can do, and end with them doing it alone, the way the waiting skill needs it.
 **Stuck on a drill?** Something underneath is slow: `more/drills.md`.
 **A mixed check,** every few lessons: flat, 8–12 new questions and 3–5 small exercises on everything so far.
 
 ## 7. The next parts
 
-Look at how the finished parts went, then write the next 2–4:
-```
-{"parts": [{"id": "PY3-p5", …}], "remove": ["PY3-p8"], "synthesis": {…}}      # each is optional
-./labctl parts PY3 <file>
-```
-Flying, twice in a row → merge the next easy steps. Not clear → a small part right after it, another way (`"PY3-p3b"`, order `3.5`). Failed twice → the gap is underneath: teach that. Never remove a part they've started.
+Look at how the finished parts went. `next` gives you the lesson's file again: write the next 2–4 parts marked `(planned)`, and push with `--replace`. (`./labctl edit <lesson>` gives you that file for any lesson.) Add a part, or take out a planned one, right there in the file. Every `Id:` already there stays as it is.
+
+Flying, twice in a row → merge the next easy steps. Not clear → a small part right after it, another way. Failed twice → the gap is underneath: teach that. Never remove a part they've started.
 
 ## 8. Check and push
 
 Read one part aloud. Then a fresh **reviewer** (`roles/reviewer.md`); no helpers? Do it yourself as a separate pass.
 ```
-./labctl validate --strict <file> && ./labctl push <file>      # --replace to change one
-./labctl journal author "<lesson>: <skills>; mixes in <old skills>; <why now>"
+./labctl push <file>
 ```
 Big lesson? A fresh **author** and **exercise writer** can help (`roles/`). You decide and outline.

@@ -16,8 +16,8 @@
 
 1. **Read again:** `principles.md`, `04-author.md`, `lesson-format.md`.
 2. **The tree.** Give the next 10 skills (`next_skills_without_can`) a clear `can`. Break the very next one into its steps (`roles/tree-splitter.md`). Keep ids, and what is taught. No new approval unless the goal changes.
-3. **Parts they haven't opened** (`unopened`): each comes with what it misses. Rewrite the next two now: a problem they'd want solved, a guess, and `map` rows. Keep the ids. The rest can be `"planned": true` until they're close.
-   Learned five tools or more already? Start with one short review lesson that puts them on the map, like `templates/example-map.json`.
+3. **Parts they haven't opened** (`unopened`): each comes with what it misses. Rewrite the next two now: a problem they'd want solved, a guess, and `map` rows. `./labctl edit <lesson>` opens it as a file. Keep every `Id:`. The rest can be `(planned)` until they're close.
+   Learned five tools or more already? Start with one short review lesson that puts them on the map, like `templates/example-map.md`.
 4. **Not solid yet** (`not_solid`): older lessons often had too little practice. That isn't their fault, and they don't repeat the lesson. If the next skill needs it: short, fresh practice first (`04-author.md` §6).
 5. **Workshops** (`06-workshop.md`). Ask in one question where they'll really use this, and write it in the profile as `used_for`. An old "build something" skill becomes one: `"kind": "workshop"`, with the skills it mixes as `prereqs`.
 6. **Tell them,** for example: *"New lessons start with a problem and let you guess before they explain. Every few lessons, you make something real. All your work is still here."* Was the app open? Ask them to reload the page.

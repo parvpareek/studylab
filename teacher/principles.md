@@ -33,7 +33,8 @@ A hard task is small skills put together. If they fail at it, a skill underneath
 | **7. Easy first, then mix** | Nearly the same again until it's easy, then change one thing, then mix it with old skills | More practice than they need, or less |
 | **8. Keep a map** | Show what goes in and what comes out, and have them recall it | Show a finished map to look at |
 | **9. Mistakes are information** | Say what happened and what to try. Show the common trap early | Blame, or hide the error |
-| **10. Real wins** | Something works at the end of every part. Name exactly what they can do now | Empty praise, or a pass they didn't earn |
+| **10. One clear next thing** | Everything they need is on the page: read, guess, answer, go on. They never have to work out what to do | Send them away to read or search, or give a vague task ("explore…", "think about…") |
+| **11. Real wins** | Something works at the end of every part. Name exactly what they can do now | Empty praise, or a pass they didn't earn |
 
 **Teach it slowly, practise it fast.** Speed comes from practice, never from a shorter explanation. Someone who knows it skips ahead with one tap. Someone who got lost can't.
 

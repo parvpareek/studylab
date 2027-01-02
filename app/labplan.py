@@ -186,6 +186,8 @@ def check_curriculum(c) -> tuple[list, list]:
             errs.append(f"{where}: can must be one sentence: what they can write alone when it's learned")
         if not (isinstance(k.get("words", []), list) and all(_str(w) for w in k.get("words", []))):
             errs.append(f"{where}: words must be a list of the terms this lesson introduces")
+        if "read" in k and not _str(k["read"]):
+            errs.append(f"{where}: read must be text: the book in books/ and the pages to teach this from")
         steps = k.get("steps", [])
         if not (isinstance(steps, list) and all(_str(s) for s in steps)):
             errs.append(f"{where}: steps must be a list of short lines: the small moves inside this skill, in order")

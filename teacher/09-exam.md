@@ -3,8 +3,9 @@
 **In one line:** break every real question into the skills it needs, and make each one automatic, in order. Then the question is easy.
 
 **Do**
-- Get this year's rules from the exam's own site, with a link and date for every fact.
-- Count what comes up in the last 3–5 papers. Counting beats opinion.
+- Get this year's rules from the exam's own site, with link and date.
+- Count what comes up in the last 3–5 papers.
+- Read how others did it.
 - Let real questions grow the tree: a step no skill covers is a missing skill.
 - Understand first, then accurate, then fast.
 - When one branch is hard, work on another.
@@ -21,11 +22,11 @@ Set `"exam": "JEE Advanced 2027"` in the profile. The areas in `plan/target.md` 
 
 ## 1. Research it
 
-Trust in this order: the official site, well-known coaching sites, then toppers and forums (for how it *feels*, not facts). Can't confirm something? Say so.
+**Facts** come from the official site. **How to prepare** comes from people who did it: read five or more accounts, and work out what matters and what doesn't (`more/research.md`).
 
 **`plan/exam.json`** (copy `templates/exam.json`): sections, questions, minutes, marks, `negative`, `tracks`, `locked_sections` if each has its own clock, and the goal in marks. Marks that differ by question type go in `types`: `{"multi": {"marks": 4, "negative": 2, "partial": 1}}`.
 
-**`plan/exam.md`**, one page: What decides the result: depth, accuracy, speed or choosing? What comes up most? What must be automatic (minutes divided by questions)? How is each subject best learned? What do strong candidates do in the exam itself?
+**`plan/exam.md`**, one page: What decides the result: depth, accuracy, speed or choosing? What comes up most? What must be automatic (minutes divided by questions)? How is each subject best learned? What do strong candidates skip?
 
 Tell the learner the short version. `./labctl journal research "<the main finding>"`
 
@@ -43,7 +44,9 @@ Every paper of the last 5 years, from free public pages: `./labctl bank fetch <p
 - **New papers decide** the pattern and the weights. Old ones are fine for practice.
 
 `./labctl exam` shows which skill opens the most new questions. With `weight`, that is how you choose what's next.
-**Placing someone:** start in the middle of each branch. Right and quick → go up. Wrong or slow → go down. About 25 questions is enough.
+**Placing someone:** start in the middle of each branch. Right and quick → go up. Wrong or slow → go down. About 25 questions is enough. Subjects that are mostly facts: 2–3 questions in every area (`02-diagnose.md`). A must-pass paper (CSAT) gets its own short test; a written one, one short answer.
+**What is essential?** What past papers often need, what much stands on, and what they can't do yet. Teach those first; mark the rest "can wait".
+**Mostly facts, or news?** Teach from the book: `more/books.md`.
 
 ## 4. One skill, from new to automatic
 
@@ -58,7 +61,7 @@ Every paper of the last 5 years, from free public pages: `./labctl bank fetch <p
 You write the lesson, the drill and the bank. The app runs the rest.
 
 **The lesson,** in this order: what it is and its words → the plain way, every step written, twice → the fast way beside it on the *same* question, and when it fails → "which kind is it?", without solving → exam questions. One right answer in the placement check doesn't mean they own the idea: teach it anyway, they can skip.
-Match `templates/example-lesson-maths.json`. **Drills:** `more/drills.md`, copy `templates/drills-ratios.json`.
+Match `templates/example-lesson-maths.md`. **Drills:** `more/drills.md`, copy `templates/drills-ratios.json`.
 
 **Before timed tests, join the skills slowly** in a workshop (`06-workshop.md`). For written papers that is the main way to practise.
 

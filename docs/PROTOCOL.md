@@ -32,7 +32,7 @@ The active course is in `~/.studylab/current`, or `STUDYLAB_COURSE`, or `./labct
 | `plan/curriculum.json` | tutor (`teacher/03-plan.md`) | Tracks (= areas, each with the learner's chosen `depth` in plain words), concepts with prerequisites, optional `depth_note`, and status. Template: `teacher/templates/curriculum.json`. Its `tracks` are app tracks too. |
 | `plan/exam.json`, `plan/exam.md` | tutor (`teacher/09-exam.md`) | For an exam: sections, marks, time and sources; and what it really takes, in words. |
 | `bank/*.json` | `labctl bank add` | Past and practice questions, and speed drills. Format: `teacher/templates/bank.json`, `drills-arithmetic.json`. `missing`: steps a question needs that no skill covers yet; it stays closed until `labctl tree --apply` settles them. |
-| `papers/` | `labctl bank fetch` | Downloaded papers, and `index.json` with their links. |
+| `papers/`, `books/` | `labctl bank fetch`, with `--book` for books | Downloaded papers and books, and `index.json` with their links. Never shared. |
 | `plan/outlines.md` | tutor (`teacher/03-plan.md`, `04-author.md` §1) | The list of parts for the current lesson and the next two. Plain notes; the app doesn't read it. |
 | `plan/journal.md` | `labctl journal` | One line per tutor decision. |
 | `events.ndjson` | app, server, labctl | Append-only activity log. Never edit. |
@@ -42,6 +42,8 @@ The active course is in `~/.studylab/current`, or `STUDYLAB_COURSE`, or `./labct
 A track exists if it is in `tracks.json`, in `plan/curriculum.json`, or created by a lesson's `track_meta`.
 
 ## Lesson schema
+
+Tutors write lessons in Markdown (`teacher/lesson-format.md`); `validate` and `push` turn the file into this JSON (`app/labmd.py`). JSON files work too.
 
 A lesson is one JSON object. **Bold** fields are required.
 
@@ -199,7 +201,7 @@ In a parts module the top level keeps `id`, `track`, `title`, `subtitle`, `order
 
 Every question and challenge id must be unique across the **whole** lesson (all parts and the
 synthesis) and across every other lesson. Part ids follow the same rule. A full working example that
-passes `validate --strict` is `teacher/templates/example-lesson.json` (also the standard for how a part should read).
+passes `validate --strict` is `teacher/templates/example-lesson.md` (also the standard for how a part should read).
 
 ### Unlock rules (what the learner sees)
 
@@ -252,6 +254,7 @@ originals, and it starts `parts: {}` and `synthesis: {}` at zero. The overview s
 ./labctl check                                                    # validate profile.json + curriculum.json
 ./labctl validate <file>... [--strict] [--no-run] | --all         # exit 1 if any file is invalid
 ./labctl push <file> [--replace]                                  # validate (solution required) + atomic copy to lessons/<id>.json
+./labctl edit <lesson_id>                                         # open a lesson as Markdown, to fix it or write its next parts
 ./labctl parts <lesson_id> <file>                                 # fill in planned parts, add or remove parts, add the synthesis
 ./labctl inbox                                                    # every lesson: status, progress, origin
 ./labctl pack list | pack install <dir> [--force] [--trust]       # lesson packs

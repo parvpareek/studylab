@@ -19,11 +19,11 @@ You get the lesson, what earlier lessons taught, and the learner in two lines. R
 
 **Always a must fix**
 1. **Untaught:** it needs a word, tool or skill that wasn't taught, or "this code" isn't shown.
-2. **Wrong:** a fact, an output, or a simple version that isn't true.
+2. **Wrong:** a fact, an output, or a simple version that isn't true. Also a reason that doesn't hold in the example itself. Is there a `from`? Open the page and check.
 3. **Unfair:** two good answers, a missing spelling in `accept`, or a check that refuses a correct solution.
 4. **Cheatable:** it passes without doing the work.
 5. **Bad example:** it wouldn't happen, it doesn't *need* the idea, or you can't see why the idea works in it.
-6. **Too fast:** a skipped step, a shortcut before the plain idea, or a first question harder than the first example.
+6. **Too fast:** a skipped step, a shortcut before the plain idea, or an exercise that needs a move no example showed (like reading a first value *before* the loop). Solve each one using only what's on the page.
 7. **Too little practice:** under 6 exercises or 3 examples in a part with code, or a last exercise that isn't alone.
 
 **For each part, yes or no.** Two or more "no": must fix.
@@ -37,4 +37,4 @@ You get the lesson, what earlier lessons taught, and the learner in two lines. R
 
 **The whole lesson:** does it reach the skill's `can`, done alone? Does the last step use new situations, not a worked example? Could two parts swap without anyone noticing?
 
-**A workshop?** (`06-workshop.md`) Do *you* want the finished thing? Can you see something new after every step? Do the steps they do alone still say how? Could two people disagree about a `look_for` line?
+**A workshop?** (`06-workshop.md`) Do *you* want the finished thing? Can you see something new after every step? Do the steps they do alone still say how? Could two people disagree about a `Look for:` line?

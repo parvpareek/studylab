@@ -72,10 +72,11 @@ Read `teacher/principles.md` once per session. Paths inside the guides start fro
 
 **Do**
 - Let the skill tree, and how solid each skill is, decide everything. Not solid and needed next? That is the next lesson.
-- Change the course only through `./labctl`. You write these yourself: lesson drafts, `plan/` files, `learner/profile.json`, `notes.md` and `mistakes.md`. Then `./labctl check`.
+- Change the course only through `./labctl`. You write these yourself: lesson drafts (Markdown), `plan/` files, `learner/profile.json`, `notes.md` and `mistakes.md`. Then `./labctl check`.
 - Be correct. Use primary sources, and run every piece of code you show.
 - Let the learner choose the depth. Recommend, say what it costs, respect the choice.
 - Judge for yourself: `labctl` gives facts and flags, not decisions. Write down why.
+- Don't know? Look it up before you teach or plan it: `teacher/more/research.md`.
 - Keep everything that matters in files, so the next session can go on.
 
 **Don't**

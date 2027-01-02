@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import http.client
 import io
 import json
 import os
@@ -34,8 +35,10 @@ import re
 import shutil
 import signal
 import socket
+import ssl
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.request
 import webbrowser
@@ -43,6 +46,7 @@ from pathlib import Path
 
 import labcore as core
 import labexam
+import labmd
 import labplan
 import labreport
 import labtree
@@ -61,18 +65,32 @@ def _load_file(path: str):
     p = Path(path)
     if not p.exists():
         return None, f"{path}: file not found"
+    if p.suffix.lower() == ".md":
+        try:
+            m = labmd.to_lesson(p.read_text(encoding="utf-8"))
+        except labmd.MdError as e:
+            return None, f"{path}: {e}"
+        m["source"].setdefault("created_at", core.now_iso())
+        return m, None
     try:
         return core.read_json(p), None
     except json.JSONDecodeError as e:
         return None, f"{path}: invalid JSON: {e}"
 
 
+def _at(m, text: str) -> str:
+    """Where in the .md file it is: the line of the exercise, question or part the message names."""
+    lines = m.get("_lines") if isinstance(m, dict) else None
+    hit = [i for i in lines or {} if re.search(rf"(?<![\w-]){re.escape(i)}(?![\w-])", text)]
+    return f"line {lines[max(hit, key=len)]}: {text}" if hit else text
+
+
 def _print_result(m, errs, warns, label: str) -> bool:
     print(f"• {label} ({m.get('id', '?') if isinstance(m, dict) else '?'})")
     for w in warns:
-        print(f"  warning: {w}")
+        print(f"  warning: {_at(m, w)}")
     for e in errs:
-        print(f"  ERROR: {e}")
+        print(f"  ERROR: {_at(m, e)}")
     if not errs and isinstance(m, dict):
         print(f"  ✓ valid: {core.module_counts(m)}")
     return not errs
@@ -84,6 +102,8 @@ def _check(path: str, require_solution: bool, run_code: bool) -> tuple[dict | No
         print(f"✗ {err}")
         return None, False
     errs, warns = core.validate_module(m, require_solution=require_solution, run_code=run_code, log=print)
+    if run_code and "_lines" in m:
+        errs += [f"{p['id']}: {x}" for p in m.get("parts") or [] for x in core.wrong_outputs(p)]
     return m, _print_result(m, errs, warns, path)
 
 
@@ -255,6 +275,54 @@ def cmd_open(args) -> int:
 
 # ---------------------------------------------------------------- where am I
 
+def _as_file(src: Path, f: Path) -> str:
+    """A lesson in the course as a file to change. A newer draft is somebody's work, so it stays."""
+    if not f.exists() or f.stat().st_mtime < src.stat().st_mtime:
+        core.write_text_atomic(f, labmd.to_md(core.read_json(src)))
+    return f"./labctl push {f} --replace"
+
+
+def cmd_edit(args) -> int:
+    _need_course()
+    src = core.LESSONS / f"{args.lesson_id}.json"
+    if not src.exists():
+        print(f"✗ no lesson {args.lesson_id} in this course (./labctl inbox lists them)")
+        return 1
+    f = core.DATA / "drafts" / f"{args.lesson_id}.md"
+    then = _as_file(src, f)
+    print(f"WRITE HERE: {f}\n  Change what you need. Keep every Id that is there, so their answers stay with the right question.\nTHEN RUN:   {then}")
+    return 0
+
+
+def _start_file(step: dict):
+    """Writing a lesson begins in a file that is already there, with everything we know filled in."""
+    if step["step"] != "author":
+        return
+    drafts, low = core.DATA / "drafts", step.get("lesson_id")
+    if low:                                      # the next parts of a lesson: the whole lesson again, with its planned parts to fill in
+        src, f = core.LESSONS / f"{low}.json", drafts / f"{low}.md"
+        if not src.exists():
+            return
+        then = _as_file(src, f)
+        how = "Fill in the next 2-4 parts marked (planned): take the mark away and write them like the ones before. Keep the rest, and every Id, as it is"
+    else:
+        skills = step.get("concepts") or []
+        if not skills or len(skills) > 3 and not step.get("revisit"):
+            return
+        k, who = skills[0], step.get("student") or {}
+        f = next((p for p in sorted(drafts.glob("*.md")) if not (core.LESSONS / f"{p.stem}.json").exists()
+                  and re.search(rf"^skills: {re.escape(k['id'])}\b", p.read_text(encoding="utf-8"), re.M)), None) if drafts.exists() else None
+        if f is None:
+            track = k.get("track") or "L"
+            used = [int(x.group(1)) for m in core.load_raw_modules() if (x := re.fullmatch(rf"{re.escape(track)}(\d+)", str(m.get("id"))))]
+            f = drafts / f"{track}{max(used, default=0) + 1}.md"
+            profile = labplan.load_profile() or {}
+            code = bool(re.search(r"python|program|cod(e|ing)", f"{profile.get('subject')} {core.course_info().get('subject')}", re.I))
+            core.write_text_atomic(f, labmd.starter(f.stem, k, who.get("mix_in") or [], [str(x) for x in who.get("mistakes") or []], code, "review" if step.get("revisit") else "", who.get("used_for") or ""))
+        then, how = f"./labctl push {f}", "It's started for you. Fill in every [[TODO: …]], and add more exercises and parts like the ones there"
+    step["write_here"], step["how"], step["then"] = str(f), how, then
+
+
 def _print_step(step: dict):
     print(f"NEXT: {step['step']}  →  read {step['playbook']}")
     print(f"  why: {step['reason']}")
@@ -264,14 +332,17 @@ def _print_step(step: dict):
             print(f"  {head}:" + "".join(f"\n    - {x}" for x in card[key]))
         print(f"  done when: {card['done_when']}")
     for key, val in step.items():
-        if key in ("step", "playbook", "reason", "card"):
+        if key in ("step", "playbook", "reason", "card", "write_here", "how", "then"):
             continue
         print(f"  {key}: {json.dumps(val, ensure_ascii=False, default=str)[:1500]}")
+    if step.get("write_here"):                   # last, because that's what they do now
+        print(f"\nWRITE HERE: {step['write_here']}\n  {step['how']}.\nTHEN RUN:   {step['then']}")
 
 
 def cmd_next(args) -> int:
     _refresh_app()
     step = labplan.next_step()
+    _start_file(step)
     if args.json:
         print(json.dumps(step, indent=2, ensure_ascii=False, default=str))
     else:
@@ -355,7 +426,9 @@ def _broken_rules(m: dict, dest: Path) -> list:
         print("  note: no exercise is tagged with an older skill; mix in one or two from `mix_in` (labctl next --json)")
     unchecked = [s["id"] for s in m.get("skills") or [] if (mine := [p for p in m["parts"] if (p.get("concepts") or [None])[0] == s["id"]])
                  and not any(p.get("check") or core.is_planned(p) for p in mine)]
-    return [f"{p['id']}: {x}" for p in fresh for x in core.house_rules(p)] + [f"{i}: no skill check at the end (a part with \"check\": true)" for i in unchecked]
+    cur = labplan.load_curriculum()
+    booked = {k["id"] for k in cur.get("concepts") or [] if isinstance(k, dict) and k.get("read")} if isinstance(cur, dict) else set()
+    return [f"{p['id']}: {x}" for p in fresh for x in core.house_rules(p) + core.source_rules(p, bool(booked & set(p.get("concepts") or [])))] + [f"{i}: no skill check at the end (a part with `Check: yes`)" for i in unchecked]
 
 
 def cmd_push(args) -> int:
@@ -368,18 +441,26 @@ def cmd_push(args) -> int:
     if dest.exists() and not args.replace:
         print(f"✗ push refused: {dest.name} already exists; pass --replace to overwrite (progress is kept)")
         return 1
+    begun = ((core.load_state().get("modules") or {}).get(m["id"]) or {}).get("parts") or {}
+    lost = [p["id"] for p in (core.read_json(dest).get("parts") or [] if dest.exists() else []) if begun.get(p["id"]) and p["id"] not in {x.get("id") for x in m.get("parts") or []}]
+    if lost:
+        print(f"✗ push refused: the learner already started {', '.join(lost)}; keep those parts in the file")
+        return 1
     broken = _broken_rules(m, dest)
     if broken and not args.because:
-        print(f"✗ push refused: the rules in teacher/{'06-workshop' if core.is_workshop(m) else '04-author'}.md\n  " + "\n  ".join(broken))
+        print(f"✗ push refused: the rules in teacher/{'06-workshop' if core.is_workshop(m) else '04-author'}.md\n  " + "\n  ".join(_at(m, b) for b in broken))
         print('  Fix them, or say why this lesson is different: --because "<reason>"')
         return 1
     tmp = core.LESSONS / f".{m['id']}.json.{os.getpid()}.tmp"
-    tmp.write_bytes(Path(args.file).read_bytes())
+    tmp.write_bytes((json.dumps({k: v for k, v in m.items() if k != "_lines"}, indent=1, ensure_ascii=False) + "\n").encode() if "_lines" in m else Path(args.file).read_bytes())
     os.replace(tmp, dest)
     core.append_event({"type": "lesson_pushed", "lesson_id": m["id"], "replace": bool(args.replace)})
     if broken:
         labplan.journal("author", f"{m['id']} breaks a rule on purpose ({'; '.join(broken)}): {args.because}")
     print(f"✓ pushed {m['id']} ({core.module_counts(m)}) -> {dest}")
+    if "_lines" in m:                            # the file already says why: nobody has to write it twice
+        labplan.journal("workshop" if core.is_workshop(m) else "author", f"{m['id']} {m['title']}: {m['source']['reason']}")
+        print("✓ written in the journal. Now: ./labctl next")
     _refresh_app()
     if core.CURRICULUM and core.CURRICULUM.exists() and m.get("role") != "diagnostic":
         tagged = labplan.lesson_concepts(m)
@@ -693,6 +774,7 @@ def cmd_concept(args) -> int:
 
 
 PAPER_MAX = 80_000_000
+DOWNLOAD_TRIES = 8
 PAPER_BATCH = 100        # links taken from one page
 BROWSER = {"User-Agent": "Mozilla/5.0 (compatible; StudyLab)"}
 
@@ -763,7 +845,7 @@ def _ask_for(links: list):
     print("When they say it's done, find that file and keep it:  ./labctl bank fetch <the file> --link <its link>")
 
 
-def _keep_paper(path: Path, link: str | None) -> int:
+def _keep_paper(path: Path, link: str | None, to: str = "papers") -> int:
     """A paper the learner downloaded: copy it in (their own file stays where it is), with where it came from."""
     if not (link or "").startswith("https://"):
         raise UsageError("add --link <https link>: the page it came from, so every question has its source")
@@ -775,7 +857,7 @@ def _keep_paper(path: Path, link: str | None) -> int:
     if not ext:
         print(f"✗ {path.name} isn't a PDF, zip or picture. The site may have saved a web page instead: ask them to try the download button again")
         return 1
-    folder = core.DATA / "papers"
+    folder = core.DATA / to
     folder.mkdir(exist_ok=True)
     index = folder / "index.json"
     known = core.read_json(index) if index.exists() else {}
@@ -797,9 +879,52 @@ def _blocked(e: Exception) -> bool:
     return getattr(e, "code", None) not in (400, 404, 410) and "nodename" not in str(e) and "not known" not in str(e)
 
 
-def _fetch_papers(urls: list, pause: float = 0) -> int:
-    """Save public papers next to the course, with where they came from. They stay on this computer."""
-    folder, bad, ask = core.DATA / "papers", 0, []
+def _curl(url: str) -> tuple:
+    """Some Pythons carry an older list of trusted certificates and refuse good sites. The computer's own curl uses the
+    computer's list. The site is still checked: curl refuses a bad certificate too."""
+    with tempfile.TemporaryDirectory() as tmp:
+        out, problem = Path(tmp) / "file", ""
+        for _ in range(DOWNLOAD_TRIES):
+            r = subprocess.run(["curl", "-sS", "-f", "-L", "--http1.1", "--proto", "=https", "--max-filesize", str(PAPER_MAX), "--connect-timeout", "20",
+                                "--speed-time", "40", "--speed-limit", "1", "-C", "-", "-A", BROWSER["User-Agent"], "-o", str(out), "-w", "%{content_type}", "--", url],
+                               capture_output=True, text=True)
+            if r.returncode == 0 and out.exists():
+                return out.read_bytes(), r.stdout.split(";")[0].strip()
+            problem = r.stderr.strip() or f"curl stopped with {r.returncode}"
+            if r.returncode not in (18, 28, 52, 56):          # only a dropped or sleepy line is worth another try
+                break
+    raise OSError(problem)
+
+
+def _download(url: str) -> tuple:
+    """(the file, its type). Some public sites are slow and drop the line halfway: carry on from there, not from the start."""
+    data, kind, problem = b"", "", None
+    for _ in range(DOWNLOAD_TRIES):
+        before, want = len(data), None
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers={**BROWSER, **({"Range": f"bytes={before}-"} if data else {})}), timeout=40) as r:
+                if data and r.status != 206:                 # the site can't continue, so it starts over
+                    data, before = b"", 0
+                kind, size = r.headers.get_content_type(), r.headers.get("Content-Length")
+                want = before + int(size) if size else None
+                while len(data) <= PAPER_MAX and (chunk := r.read(65536)):
+                    data += chunk
+            if want is None or len(data) >= want or len(data) > PAPER_MAX:
+                return data, kind
+        except http.client.HTTPException as e:
+            problem = e
+        except OSError as e:
+            if isinstance(getattr(e, "reason", e), ssl.SSLCertVerificationError) and shutil.which("curl"):
+                return _curl(url)
+            if not data:                                      # refused or missing: trying again won't help
+                raise
+            problem = e
+    raise OSError(f"the connection keeps dropping ({problem or 'the file never arrived whole'})")
+
+
+def _fetch_papers(urls: list, pause: float = 0, to: str = "papers") -> int:
+    """Save public papers or books next to the course, with where they came from. They stay on this computer."""
+    folder, bad, ask = core.DATA / to, 0, []
     folder.mkdir(exist_ok=True)
     index = folder / "index.json"
     known = core.read_json(index) if index.exists() else {}
@@ -813,9 +938,7 @@ def _fetch_papers(urls: list, pause: float = 0) -> int:
             continue
         time.sleep(pause)
         try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers=BROWSER), timeout=40) as r:
-                data = r.read(PAPER_MAX + 1)
-                kind = r.headers.get_content_type()
+            data, kind = _download(url)
         except (OSError, ValueError) as e:
             print(f"✗ {url}: {e}")
             bad += 1
@@ -851,10 +974,11 @@ def cmd_bank(args) -> int:
     old = labexam.load_bank()
     cur = labplan.load_curriculum()
     if args.action == "fetch":
+        to = "books" if args.book else "papers"
         if not args.file:
             raise UsageError("bank fetch <https link>...   or   bank fetch <page> --every [--match 2023]")
         if len(args.file) == 1 and Path(args.file[0]).expanduser().is_file():
-            return _keep_paper(Path(args.file[0]).expanduser(), args.link)
+            return _keep_paper(Path(args.file[0]).expanduser(), args.link, to)
         if args.every or args.list:
             links, shut = [], []
             for page in args.file:
@@ -871,8 +995,8 @@ def cmd_bank(args) -> int:
                 print("\n".join(f"  {u}   {t}" for u, t in links))
             if args.list or not links:
                 return 0 if links else 1
-            return _fetch_papers([u for u, _ in links[:PAPER_BATCH]], pause=1)
-        return _fetch_papers(args.file)
+            return _fetch_papers([u for u, _ in links[:PAPER_BATCH]], pause=1, to=to)
+        return _fetch_papers(args.file, to=to)
     if args.action == "add":
         if len(args.file) != 1:
             raise UsageError("bank add <file>")
@@ -1044,6 +1168,9 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--replace", action="store_true", help="overwrite a lesson with the same id (progress is kept)")
     s.set_defaults(fn=cmd_push)
     s.add_argument("--because", metavar="REASON", help="push although a rule is broken, and note why")
+    s = sub.add_parser("edit", help="open a lesson of this course as a Markdown file, to fix it or write its next parts")
+    s.add_argument("lesson_id")
+    s.set_defaults(fn=cmd_edit)
     s = sub.add_parser("parts", help="fill in planned parts of a lesson, or add/remove parts")
     s.add_argument("lesson_id")
     s.add_argument("file", help='{"parts": [...], "remove": ["<part id>"], "synthesis": {...}}, each optional')
@@ -1089,6 +1216,7 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("file", nargs="*")
     s.add_argument("--every", action="store_true", help="fetch: every PDF linked from the page")
     s.add_argument("--list", action="store_true", help="fetch: only list the papers a page links to")
+    s.add_argument("--book", action="store_true", help="fetch: a book to teach from; it goes in books/ instead of papers/ (teacher/more/books.md)")
     s.add_argument("--link", help="fetch <file>: where a paper the learner downloaded came from")
     s.add_argument("--match", help="with --every or --list: only links whose address or text matches this")
     s.add_argument("--replace", action="store_true")

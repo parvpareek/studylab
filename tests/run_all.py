@@ -8,6 +8,7 @@ API). Never touches ~/.studylab.
 """
 from __future__ import annotations
 
+import contextlib
 import copy
 import json
 import re
@@ -165,7 +166,7 @@ def lifecycle():
     check("## Target" in b and "Read team Python code" in b and "## Worth a look" in b and "next step: diagnose" in b,
           "brief shows the target, flags and the next step")
 
-    r = labctl("push", str(TEMPLATES / "diagnostic-lesson.json"))
+    r = labctl("push", str(TEMPLATES / "diagnostic-lesson.md"))
     check(r.returncode == 0, "diagnostic template pushes (validates with real code-free predict questions)")
     st = next_step()
     check(st["step"] == "wait" and "placement" in st["reason"], "placement pushed, not taken → wait")
@@ -508,9 +509,9 @@ def runner_input():
 
 
 def templates():
-    r = labctl("validate", "--strict", str(REPO / "teacher" / "templates" / "first-lesson.json"))
-    check(r.returncode == 0, "teacher/templates/first-lesson.json validates and its challenges run")
-    first = json.loads((REPO / "teacher" / "templates" / "first-lesson.json").read_text())
+    r = labctl("validate", "--strict", str(REPO / "teacher" / "templates" / "first-lesson.md"))
+    check(r.returncode == 0, "teacher/templates/first-lesson.md validates and its challenges run")
+    first = template("first-lesson.md")
     texts = [re.sub(r"```.*?```", "", p["brief"], flags=re.S) for p in first["parts"]]
     longest = max(len(s.split()) for t in texts for s in re.split(r"(?<=[.!?:])\s+|\n+", t))
     check(max(len(t.split()) for t in texts) <= 230 and longest <= 20, f"the first lesson stays short and simple (longest sentence {longest} words)")
@@ -548,11 +549,11 @@ def templates():
     bare = json.loads(json.dumps(first).replace("```output", "```"))
     count = lambda m: sum("without a label" in w for w in core.validate_module(m, run_code=False)[1])
     check(count(first) == 0 and count(bare) == 1, "code blocks without a label (python/output/error) get a warning")
-    example = json.loads((REPO / "teacher" / "templates" / "example-lesson.json").read_text())
-    r = labctl("validate", "--strict", str(REPO / "teacher" / "templates" / "example-lesson.json"))
+    example = template("example-lesson.md")
+    r = labctl("validate", "--strict", str(REPO / "teacher" / "templates" / "example-lesson.md"))
     core.configure(None)
     _, warns = core.validate_module(example, run_code=False)
-    check(r.returncode == 0 and not warns, f"teacher/templates/example-lesson.json validates cleanly {warns or ''}")
+    check(r.returncode == 0 and not warns, f"teacher/templates/example-lesson.md validates cleanly {warns or ''}")
     for q in (q for _, _, _, q in core.iter_questions(example) if q["type"] == "predict"):
         got = " ".join(core.run_python(q["code"])["stdout"].split())
         if got not in q["accept"]:
@@ -583,7 +584,7 @@ def templates():
     # list all parts, write a few
     course_dir = course()
     def ready_lesson(n):
-        d = json.loads((REPO / "teacher" / "templates" / "example-lesson.json").read_text())
+        d = template("example-lesson.md")
         full = {p["id"]: p for p in d["parts"]}
         d["parts"] = [p if i < n else {"id": p["id"], "title": p["title"], "planned": True} for i, p in enumerate(d["parts"])]
         return d, full, d.pop("synthesis")
@@ -633,9 +634,9 @@ def templates():
     check(any("one wrong answer fails" in w for w in warns), "validate warns when a small quiz allows no miss")
     import labplan  # noqa: E402
     for name in ("curriculum.json", "curriculum-beginner-python.json"):
-        errs, _ = labplan.check_curriculum(json.loads((REPO / "teacher" / "templates" / name).read_text()))
+        errs, _ = labplan.check_curriculum(template(name))
         check(not errs, f"teacher/templates/{name} passes check_curriculum {errs or ''}")
-    tree = json.loads((REPO / "teacher" / "templates" / "curriculum-beginner-python.json").read_text())
+    tree = template("curriculum-beginner-python.json")
     check(not labplan.check_curriculum(tree)[1] and all(k["can"] and (k["words"] or labplan.is_mix(k)) for k in tree["concepts"]), "every skill in the beginner plan says what they can do and which words it brings")
     bad = json.loads(json.dumps(tree)); bad["concepts"][3]["words"] = "file"; bad["concepts"][4].pop("can")
     errs, warns = labplan.check_curriculum(bad)
@@ -672,15 +673,15 @@ def templates():
     check(labplan.tree_check(mods, hard, tree) is None and labplan.tree_check(mods, [end, note("tree")], tree) is None
           and labplan.tree_check(mods, [end, note("adapt")], tree) and labplan.tree_check([{"id": "L", "role": "diagnostic"}], [end], tree) is None,
           "no tree check for a single part, a placement test, or once it's answered")
-    tpl = lambda n: json.loads((REPO / "teacher" / "templates" / n).read_text())
-    broken = {p["id"]: core.house_rules(p) for n in ("first-lesson.json", "example-lesson.json") for p in tpl(n)["parts"] if core.house_rules(p)}
+    tpl = lambda n: template(n)
+    broken = {p["id"]: core.house_rules(p) for n in ("first-lesson.md", "example-lesson.md") for p in tpl(n)["parts"] if core.house_rules(p)}
     check(not broken, f"the sample lessons follow the house rules {broken or ''}")
-    sample = tpl("example-part.json")
-    check(sample == next(p for p in example["parts"] if p["id"] == sample["id"]), "example-part.json is still a part of example-lesson.json")
-    themap = tpl("example-map.json")
+    sample = {**tpl("example-part.md")["parts"][0], "order": 4}
+    check(sample == next(p for p in example["parts"] if p["id"] == sample["id"]), "example-part.md is still a part of example-lesson.md")
+    themap = tpl("example-map.md")
     check(not core.validate_module({**themap, "track_meta": {"id": "PY", "name": "Python", "color": "#1d4ed8"}}, others=[])[0] and not core.house_rules(themap["parts"][0]), "the sample map lesson follows the rules")
     check(any("map must be a list" in e for e in core.validate_module({**themap, "parts": [{**themap["parts"][0], "map": [{"name": "x"}]}]}, others=[])[0]), "a map row says what goes in and what comes out")
-    maths = tpl("example-lesson-maths.json")
+    maths = tpl("example-lesson-maths.md")
     errs, _ = core.validate_module(maths, others=[])
     miss = {p["id"]: core.house_rules(p) for p in maths["parts"] if not p.get("planned") and core.house_rules(p)}
     check(not errs and not miss, f"the maths sample follows the rules {errs or miss}")
@@ -710,7 +711,7 @@ def templates():
 
 
 def exams():
-    tpl = lambda n: json.loads((REPO / "teacher" / "templates" / n).read_text())
+    tpl = lambda n: template(n)
     labctl("init", "exam-test", "--title", "Exam")
     home = HOME / "courses" / "exam-test"
     lab = lambda *a, **k: labctl("--course", "exam-test", *a, **k)
@@ -900,8 +901,83 @@ def exams():
     core.configure(None)
 
 
+def core_json(p):
+    return json.loads(Path(p).read_text())
+
+
+def template(name):
+    """A template, as the app reads it (lessons are Markdown, the rest JSON)."""
+    sys.path.insert(0, str(REPO / "app"))
+    import labmd  # noqa: E402
+    text = (TEMPLATES / name).read_text()
+    return {k: v for k, v in labmd.to_lesson(text).items() if k != "_lines"} if name.endswith(".md") else json.loads(text)
+
+
 GUIDE_WORDS = 1100       # a guide is one or two pages; details go in teacher/more/
 LESSON_WORDS = 4500      # everything a tutor must read to write a lesson for a beginner
+
+
+def markdown():
+    """Lessons are written in Markdown: nothing is lost, mistakes are named with their line, and `next` starts the file."""
+    sys.path.insert(0, str(REPO / "app"))
+    import labmd  # noqa: E402
+    lessons = [core_json(f) for f in (REPO / "packs").rglob("*.json")] + [template(f.name) for f in TEMPLATES.glob("*.md") if f.read_text().startswith("---")]
+    lessons = [m for m in lessons if "track" in m]
+    lost = [m["id"] for m in lessons if not labmd.same(m, labmd.to_lesson(labmd.to_md(m)))]
+    check(len(lessons) > 12 and not lost, f"{len(lessons)} lessons go to Markdown and back with nothing lost {lost or ''}")
+    good = (TEMPLATES / "example-part.md").read_text()
+
+    def said(text):
+        try:
+            labmd.to_lesson(text)
+        except labmd.MdError as e:
+            return str(e)
+        return ""
+    check("never closed" in said(good + "\n```python\nx = 1\n"), "an open code block is named with its line")
+    check("no right answer" in said(good.replace("- [x]", "- [ ]")), "a question without a right answer is named")
+    check("isn't one of" in said(good.replace("title:", "titel:", 1)), "a wrong word in the facts is named")
+    hidden = labmd.to_lesson("---\nid: A1\ntrack: A\ntitle: T\nwhy: w\n---\n\n# One\n\nHi\n\n## Quiz\n\n### What does this print?\n\n```python\nprint(2)\n```\n\nAnswer: 2\nWhy: It prints 2.\n")
+    q = hidden["parts"][0]["quiz"][0]
+    check(q["code"] == "print(2)" and q["type"] == "predict" and q["accept"] == ["2"] and q["id"] == "A1-p1-q1", "code under a question is shown with it, and ids come by themselves")
+    import labcore as core  # noqa: E402
+    part = template("example-part.md")["parts"][0]
+    part["challenges"][0]["must_use"] = ["stock = stock - 1"]
+    check(any("whole line" in x for x in core.house_rules(part)), "an exercise can't demand one exact line")
+    brief = "```python\nx = 2\nprint(x)\n```\n```output\n2\n```\n```python\nprint(x + 1)\n```\n```output\n4\n```"
+    wrong = core.wrong_outputs({"brief": brief})
+    check(len(wrong) == 1 and "print(x + 1)" in wrong[0] and "'3'" in wrong[0], "a shown output that isn't what the code prints is found")
+
+
+def starts_the_file():
+    """In a course of its own: next gives a started file, push reads it, writes the journal and refuses what's left open."""
+    home = HOME / "started"
+    lab = lambda *a: subprocess.run([sys.executable, str(REPO / "app" / "labctl.py"), *a], env={**os.environ, "STUDYLAB_HOME": str(home), "STUDYLAB_COURSE": ""}, capture_output=True, text=True)
+    lab("init", "py", "--subject", "Python")
+    data = home / "courses" / "py"
+    tree = template("curriculum-beginner-python.json")
+    tree.update(status="approved", approved_at="2027-01-01T00:00:00Z")
+    tree["concepts"][0]["steps"] = ["What happens when I run a program?", "Who does the work?"]
+    (data / "plan" / "curriculum.json").write_text(json.dumps(tree))
+    (data / "learner" / "profile.json").write_text(json.dumps({**template("profile.json"), "status": "complete", "subject": "Python", "goals": ["g"], "why": "w", "skip_diagnostic": True}))
+    target = data / "plan" / "target.md"
+    target.write_text("\n".join(x for x in target.read_text().splitlines() if "<!-- draft:" not in x))
+    step = json.loads(lab("next", "--json").stdout)
+    f = Path(step.get("write_here") or "/none")
+    check(step["step"] == "author" and f.exists() and "# What happens when I run a program?" in f.read_text() and "# Who does the work? (planned)" in f.read_text(), f"next starts the file, with the skill's steps in it ({step['step']})")
+    check(lab("next").stdout.rstrip().endswith(step["then"]), "what to do now is the last thing next prints")
+    r = lab("push", str(f))
+    check(r.returncode == 1 and "still to write" in r.stdout, "push names what's still open")
+    f.write_text(f.read_text() + "\nmine\n")
+    lab("next")
+    check(f.read_text().endswith("mine\n"), "next never overwrites a draft")
+    lab("push", str(TEMPLATES / "example-map.md"), "--because", "test")
+    r = lab("edit", "MAP")
+    e = data / "drafts" / "MAP.md"
+    check(e.exists() and "Id: MAP-p1" in e.read_text() and lab("push", str(e), "--replace", "--because", "test").returncode == 0, "edit opens a lesson as a file, with its ids, and push takes it back")
+    lesson = (TEMPLATES / "first-lesson.md").read_text()
+    f.write_text(lesson)
+    r = lab("push", str(f), "--because", "test")
+    check(r.returncode == 0 and "written in the journal" in r.stdout and "[author]" in (data / "plan" / "journal.md").read_text(), f"push writes the journal line itself {r.stdout[-300:] if r.returncode else ''}")
 
 
 def guides():
@@ -934,14 +1010,60 @@ def guides():
     check("in one line:" in out or "First run" in out, "next prints the card, so nobody has to open the guide to know what to do and what not")
 
 
+def books():
+    """Teaching from a book: the download survives a dropped line, and every question says which page it came from."""
+    import http.server, ssl, threading  # noqa: E401
+    sys.path.insert(0, str(REPO / "app"))
+    import labctl as cli
+    import labcore as core  # noqa: E402
+    book, asked = b"%PDF-1.4 " + bytes(range(256)) * 900, []
+
+    class Drops(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            start = int((self.headers.get("Range") or "bytes=0-")[6:-1])
+            asked.append(start)
+            self.send_response(206 if start else 200)
+            self.send_header("Content-Type", "application/pdf")
+            self.send_header("Content-Length", str(len(book) - start))
+            self.end_headers()
+            self.wfile.write(book[start:start + 100_000])          # then the line drops
+
+        def log_message(self, *a):
+            pass
+    srv = http.server.HTTPServer(("127.0.0.1", 0), Drops)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    data, kind = cli._download(f"http://127.0.0.1:{srv.server_port}/a.pdf")
+    srv.shutdown()
+    check(data == book and kind == "application/pdf" and len(asked) == 3 and asked[1] > 0, "a download that drops halfway carries on from there")
+    kept, used = cli.urllib.request.urlopen, []
+    try:
+        for why, want in ((ssl.SSLCertVerificationError("unable to get local issuer"), 1), (ConnectionRefusedError("no"), 0)):
+            def fails(*a, why=why, **k):
+                raise urllib.error.URLError(why)
+            cli.urllib.request.urlopen, mine, cli._curl = fails, cli._curl, lambda u: used.append(u) or (b"%PDF-", "application/pdf")
+            with contextlib.suppress(OSError):
+                cli._download("https://example.org/a.pdf")
+            cli._curl = mine
+            check(len(used) == want if want else len(used) == 1, "a certificate this Python doesn't know: the computer's curl checks it" if want else "any other problem isn't retried with curl")
+    finally:
+        cli.urllib.request.urlopen = kept
+    tpl = REPO / "teacher" / "templates" / "example-lesson-book.md"
+    r = labctl("validate", "--strict", str(tpl))
+    parts = [p for p in template(tpl.name)["parts"] if not p.get("planned")]
+    check(r.returncode == 0 and not [x for p in parts for x in core.house_rules(p) + core.source_rules(p, True)], "the lesson from a book is valid and follows the rules " + (r.stdout if r.returncode else ""))
+    p = json.loads(json.dumps(parts[0]))
+    del p["from"], p["quiz"][0]["from"]
+    check(len(core.source_rules(p, True)) == 2 and core.source_rules({"quiz": [{"id": "a"}]}, False) == [], "a part from a book needs its pages, and so does each question; others don't")
+
+
 def workshops():
     """Several solid skills joined into one real thing: when it comes up, what a good one has, and what the results say."""
     import labcore as core  # noqa: E402
     import labplan  # noqa: E402
     import server  # noqa: E402
-    shop = json.loads((TEMPLATES / "example-workshop.json").read_text())
-    letter = json.loads((TEMPLATES / "example-workshop-writing.json").read_text())
-    jobs = [subprocess.Popen([sys.executable, str(REPO / "app" / "labctl.py"), "validate", "--strict", str(TEMPLATES / f"{n}.json")], env=ENV, cwd=REPO, stdout=subprocess.DEVNULL)
+    shop = template("example-workshop.md")
+    letter = template("example-workshop-writing.md")
+    jobs = [subprocess.Popen([sys.executable, str(REPO / "app" / "labctl.py"), "validate", "--strict", str(TEMPLATES / f"{n}.md")], env=ENV, cwd=REPO, stdout=subprocess.DEVNULL)
             for n in ("example-workshop", "example-workshop-writing")]
     check(all(j.wait() == 0 for j in jobs), "both example workshops validate, and every step's solution runs")
     check(core.workshop_rules(shop) == [] and core.workshop_rules(letter) == [], "and they follow the workshop rules")
@@ -1050,7 +1172,10 @@ def main() -> int:
         runner_input()
         templates()
         exams()
+        markdown()
+        starts_the_file()
         guides()
+        books()
         workshops()
         packs()
     finally:

@@ -18,7 +18,7 @@
 
 **Done when:** someone who has never done this could follow every line, and has made something that works.
 
-**Match:** `templates/first-lesson.json`. Use this when `background.level` is `none` or `some`, and for anyone who writes in short, simple English.
+**Match:** `templates/first-lesson.md`. Use this when `background.level` is `none` or `some`, and for anyone who writes in short, simple English.
 
 A beginner rarely quits because it was too easy. They quit because they feel lost, it seems endless, or nothing they made works yet.
 

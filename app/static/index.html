@@ -593,7 +593,7 @@ function unitOf(m, partId){
   const parts = orderedParts(m), p = parts.find(x => x.id === partId);
   if(!p) return null;
   return { kind: "part", m, partId: p.id, id: p.id, index: parts.indexOf(p) + 1, title: p.title || p.id,
-    subtitle: p.subtitle || "", brief: p.brief || "", words: p.words || [], trap: p.trap || null, map: p.map || [], examples: p.examples || [], drill: p.drill || null,
+    subtitle: p.subtitle || "", brief: p.brief || "", words: p.words || [], trap: p.trap || null, map: p.map || [], examples: p.examples || [], drill: p.drill || null, from: p.from || "",
     skill: (p.concepts || [])[0] || null, check: p.check === true, ask: p.ask || 0, quiz: p.quiz || [], challenges: p.challenges || [],
     passMark: numOr(p.passMark, 0.8), needBrief: true,
     connects: Array.isArray(p.connects) ? p.connects : [], planned: p.planned === true };
@@ -1132,7 +1132,7 @@ function renderLearn(u){
     `<dt>${esc(w.word)}</dt><dd>${inline(w.means)}</dd>`).join("")}</dl></section>` : "";
   const skip = u.kind === "part" && !u.check && u.quiz.length && !unitState(u).briefRead ? `<p class="skip-row">Know this already? <button class="link" onclick="markBriefRead()">Try the quiz now</button></p>` : "";
   if(pausesLeft(u)) return `${skip}<article class="prose">${briefHtml(u)}</article>`;
-  return `${skip}<article class="prose">${briefHtml(u)}</article>${u.kind === "part" ? examplesHtml(u) : ""}${u.trap ? `<section class="trap"><h2>Common mistake</h2>${trapHtml(u.trap, !u.challenges.length)}</section>` : ""}${partMap(u)}${words}${connects}
+  return `${skip}<article class="prose">${briefHtml(u)}</article>${u.kind === "part" ? examplesHtml(u) : ""}${u.trap ? `<section class="trap"><h2>Common mistake</h2>${trapHtml(u.trap, !u.challenges.length)}</section>` : ""}${partMap(u)}${words}${connects}${u.from ? `<p class="connects">From ${esc(u.from)}. You don't need to open it: everything you need is here.</p>` : ""}
     <div class="learn-foot"><button class="btn primary" onclick="markBriefRead()">${u.check ? "Start the check" : isWorkshop(u.m) && !u.quiz.length ? "Start making it" : "Go to the quiz"}</button></div>`;
 }
 function renderQuiz(u){
@@ -1198,7 +1198,7 @@ function renderQuizCard(){
     }
     feedback = `<div class="feedback ${ok ? "ok" : "bad"}">
       <div class="fb-title">${ok ? "Correct" : "Not quite"}</div>
-      ${q.explanation ? `<p>${inline(q.explanation)}</p>` : ""}${ans}
+      ${q.explanation ? `<p>${inline(q.explanation)}</p>` : ""}${q.from ? `<p class="sub">From ${esc(q.from)}.</p>` : ""}${ans}
     </div>${isDiagnostic(q.moduleId) && qz.given !== null ? whyRow(q, ok, "module") : ""}`;
   }
   const where = qz.mode !== "module" ? `From ${esc(q.moduleTitle || q.moduleId || "")}` : "";

@@ -1,53 +1,49 @@
-# Lesson format: what you need to write one
+# How to write something in a lesson file
 
-The short version. `docs/PROTOCOL.md` has every field; you rarely need it. A finished part to copy from: `teacher/templates/example-part.json`.
+Look here only when the started file or an example doesn't show it. Finished ones to copy: `templates/example-part.md`, `templates/example-lesson-maths.md`, `templates/example-workshop.md`. (`docs/PROTOCOL.md` has the JSON that `push` makes of it. You don't need it.)
 
-**A lesson:** `{"schema_version": 1, "id": "PY3", "track": "PY", "title": …, "subtitle": …, "source": {"generated_by": …, "created_at": "<ISO UTC>",
-"reason": "<why now; they see it>"}, "intro": {"title": …, "brief": …, "goals": […]}, "parts": […], "synthesis": {…}}`
+**The file:** facts between two `---` lines → a short introduction → one `# Title` per part. `# Title (planned)`: only listed for now. `# Title (all together)`: the last step, 5–8 questions and 2–3 exercises on everything. No `# Title` at all: one single page (`role: review`, `diagnostic` or `workshop`).
 
-**A part:**
+**Under a part's title,** only if you need them: `Subtitle:`, `Skills:`, `From:` (the book and pages, or the news story and date), `Uses:` (what it takes from earlier parts), `Drill:` (a drill's id), `Pass:` (0.6 means 60%).
 
-| Field | |
-|---|---|
-| `id`, `title`, `subtitle` | `PY3-p4`. The title is short and plain |
-| `brief` | the text. A line `?? A question` stops the page until they've guessed; the answer comes after it. Also: headings, paragraphs, lists, **bold**, *italic*, code. Tables as `| a | b |`. Maths as `\\( x^2 \\)` or `\\[ … \\]`, in LaTeX. No links or images |
-| `quiz` | questions (below). `"passMark"`: 0.6 with 3 or 5 questions, 0.75 with 4, so one miss still passes |
-| `challenges` | exercises (below) |
-| `words` | `[{"word": "operator", "means": "a sign that does a job, like +", "later": "…", "later_in": "<concept>"}]` |
-| `trap` | `{"wrong": "print(Hello)", "why": "Text needs quotes.", "right": "print(\"Hello\")"}` |
-| `map` | what this part adds to their map: `[{"kind": "Comparisons", "name": "`>=`", "takes": "two numbers or two texts", "gives": "True or False"}]`. Same `kind` as older rows it belongs with |
-| `examples` | worked examples, shown one line at a time: `[{"ask": "5 : 3, 40 in all. One part?", "steps": ["5 + 3 = 8 parts", "40 ÷ 8 = **5**"]}]`. Without code: 3 or more |
-| `drill` | the id of a drill in the bank. Offered right after the questions, until it's quick |
-| `concepts` | the skills it teaches, from the curriculum |
-| `connects` | a list of short lines: what it uses from earlier parts, like `["the loop from part 3"]` |
-| `order` | only for a part added in between: `3.5` |
-| `planned` | `true` with only an `id` and `title`: listed now, written later |
+**The text:** Markdown without links or pictures. `?? A question` on its own line stops the page until they've guessed. Maths: `\\( x^2 \\)` in a line, `\\[ … \\]` on its own. Code goes in ```` ```python ````, what it prints right after it in ```` ```output ````, an error in ```` ```error ````. Push runs them and compares.
 
-**A topic with skills:** add `"skills": [{"id": "ar.ratio-parts", "title": "What a ratio is", "can": "…", "uses": ["…"]}]` to the lesson, in order. Every part's first concept is one of them.
-**A skill check** is a part with `"check": true`, `"ask": 6` (questions in one round), a short `brief`, and at least twice as many questions as it asks, three or more per step. Each question also has `"step": "<part that taught it>"` and
-`"seconds"` (a good pace). Finished example: `teacher/templates/example-lesson-maths.json`.
+**The sections,** with exactly these names: `## Worked examples`, `## Common mistake`, `## Map`, `## Words`, `## Quiz`, `## Exercises`.
 
-**A question:** `id`, `type`, `prompt`, `explanation`, and
-- `mcq`: `options` (3–4) and `answer` (the position, from 0);
-- `multi`: `options` and `answer`, a list of every right position;
-- `number` (typed): `answer`, like `12.5`, `"3/8"` or `"40%"`, and `tolerance` if near is good enough. Say the form in the prompt;
-- `short` or `predict` (typed): `accept`, a list of every fair way to write it. Big and small letters don't matter.
+## Questions
 
-**Asking about code?** Put it in `code`, on any type of question: *"What does this print?"* with no `code` can't be answered, and is refused.
+```
+### What does this print?
 
-**An exercise:** `id`, `title`, `kind` (`fill`, `fix`, `write`), `prompt` (what to make, not how), `template` (must fail), `solution` (must pass), `hints`, `repeat`,
-`concepts` (if it practises an older skill: list the old one and this part's), and how to check it:
-- `"output": "Hello"`: the exact text it prints. The page shows it, so don't repeat it in the prompt.
-- `"cases": [{"stdin": "7", "output": "8"}, {"stdin": "20", "output": "21"}]`: what the person types, and what comes out. Two or more.
-- `"cases": [{"output": "Hi Ada"}, {"set": {"name": "Leo"}, "output": "Hi Leo"}]`: runs again with `name = "Leo"` in place of their
-  `name = …` line. The program must use that name, so say it in the prompt when the box starts empty.
-- `"must_use": ["int("]`: only when the output can't tell.
-- `"tests"`: Python that prints `TESTS PASSED`, for functions they define.
+(the code, in a python block)
 
-**A workshop** (`06-workshop.md`): `"role": "workshop"`, `brief`, and its steps in `challenges`, without parts. A step is an exercise as above, and:
-- `concepts` on every step; `"alone": true` on the last ones (no hints);
-- no `template` after the first code step: the box opens with their own program so far. `solution` is the whole program up to that step;
-- `"kind": "text"`, written work: `prompt`, `look_for` (things to check, two or more), `model` (one good answer, shown after theirs), `minutes` if the real thing has a clock;
-- `"kind": "own"`: change it any way they like; anything that runs is right. `stdin` if the program asks for something.
+Answer: 5 | 5.0
+Why: The loop stops before 5.
 
-**The synthesis:** `title`, `brief` (short), `quiz` (5–8), `challenges` (2–3). Tag every question and exercise with `concepts`.
+### Which one is a list?
+
+- [ ] (1)
+- [x] [1]
+
+Why: Square brackets make a list.
+```
+- Options: one `[x]`, or several if they must find them all. `Answer:` means they type it. ` | ` between the ways you'd accept; big and small letters don't matter.
+- A number is checked as a number: `12.5`, `3/8`, `40%`. Near is good enough? `Tolerance: 0.01`.
+- If needed: `From: page 3`, `Skills: py.for`. In a check also `Step: PY3-p2` (the part that taught it) and `Seconds: 20`.
+
+## Exercises
+
+`### What they make`, the instructions, then blocks in this order: ```` ```start ```` (their first lines; it must not pass yet), ```` ```solution ````, and how to check it:
+- ```` ```output ````: exactly what it prints. They see it, so don't repeat it in the text.
+- **Different input:** ```` ```input ```` (what the person types) and then its ```` ```output ````. Two pairs or more.
+- **Different values:** `Set: name = "Leo"` and then its ```` ```output ````. It runs again with that value in their `name = …` line, so the instructions must name it.
+- ```` ```tests ````: Python that prints `TESTS PASSED`, for functions they write.
+
+And: `Hint:` (one or two), `Kind: fill` or `fix` (else they write it), `Repeat: yes` (the same thing once more), `Skills:` (an old skill it practises, and this one), `Must use: int(` (one small piece, never a whole line: other right ways must pass too).
+
+## Bigger things
+
+**A topic with several skills:** before the first part, `## Skills` with a table `| id | title | can | uses |`. Each part's first skill is one of them. A skill ends in a check: a part with `Check: yes`, `Ask: 6`, a short text, and at least twice as many questions as it asks.
+
+**A workshop:** `role: workshop`, the text, then `## Exercises` as its steps. `Alone: yes` on the last ones. After the first step leave out `start`: they go on with their own program, and `solution` is the whole program so far.
+Written work: `Kind: text`, `Look for:` with a list under it (two or more things they can check), and ```` ```model ````, one good answer. `Kind: own`: they change it any way they like.
