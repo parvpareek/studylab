@@ -8,8 +8,10 @@ API). Never touches ~/.studylab.
 """
 from __future__ import annotations
 
+import argparse
 import contextlib
 import copy
+import io
 import json
 import re
 import os
@@ -702,6 +704,7 @@ def templates():
         k["status"] = "active" if k["id"] in ("py.variables", "py.strings", "py.sums") else "todo"
     old_mods = mods + [{"id": "M", "parts": [{"id": f"M-{c}", "concepts": [c], "quiz": [], "challenges": [{"id": c + "-x"}]} for c in ("py.strings", "py.sums")]}]
     old_ev = hard + [run("py.strings-x", True, 5), run("py.sums-x", True, 2)]
+    check([g["concept"] for g in labplan.mix_in([], [], {}, mix_tree)] == ["py.variables", "py.strings", "py.sums"], "skills they came with can be mixed in too, before any practice here")
     got = labplan.mix_in(old_mods, old_ev, {}, mix_tree)
     check([g["concept"] for g in got] == ["py.variables", "py.sums", "py.strings"], "skills to mix in: shaky first, then the longest unused")
     check([g["concept"] for g in labplan.mix_in(old_mods, old_ev, {}, mix_tree, ["py.variables"])] == ["py.sums", "py.strings"], "the lesson's own skill isn't mixed into itself")
@@ -980,11 +983,65 @@ def starts_the_file():
     check(r.returncode == 0 and "written in the journal" in r.stdout and "[author]" in (data / "plan" / "journal.md").read_text(), f"push writes the journal line itself {r.stdout[-300:] if r.returncode else ''}")
 
 
+def later():
+    """A week on: solid skills meet a new task; news never piles up; pictures come only from the course."""
+    import labctl as cli
+    import labcore as core  # noqa: E402
+    import labmd
+    import labplan
+    from datetime import datetime, timedelta, timezone
+    ago = lambda d: (datetime.now(timezone.utc) - timedelta(days=d)).isoformat().replace("+00:00", "Z")
+    q = lambda i, c: {"id": i, "type": "number", "prompt": "2+2?", "answer": 4, "concepts": [c]}
+    mods = [{"id": "A", "track": "T", "quiz": [q("a1", "s.a"), q("a2", "s.a"), q("a3", "s.a"), q("b1", "s.b")]}]
+    cur = {"concepts": [{"id": "s.a", "can": "Do A", "status": "mastered"}, {"id": "s.b", "can": "Do B", "status": "active"}]}
+    said = lambda i, d, ok, mode="module": {"type": "answer", "ts": ago(d), "question_id": i, "mode": mode, "correct": ok}
+    ids = lambda ev: [k["id"] for k in labplan.to_prove(mods, ev, cur)]
+    check(ids([said("a1", 3, True)]) == [] and ids([said("a1", 20, True), said("b1", 20, True)]) == ["s.a"], "a solid skill is checked after a week, not before, and only when it's solid")
+    check(ids([said("a1", 20, True), said("a1", 2, True, "review")]) == ["s.a"], "seeing an old question again doesn't prove it")
+    check(ids([said("a1", 30, True), said("a2", 10, True)]) == [], "a new task that went well after a week does, and it isn't asked again")
+    lost = [said("a1", 20, True), said("a2", 1, False)]
+    check(labplan.did_not_hold(mods, lost, cur) == ["s.a"] and labplan.did_not_hold(mods, [said("a1", 20, True), said("a2", 1, True)], cur) == [], "one that went wrong is reported")
+    check(labplan.can_now(cur) == ["Do A"], "the page only says what they've shown")
+    for text in (labmd.check_file("CHECK1", [{"id": "s.a", "can": "Do A", "track": "T"}], True), labmd.news_file("NEWS1", "polity")):
+        filled = re.sub(r"\[\[TODO: .*?\]\]", "4", text)
+        filled = filled.replace("- [x] 4\n- [ ] 4\n- [ ] 4", "- [x] 4\n- [ ] 5\n- [ ] 6").replace("skills: 4", "skills: s.a")
+        filled = re.sub(r"## Exercises.*", "", filled, flags=re.S)
+        m = labmd.to_lesson(filled)
+        errs, _ = core.validate_module({k: v for k, v in m.items() if not k.startswith("_")}, run_code=False, others=[])
+        check(not [e for e in errs if "does not exist" not in e], f"the started {m['id']} file is accepted once it's filled in {errs}")
+        check(len(m.get("quiz") or m["parts"][0]["quiz"]) >= 1 and not [k for k in m if k.startswith("TODO")], f"the started {m['id']} file has the right shape")
+    news = lambda d: [{"id": "NEWS1", "source": {"created_at": ago(d)}}]
+    row = lambda s: [{"id": "NEWS1", "status": s}]
+    check(labplan.news_due({"news": "x"}, [], []) and labplan.news_due({"news": "x"}, news(1.5), row("finished")) and not labplan.news_due({"news": "x"}, news(5), row("new"))
+          and not labplan.news_due({"news": "x"}, news(0.2), row("finished")) and not labplan.news_due({}, [], []), "news: once a day, never while one is unread, and only if they want it")
+    old = core.DATA
+    folder = HOME / "courses" / "py"
+    core.configure(folder)
+    png = b"\x89PNG\r\n\x1a\n" + b"0" * 20
+    check([core.picture_type(x) for x in (png, b"<html>no</html>", b"<svg xmlns='x'></svg>")] == ["png", None, "svg"], "a picture is recognised by what it is, not by its name")
+    pic = lambda s: core.picture_problems({"brief": s})
+    check("get it first" in pic("![x](https://example.org/a.png)")[0] and "isn't in" in pic("![x](pictures/none.png)")[0] and not pic("Code: `![x](y)`"), "a lesson can't show a picture from elsewhere, or one that isn't there")
+    file = HOME / "my drawing.svg"
+    file.write_text("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'><circle r='4'/></svg>")
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        code = cli.cmd_picture(argparse.Namespace(src=str(file), shows="A circle", credit="Drawn for this lesson"))
+    line = out.getvalue().strip().splitlines()[-1]
+    check(code == 0 and line == '![A circle](pictures/my-drawing.svg "Drawn for this lesson")' and not pic(line), "a picture is kept in the course, and its line is printed")
+    import server
+    sent = []
+    page = type("P", (server.Handler,), {"__init__": lambda self, path: setattr(self, "path", path), "_is_ours": lambda self: True, "_send": lambda self, *a: sent.append(a)})
+    for path in ("/pictures/my-drawing.svg", "/pictures/../course.json", "/pictures/index.json", "/pictures/none.png"):
+        page(path).do_GET()
+    check([x[0] for x in sent] == [200, 404, 404, 404] and "sandbox" in sent[0][3]["Content-Security-Policy"], "the app gives out pictures and nothing else from the course, and an .svg can't run anything")
+    core.configure(old)
+
+
 def guides():
     """The guides stay short, have the same card at the top, and point to things that exist."""
     import labplan  # noqa: E402
     teacher, words = REPO / "teacher", lambda p: len(p.read_text().split())
-    step_guides = {p for p in labplan.PLAYBOOKS.values() if p.startswith("teacher/")} | {"teacher/08-check.md", "teacher/beginners.md", "teacher/roles/reviewer.md"}
+    step_guides = {p for p in labplan.PLAYBOOKS.values() if p.startswith("teacher/")} | {"teacher/08-check.md", "teacher/beginners.md", "teacher/roles/reviewer.md", "teacher/more/books.md", "teacher/more/real-life.md", "teacher/more/pictures.md", "teacher/more/research.md"}
     cards = {p: labplan.guide_card(p) for p in step_guides}
     bad = [p for p, c in cards.items() if not (c["in_one_line"] and 2 <= len(c["do"]) <= 7 and 2 <= len(c["dont"]) <= 7 and c["done_when"])]
     check(not bad, f"every step's guide opens with its card: one line, do, don't, done when {bad or ''}")
@@ -1174,6 +1231,7 @@ def main() -> int:
         exams()
         markdown()
         starts_the_file()
+        later()
         guides()
         books()
         workshops()

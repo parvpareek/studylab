@@ -40,7 +40,7 @@
 
 ## The news
 
-For an exam that asks about it. A short lesson, `role: review`, one or two stories, one part each:
+For an exam that asks about it: write `"news": "polity and economy, for UPSC"` in the profile, and `next` starts a file each day, once the last one is read. One short lesson on one story, `role: review`:
 1. **What happened,** in three or four plain sentences. Two sources, official if there is one. `from`: the source and the date.
 2. **What it stands on:** the skill in the tree it belongs to. Tag it. They haven't learned that yet? Teach the one thing they need, or leave the story for later.
 3. **3–5 questions:** one on the fact, the others on the idea behind it.

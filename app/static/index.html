@@ -240,6 +240,8 @@
   /* home, inbox */
   .home-head{display:flex; justify-content:space-between; align-items:baseline; gap:16px; margin-bottom:22px}
   .home-head h1{font-size:30px; letter-spacing:-.4px}
+  .picture{margin:20px 0} .picture img{display:block; max-width:100%; max-height:560px; height:auto; border-radius:8px; background:#fff} .picture figcaption{font-size:13px; color:var(--muted); margin-top:6px}
+  .can-now{margin-bottom:22px} .can-now b{font-weight:650} .then{margin-top:14px} .up-next .sub + .card-actions{margin-top:18px}
   .up-next{border:2px solid var(--blue); padding:26px 28px}
   .up-next h2{font-size:24px; margin:2px 0 6px}
   .up-next .bar{margin:18px 0 20px}
@@ -373,6 +375,11 @@ function md(src, task){
       while(i < lines.length && /^\s*\|.*\|\s*$/.test(lines[i])){ rows.push(lines[i].trim().slice(1, -1).split("|").map(c => c.trim())); i++; }
       const head = rows[1] && rows[1].every(c => /^:?-+:?$/.test(c)) ? rows.splice(0, 2)[0] : null, tr = (r, t) => `<tr>${r.map(c => `<${t}>${inline(c)}</${t}>`).join("")}</tr>`;
       out += `<div class="table-wrap"><table>${head ? `<thead>${tr(head, "th")}</thead>` : ""}<tbody>${rows.map(r => tr(r, "td")).join("")}</tbody></table></div>`; continue;
+    }
+    const pic = line.trim().match(/^!\[([^\]]+)\]\(pictures\/([A-Za-z0-9][\w-]*\.(?:png|jpg|gif|webp|svg))(?:\s+"([^"]*)")?\)$/);
+    if(pic){                                 // only pictures kept in the course: the page never loads anything from elsewhere
+      flushPara(); closeList(); before = "";
+      out += `<figure class="picture"><a href="/pictures/${pic[2]}" target="_blank" rel="noopener"><img src="/pictures/${pic[2]}" alt="${escAttr(pic[1])}"></a>${pic[3] ? `<figcaption>${esc(pic[3])}</figcaption>` : ""}</figure>`; i++; continue;
     }
     const h = line.match(/^(#{1,3})\s+(.*)$/);
     if(h){
@@ -1996,11 +2003,16 @@ function renderHome(){
   if(!(S.content.modules || []).length) return renderEmptyCourse();
   const streak = S.state.streak.count || 0, now = currentLesson(), left = practiceText();
   const pp = now && stats(now).parts, part = pp && pp.parts.find(x => !x.complete), waiting = !now || (part && part.u.planned);
-  const practice = left ? `<section class="card review-strip"><span><b>Practice:</b> ${left}</span>
-      <div class="card-actions"><button class="btn ${waiting ? "primary" : "small"}" onclick="startPractice()">Practise</button></div></section>` : "";
+  // One button, always the next small thing: first a short warm-up with what's due, then the lesson. Nobody has to choose.
+  const warm = left && (waiting || !markedToday());
+  const first = warm ? `<section class="card up-next"><h2>${waiting ? "Practice" : "A short warm-up"}</h2><p class="sub">${left}, from things you've learned</p>
+      <div class="card-actions"><button class="btn primary" onclick="startPractice()">Continue</button></div>
+      ${now && !waiting ? `<p class="sub then">Then: ${esc(now.title)}. <button class="link" onclick="continueModule('${now.id}')">Go straight to it</button></p>` : ""}</section>` : upNextHtml(now);
+  const can = S.content.can_now || [], skills = can.length ? `<p class="sub can-now">You can now: <b>${inline(can[can.length - 1])}</b>${can.length > 1 ? ` That's one of <b>${can.length}</b> things you couldn't do when you started.` : ""}</p>` : "";
+  const practice = warm ? (waiting ? upNextHtml(now) : "") : left ? `<p class="sub">Also ready: ${left}. <button class="link" onclick="startPractice()">Practise</button></p>` : "";
   return `
     <header class="home-head"><h1>${esc(courseInfo().title)}</h1>${streak > 1 ? `<span class="sub">${streak} days in a row</span>` : ""}</header>
-    ${waiting ? practice + upNextHtml(now) : upNextHtml(now) + practice}
+    ${skills}${first}${practice}
     ${hasExam() && bestNext() ? `<section class="card review-strip"><span><b>Exam</b> ${esc(bestNext().title)}</span><div class="card-actions"><button class="btn small" onclick="${bestNext().go}">Start</button></div></section>` : ""}
     ${tracksWithModules().map(t => `<section class="lesson-group"><h2>${esc(t.name)}</h2>${t.modules.map(m =>
       `<button class="lesson-row" onclick="openModule('${m.id}','learn')"><span>${esc(m.title)}</span><span>${lessonStatus(m)}</span></button>`).join("")}</section>`).join("")}`;

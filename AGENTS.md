@@ -55,6 +55,8 @@ Every guide has the same four levels. Stop as soon as you know what to do.
 | 3 | **The guide:** one or two pages | when you do that step |
 | 4 | **`teacher/more/`** and the finished examples in **`teacher/templates/`** | the guide points there. When you write something, look at the example first: it teaches more than the rules |
 
+**Then start.** When `next` lists what to read, that is enough. Write a first version early and let `push` tell you what to fix: that's quicker than finding every rule first. The code in `app/` is never part of a tutor's job.
+
 Read `teacher/principles.md` once per session. Paths inside the guides start from `teacher/`.
 
 **Helpers:** if you can start other agents, give each one small job from `teacher/roles/`: a **reviewer** for every lesson, an **author** and **exercise writer** for big ones, an **examiner** for milestones, and the **tree** roles for exams. You keep the decisions. No helpers? Do each job yourself, one after the other.

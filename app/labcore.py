@@ -30,6 +30,7 @@ import sys
 import tempfile
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -501,7 +502,7 @@ def load_client_content() -> dict:
     mods = load_raw_modules()
     import labexam
     import labplan
-    return {"course": course_info(), "tracks": merged_tracks(mods), "modules": [client_module(m) for m in mods],
+    return {"course": course_info(), "tracks": merged_tracks(mods), "modules": [client_module(m) for m in mods], "can_now": labplan.can_now(labplan.load_curriculum()),
             "bank": labexam.for_browser(labexam.load_exam(), labplan.load_curriculum(), read_events(), mods, load_state()) if labexam.bank_files() else {}}
 
 
@@ -775,6 +776,49 @@ def wrong_outputs(p: dict) -> list:
                 said = got["stdout"].strip() or (got["stderr"].strip().splitlines() or ["nothing"])[-1]
                 out.append(f"the output shown under `{code.strip().splitlines()[0]}` isn't what it prints. It prints: {said[:200]!r}")
         before.append(code)
+    return out
+
+
+PICTURE = re.compile(r"!\[([^\]\n]*)\]\(([^)\s]+)(?:\s+\"([^\"\n]*)\")?\)")
+PICTURE_FILE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]*\.(png|jpg|gif|webp|svg)$")
+PICTURE_TYPES = {"png": "image/png", "jpg": "image/jpeg", "gif": "image/gif", "webp": "image/webp", "svg": "image/svg+xml"}
+
+
+def picture_type(data: bytes) -> str | None:
+    """What kind of picture this really is (not what its name says)."""
+    if data[:8] == b"\x89PNG\r\n\x1a\n":
+        return "png"
+    if data[:3] == b"\xff\xd8\xff":
+        return "jpg"
+    if data[:6] in (b"GIF87a", b"GIF89a"):
+        return "gif"
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return "webp"
+    return "svg" if re.search(rb"<svg[\s>]", data[:4000]) else None
+
+
+def picture_problems(m: dict) -> list:
+    """Pictures a lesson shows must be in the course's pictures/, and say in words what they show."""
+    out = []
+
+    def look(x):
+        if isinstance(x, dict):
+            for k, v in x.items():
+                if k not in ("template", "solution", "tests", "code", "output", "stdin", "cases"):
+                    look(v)
+        elif isinstance(x, list):
+            for v in x:
+                look(v)
+        elif isinstance(x, str):
+            for alt, src, _ in PICTURE.findall(re.sub(r"```.*?```|`[^`\n]*`", "", x, flags=re.S)):
+                name = src[len("pictures/"):] if src.startswith("pictures/") else ""
+                if not PICTURE_FILE.match(name):
+                    out.append(f"picture {src}: get it first with  ./labctl picture <link or file>, and use the line it prints")
+                elif DATA and not (DATA / "pictures" / name).exists():
+                    out.append(f"picture {src} isn't in this course's pictures/")
+                elif not alt.strip():
+                    out.append(f"picture {src}: say between the [ ] what it shows, for someone who can't see it")
+    look(m)
     return out
 
 
@@ -1156,9 +1200,19 @@ def _run_one(path: str, c: dict, require_solution: bool, errs: list, warns: list
 
 
 def _run_checks(m: dict, require_solution: bool, errs: list, warns: list, log=None):
-    for path, i, _, c in iter_challenges(m):
-        if _is_str(c.get("tests")) and _is_str(c.get("template")):
-            _run_one(f"{path}challenges[{i}]", c, require_solution, errs, warns, log)
+    """Four at a time: a starter that loops for ever takes the whole time limit, and a lesson on loops has many."""
+    todo = [(f"{path}challenges[{i}]", c) for path, i, _, c in iter_challenges(m) if _is_str(c.get("tests")) and _is_str(c.get("template"))]
+
+    def one(job):
+        e, w, said = [], [], []
+        _run_one(job[0], job[1], require_solution, e, w, said.append)
+        return e, w, said
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        for e, w, said in pool.map(one, todo):           # in the lesson's own order
+            errs += e
+            warns += w
+            for line in said if log else []:
+                log(line)
 
 
 def validate_module(m, require_solution: bool = False, run_code: bool = True, others=None, log=None):

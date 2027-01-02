@@ -13,6 +13,7 @@
     "notes": "3 years of JavaScript. Did a Python tutorial once. Comfortable with git and the terminal."
   },
   "pace": "slow",
+  "keep_ready": false,
   "style": {
     "examples_first": true,
     "explanations": "short",

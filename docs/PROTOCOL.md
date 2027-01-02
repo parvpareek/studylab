@@ -33,6 +33,7 @@ The active course is in `~/.studylab/current`, or `STUDYLAB_COURSE`, or `./labct
 | `plan/exam.json`, `plan/exam.md` | tutor (`teacher/09-exam.md`) | For an exam: sections, marks, time and sources; and what it really takes, in words. |
 | `bank/*.json` | `labctl bank add` | Past and practice questions, and speed drills. Format: `teacher/templates/bank.json`, `drills-arithmetic.json`. `missing`: steps a question needs that no skill covers yet; it stays closed until `labctl tree --apply` settles them. |
 | `papers/`, `books/` | `labctl bank fetch`, with `--book` for books | Downloaded papers and books, and `index.json` with their links. Never shared. |
+| `pictures/` | `labctl picture` | Pictures the lessons show, and `index.json` with where each came from. The page only shows pictures from here. |
 | `plan/outlines.md` | tutor (`teacher/03-plan.md`, `04-author.md` §1) | The list of parts for the current lesson and the next two. Plain notes; the app doesn't read it. |
 | `plan/journal.md` | `labctl journal` | One line per tutor decision. |
 | `events.ndjson` | app, server, labctl | Append-only activity log. Never edit. |
@@ -254,6 +255,7 @@ originals, and it starts `parts: {}` and `synthesis: {}` at zero. The overview s
 ./labctl check                                                    # validate profile.json + curriculum.json
 ./labctl validate <file>... [--strict] [--no-run] | --all         # exit 1 if any file is invalid
 ./labctl push <file> [--replace]                                  # validate (solution required) + atomic copy to lessons/<id>.json
+./labctl picture <link|file> --shows "…" --credit "…"             # keep a picture for a lesson, and print the line that shows it
 ./labctl edit <lesson_id>                                         # open a lesson as Markdown, to fix it or write its next parts
 ./labctl parts <lesson_id> <file>                                 # fill in planned parts, add or remove parts, add the synthesis
 ./labctl inbox                                                    # every lesson: status, progress, origin

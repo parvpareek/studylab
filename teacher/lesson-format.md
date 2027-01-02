@@ -6,7 +6,7 @@ Look here only when the started file or an example doesn't show it. Finished one
 
 **Under a part's title,** only if you need them: `Subtitle:`, `Skills:`, `From:` (the book and pages, or the news story and date), `Uses:` (what it takes from earlier parts), `Drill:` (a drill's id), `Pass:` (0.6 means 60%).
 
-**The text:** Markdown without links or pictures. `?? A question` on its own line stops the page until they've guessed. Maths: `\\( x^2 \\)` in a line, `\\[ … \\]` on its own. Code goes in ```` ```python ````, what it prints right after it in ```` ```output ````, an error in ```` ```error ````. Push runs them and compares.
+**The text:** Markdown without links. Pictures: `more/pictures.md`. `?? A question` on its own line stops the page until they've guessed. Maths: `\\( x^2 \\)` in a line, `\\[ … \\]` on its own. Code goes in ```` ```python ````, what it prints right after it in ```` ```output ````, an error in ```` ```error ````. Push runs them and compares.
 
 **The sections,** with exactly these names: `## Worked examples`, `## Common mistake`, `## Map`, `## Words`, `## Quiz`, `## Exercises`.
 
@@ -27,7 +27,7 @@ Why: The loop stops before 5.
 
 Why: Square brackets make a list.
 ```
-- Options: one `[x]`, or several if they must find them all. `Answer:` means they type it. ` | ` between the ways you'd accept; big and small letters don't matter.
+- Options: one `[x]`, or several if they must find them all. `Answer:` means they type it. ` | ` between the ways you'd accept; big and small letters don't matter. An answer of more than one line: `\n` between the lines.
 - A number is checked as a number: `12.5`, `3/8`, `40%`. Near is good enough? `Tolerance: 0.01`.
 - If needed: `From: page 3`, `Skills: py.for`. In a check also `Step: PY3-p2` (the part that taught it) and `Seconds: 20`.
 

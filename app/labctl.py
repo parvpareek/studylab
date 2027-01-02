@@ -102,6 +102,7 @@ def _check(path: str, require_solution: bool, run_code: bool) -> tuple[dict | No
         print(f"✗ {err}")
         return None, False
     errs, warns = core.validate_module(m, require_solution=require_solution, run_code=run_code, log=print)
+    errs += core.picture_problems(m) if isinstance(m, dict) else []
     if run_code and "_lines" in m:
         errs += [f"{p['id']}: {x}" for p in m.get("parts") or [] for x in core.wrong_outputs(p)]
     return m, _print_result(m, errs, warns, path)
@@ -275,6 +276,10 @@ def cmd_open(args) -> int:
 
 # ---------------------------------------------------------------- where am I
 
+def _with_code() -> bool:
+    return bool(re.search(r"python|program|cod(e|ing)", f"{(labplan.load_profile() or {}).get('subject')} {core.course_info().get('subject')}", re.I))
+
+
 def _as_file(src: Path, f: Path) -> str:
     """A lesson in the course as a file to change. A newer draft is somebody's work, so it stays."""
     if not f.exists() or f.stat().st_mtime < src.stat().st_mtime:
@@ -299,6 +304,14 @@ def _start_file(step: dict):
     if step["step"] != "author":
         return
     drafts, low = core.DATA / "drafts", step.get("lesson_id")
+    special = "CHECK" if step.get("still_solid") else "NEWS" if step.get("news") else ""
+    if special:
+        used = [int(x.group(1)) for p in [*core.LESSONS.glob(f"{special}*.json")] if (x := re.fullmatch(rf"{special}(\d+)", p.stem))]
+        f = drafts / f"{special}{max(used, default=0) + 1}.md"
+        if not f.exists():
+            core.write_text_atomic(f, labmd.check_file(f.stem, step["still_solid"], _with_code()) if special == "CHECK" else labmd.news_file(f.stem, step["news"]))
+        step["write_here"], step["how"], step["then"] = str(f), "It's started for you. Fill in every [[TODO: …]]", f"./labctl push {f}"
+        return
     if low:                                      # the next parts of a lesson: the whole lesson again, with its planned parts to fill in
         src, f = core.LESSONS / f"{low}.json", drafts / f"{low}.md"
         if not src.exists():
@@ -316,11 +329,28 @@ def _start_file(step: dict):
             track = k.get("track") or "L"
             used = [int(x.group(1)) for m in core.load_raw_modules() if (x := re.fullmatch(rf"{re.escape(track)}(\d+)", str(m.get("id"))))]
             f = drafts / f"{track}{max(used, default=0) + 1}.md"
-            profile = labplan.load_profile() or {}
-            code = bool(re.search(r"python|program|cod(e|ing)", f"{profile.get('subject')} {core.course_info().get('subject')}", re.I))
-            core.write_text_atomic(f, labmd.starter(f.stem, k, who.get("mix_in") or [], [str(x) for x in who.get("mistakes") or []], code, "review" if step.get("revisit") else "", who.get("used_for") or ""))
+            core.write_text_atomic(f, labmd.starter(f.stem, k, who.get("mix_in") or [], [str(x) for x in who.get("mistakes") or []], _with_code(), "review" if step.get("revisit") else "", who.get("used_for") or ""))
         then, how = f"./labctl push {f}", "It's started for you. Fill in every [[TODO: …]], and add more exercises and parts like the ones there"
     step["write_here"], step["how"], step["then"] = str(f), how, then
+
+
+def _print_value(key: str, val, pad: str = "  "):
+    """One fact per line, and say so when something is cut: half a line of JSON sends the reader looking for the rest."""
+    text = json.dumps(val, ensure_ascii=False, default=str)
+    if len(text) <= 300 or not isinstance(val, (dict, list)):
+        head = f"{pad}-" if key == "-" else f"{pad}{key}:"
+        print(f"{head} {text}" if len(text) <= 1500 else f"{head} {text[:1500]} … (cut; whole: ./labctl next --json)")
+        return
+    print(f"{pad}-" if key == "-" else f"{pad}{key}:")
+    items = list(val.items()) if isinstance(val, dict) else [("-", v) for v in val]
+    for k, v in items[:20]:
+        if isinstance(v, (dict, list)) and len(pad) < 6:
+            _print_value(k, v, pad + "  ")
+        else:
+            line = json.dumps(v, ensure_ascii=False, default=str)
+            print(f"{pad}  {k}{'' if k == '-' else ':'} {line[:1500]}{' … (cut; whole: ./labctl next --json)' if len(line) > 1500 else ''}")
+    if len(items) > 20:
+        print(f"{pad}  … and {len(items) - 20} more: ./labctl next --json")
 
 
 def _print_step(step: dict):
@@ -332,17 +362,37 @@ def _print_step(step: dict):
             print(f"  {head}:" + "".join(f"\n    - {x}" for x in card[key]))
         print(f"  done when: {card['done_when']}")
     for key, val in step.items():
-        if key in ("step", "playbook", "reason", "card", "write_here", "how", "then"):
+        if key in ("step", "playbook", "reason", "card", "write_here", "how", "then", "read"):
             continue
-        print(f"  {key}: {json.dumps(val, ensure_ascii=False, default=str)[:1500]}")
+        _print_value(key, val)
     if step.get("write_here"):                   # last, because that's what they do now
+        print("\nREAD THESE:\n" + "\n".join(f"  {x}" for x in step.get("read") or [])
+              + "\n  Then you have enough: start writing. Open another guide only when you're stuck on something it explains, and never the code in app/: push tells you what's wrong, and where.")
         print(f"\nWRITE HERE: {step['write_here']}\n  {step['how']}.\nTHEN RUN:   {step['then']}")
+
+
+def _reading(step: dict) -> list:
+    """Exactly what to open for this step. Some models read for ever when nobody says what is enough."""
+    if not step.get("write_here"):
+        return []
+    if step.get("still_solid"):
+        files = ["teacher/more/real-life.md", "teacher/lesson-format.md"]
+    elif step.get("news"):
+        files = ["teacher/more/books.md", "teacher/lesson-format.md"]
+    else:
+        book = any(k.get("read") for k in step.get("concepts") or [])
+        new = ((labplan.load_profile() or {}).get("background") or {}).get("level") in ("none", "some")
+        files = ["teacher/04-author.md", f"teacher/templates/{'example-part' if _with_code() else 'example-lesson-book' if book else 'example-lesson-maths'}.md"]
+        files += ["teacher/beginners.md"] * new + ["teacher/more/books.md"] * book
+    return [*files, step["write_here"]]
 
 
 def cmd_next(args) -> int:
     _refresh_app()
     step = labplan.next_step()
     _start_file(step)
+    if read := _reading(step):
+        step["read"] = read
     if args.json:
         print(json.dumps(step, indent=2, ensure_ascii=False, default=str))
     else:
@@ -838,6 +888,39 @@ def _paper_links(page: str, match: str | None) -> list:
     return list(out.items())
 
 
+PICTURE_MAX = 8_000_000
+
+
+def cmd_picture(args) -> int:
+    """Keep a picture in the course (from a link, or a file they or you made), and print the line that shows it."""
+    _need_course()
+    if args.src.startswith("https://"):
+        try:
+            data, _ = _download(args.src)
+        except (OSError, ValueError) as e:
+            print(f"✗ {args.src}: {e}\n  Use another picture, or draw a simple one yourself as an .svg file")
+            return 1
+    elif Path(args.src).expanduser().is_file():
+        data = Path(args.src).expanduser().read_bytes()
+    else:
+        raise UsageError("picture <https link to the picture itself, or a file>")
+    kind = core.picture_type(data)
+    if not kind or len(data) > PICTURE_MAX:
+        print("✗ too big (8 MB at most): take a smaller size" if kind else "✗ that isn't a picture (png, jpg, gif, webp or svg). A page about a picture isn't the picture: find the link to the file itself")
+        return 1
+    stem = re.sub(r"[^A-Za-z0-9_-]+", "-", Path(args.src.split("?")[0]).stem).strip("-_")[:60] or "picture"
+    folder, name, n = core.DATA / "pictures", f"{stem}.{kind}", 2
+    folder.mkdir(exist_ok=True)
+    while (folder / name).exists() and (folder / name).read_bytes() != data:
+        name, n = f"{stem}-{n}.{kind}", n + 1
+    (folder / name).write_bytes(data)
+    index = folder / "index.json"
+    core.write_json_atomic(index, {**(core.read_json(index) if index.exists() else {}), name: {"from": args.src, "credit": args.credit, "shows": args.shows}})
+    clean = lambda s: re.sub(r'[\[\]"\n]', " ", s).strip()
+    print(f"✓ {folder / name}\n  Look at it before you use it. Then put this on a line of its own:\n\n![{clean(args.shows)}](pictures/{name} \"{clean(args.credit)}\")")
+    return 0
+
+
 def _ask_for(links: list):
     """The site refuses programs, but a person can open the page: hand it over, clearly."""
     print("\nThese need a person. Ask the learner to open each link in their browser and save the file (Desktop or Downloads is fine):")
@@ -1168,6 +1251,12 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--replace", action="store_true", help="overwrite a lesson with the same id (progress is kept)")
     s.set_defaults(fn=cmd_push)
     s.add_argument("--because", metavar="REASON", help="push although a rule is broken, and note why")
+    s = sub.add_parser("picture", help="keep a picture for a lesson, from a link or a file (teacher/more/pictures.md)")
+    s.add_argument("src", help="https link to the picture itself, or a file")
+    s.add_argument("--shows", required=True, help="what it shows, in words")
+    s.add_argument("--credit", required=True, help="who made it and its licence, like \"Map: A. Name, CC BY 4.0\"; or \"Drawn for this lesson\"")
+    s.set_defaults(fn=cmd_picture)
+
     s = sub.add_parser("edit", help="open a lesson of this course as a Markdown file, to fix it or write its next parts")
     s.add_argument("lesson_id")
     s.set_defaults(fn=cmd_edit)

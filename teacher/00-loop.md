@@ -35,5 +35,7 @@
 
 ## On a schedule
 
+The learner should never open the app and find nothing new. Ask once, early: *"Shall I look in by myself every few hours, so the next lesson is ready? It uses some of your AI credit each time."* Yes: set it up with what your harness has (`hermes cron`, a scheduled task), and write `"keep_ready": true` in the profile. No: `false`, and don't ask again.
+
 Every few hours, for each course in `./labctl courses`: `./labctl --course <name> next --json`. Not `wait`? Run the loop with `--course <name>` on every command. Skip `onboard` and plan approval: those need the learner.
 Something broken, or a learner stuck for days? Say so plainly, and journal it.

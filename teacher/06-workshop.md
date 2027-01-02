@@ -37,7 +37,7 @@
 | a language | one real situation | the same one, with a surprise |
 | understanding something | a big question taken apart with numbers | a claim they haven't seen: what's true in it? |
 
-More: `subjects.md`. If a link to their work is only a comparison and not proven, say so.
+More: `subjects.md`, and six ways to show a skill in `more/real-life.md`. If a link to their work is only a comparison and not proven, say so.
 
 ## How
 
@@ -68,4 +68,4 @@ Format: `lesson-format.md`. Review, validate and push it like any lesson. Then `
 | one skill `also shaky by itself` | the piece underneath is weak | that skill is the next lesson |
 | fine with help, stuck alone | they follow, but don't start | less help earlier. Ask "what would you do first?" |
 
-**`read_and_answer`** is their written work. A ticked box isn't proof: you decide. Quote one thing that works, name the one change that matters most, and let them try it. Then `./labctl assess <skill> --note "<what it showed>"`.
+**`read_and_answer`** is their written work. A ticked box isn't proof: you decide. Be fair, not kind: go through `Look for:` line by line, yes or no, and for each yes quote their words. No words to quote? Then it's a no. Put it next to the strong answer and name the biggest gap. Then tell them one thing that works and the one change that matters most, and let them try it. For an exam, a fresh examiner marks it, without knowing who wrote it or what you hoped. Then `./labctl assess <skill> --note "<what it showed>"`.

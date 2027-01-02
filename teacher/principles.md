@@ -40,6 +40,8 @@ A hard task is small skills put together. If they fail at it, a skill underneath
 
 ## Use it for real
 
+*Mastered means: a situation nobody prepared them for, no help, weeks later (`more/real-life.md`).*
+
 Something you only practised is soon forgotten. So every few skills, they use several together on one real thing. It's right when:
 - **people really do this** with these skills; it isn't just a longer exercise;
 - **someone cares about the result,** best of all the learner;

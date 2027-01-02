@@ -186,6 +186,10 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200, p.read_bytes(), "text/html; charset=utf-8")
         elif path in ("/math.js", "/exam.js"):
             self._send(200, (core.STATIC / path[1:]).read_bytes(), "text/javascript; charset=utf-8")
+        elif path.startswith("/pictures/") and core.PICTURE_FILE.match(path[10:]) and (core.DATA / "pictures" / path[10:]).is_file():
+            # a picture is only ever a picture: an .svg can hold scripts, and this stops them
+            self._send(200, (core.DATA / "pictures" / path[10:]).read_bytes(), core.PICTURE_TYPES[path.rsplit(".", 1)[1]],
+                       {"Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox", "X-Content-Type-Options": "nosniff"})
         elif path == "/api/bank":
             bank = labexam.load_bank()
             self._send(200, {**bank, "drills": labexam.drills_for_browser(bank["drills"])})

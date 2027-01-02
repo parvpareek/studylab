@@ -79,7 +79,7 @@ Then test the part: read only its first paragraph. Do you want the answer? Take 
 - Code is 1–8 lines, with its output after it. Label blocks `python`, `output` or `error`.
 - Wrong answers in a quiz are things someone might believe. Say why the tempting one is wrong.
 
-*More, for when a part feels flat → `more/writing.md`.*
+*Only when a part feels flat → `more/writing.md`. Seeing is easier than reading? → `more/pictures.md`.*
 
 ## 6. Going back to a skill, and mixed checks
 

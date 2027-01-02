@@ -702,3 +702,111 @@ Subtitle: {todo("one line")}
 ## Quiz
 
 {question}{practice}{rest}"""
+
+
+WAYS = ("do it, on a case they've never seen", "find what's wrong: a finished piece with one real mistake in it", "judge: two answers, which one is better, and why",
+        "choose: a situation where the usual way doesn't work", "begin from nothing: somebody says what they want, in their own vague words")
+
+
+def check_file(lid: str, skills: list, code: bool) -> str:
+    """Do the solid skills still hold? One fresh task each, every one shown in another way, without help."""
+    todo = lambda what: f"{TODO}: {what}]]"
+    out = [f"""---
+id: {lid}
+track: {skills[0].get("track")}
+title: Still got it?
+subtitle: A few new tasks on things you learned a while ago
+role: review
+skills: {", ".join(k["id"] for k in skills)}
+why: {todo("one friendly sentence: you learned these a while ago, let's see what stayed")}
+---
+
+<!-- No teaching, no hints, and nothing they've seen before: new stories, new numbers. A miss is useful: the skill comes back. -->
+
+{todo("two sentences. Say it's short, and that forgetting some of it is normal")}
+
+## Quiz"""]
+    for i, k in enumerate(skills):
+        out.append(f"""<!-- {k["id"]}: {k.get("can") or k.get("title")}. {WAYS[i % len(WAYS)].capitalize()} -->
+### {todo("the task")}
+
+Answer: {todo("the answer | another fair way to write it. Or take this out and give choices, like  - [x] right  - [ ] wrong")}
+Why: {todo("why, in one or two sentences")}
+Skills: {k["id"]}""")
+    if code:
+        out.append("## Exercises")
+        for k in skills[:3]:
+            out.append(f"""### {todo("what they make")}
+{todo("what it should do. Not how")}
+
+```start
+# your code here
+```
+
+```solution
+{todo("the whole program")}
+```
+
+```input
+{todo("what the person types. Nothing typed? Take this block out")}
+```
+
+```output
+{todo("what it prints")}
+```
+
+Skills: {k["id"]}""")
+    return "\n\n".join(out) + "\n"
+
+
+def news_file(lid: str, wants: str) -> str:
+    todo = lambda what: f"{TODO}: {what}]]"
+    return f"""---
+id: {lid}
+track: NEWS
+track name: In the news
+title: {todo("the story in a few plain words")}
+role: review
+skills: {todo("the skill in the tree this story stands on")}
+why: {todo("why this one matters for their goal")}
+---
+
+<!-- What they need: {wants}. Pick by that, not by how loud the story is. Nothing today that matters? Write nothing: delete this file.
+     Read two sources, an official one if there is one. How: teacher/more/books.md, "The news" -->
+
+{todo("what happened, in three or four plain sentences")}
+
+?? {todo("a guess: why would they do that? Who wins, who loses?")}
+
+{todo("the idea behind it, with the words they know from their lessons")}
+
+*{todo("the one line worth remembering")}*
+
+Sources: {todo("the sources and the date")}
+
+## Quiz
+
+### {todo("the fact: who, what or how much")}
+
+Answer: {todo("the answer | another fair way to write it")}
+Why: {todo("one sentence")}
+From: {todo("source, date")}
+
+### {todo("the idea behind it, in a new situation")}
+
+- [x] {todo("right")}
+- [ ] {todo("easy to believe")}
+- [ ] {todo("easy to believe")}
+
+Why: {todo("why, and why the tempting one is wrong")}
+From: {todo("source, date")}
+
+### {todo("in the style of the exam, or: what could happen next, and why?")}
+
+- [x] {todo("right")}
+- [ ] {todo("easy to believe")}
+- [ ] {todo("easy to believe")}
+
+Why: {todo("why")}
+From: {todo("source, date")}
+"""

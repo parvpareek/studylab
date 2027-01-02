@@ -115,6 +115,10 @@ def check_profile(p) -> tuple[list, list]:
         errs.append("used_for must be text: where they'll use this, and what the real thing looks like there")
     if not _str(p.get("used_for")):
         warns.append("no 'used_for': where they'll really use this (an exam answer, their project, a decision at work). Workshops are shaped like it")
+    if "news" in p and not isinstance(p["news"], str):
+        errs.append("news must be text: what kind of news they need, like \"polity and economy, for UPSC\"")
+    if "keep_ready" in p and not isinstance(p["keep_ready"], bool):
+        errs.append("keep_ready must be true or false: may the tutor look in by itself on a schedule?")
     if "skip_diagnostic" in p and not isinstance(p["skip_diagnostic"], bool):
         errs.append("skip_diagnostic must be true or false")
     return errs, warns
@@ -576,6 +580,77 @@ def tree_check(mods: list, events: list, cur) -> dict | None:
             "ahead": [{"id": k.get("id"), "can": k.get("can"), "shaky": [s["concept"] for s in shaky_under(k, cur, mastery)]} for k in ahead]}
 
 
+HOLDS_AFTER = 7          # days: a skill is proved when a new task on it goes well this long after they last learned or used it
+CHECK_LATEST = 14        # days: one old skill alone is reason enough by now
+
+
+def later_tries(mods: list, events: list) -> dict:
+    """Per skill, how new tasks went after a week or more without one: {skill: {"last": when, "held": True, False or None (not tried yet)}}.
+    Reviews don't count here: those are questions they have seen before."""
+    qmap, cmap = _concept_index(mods)
+    out, seen, runs = {}, set(), {}
+    for e in events:
+        ts, item, ok = e.get("ts") or "", None, False
+        if e.get("type") == "answer" and e.get("mode") == "module" and e.get("question_id") in qmap and e["question_id"] not in seen:
+            item, ids, ok = e["question_id"], qmap[e["question_id"]], bool(e.get("correct"))
+            seen.add(item)
+        elif e.get("type") == "code_run" and e.get("mode") != "review" and e.get("challenge_id") in cmap:
+            item, ids = e["challenge_id"], cmap[e["challenge_id"]]
+            runs[item] = runs.get(item, 0) + 1
+            if runs[item] > 2:                               # the first two runs say whether they still have it
+                continue
+            ok = bool(e.get("passed"))
+        if item is None:
+            continue
+        for cid in ids:
+            r = out.setdefault(cid, {"last": ts, "day": None, "tries": {}})
+            if (_days_between(r["last"], ts) or 0) >= HOLDS_AFTER:
+                r["day"], r["tries"] = ts[:10], {}
+            if r["day"] == ts[:10]:
+                r["tries"][item] = r["tries"].get(item, False) or ok
+            r["last"] = ts
+    return {cid: {"last": r["last"], "day": r["day"], "held": sum(r["tries"].values()) * 2 > len(r["tries"]) if r["tries"] else None} for cid, r in out.items()}
+
+
+def _days_between(a: str, b: str) -> float | None:
+    try:
+        return (datetime.fromisoformat(b.replace("Z", "+00:00")) - datetime.fromisoformat(a.replace("Z", "+00:00"))).total_seconds() / 86400
+    except ValueError:
+        return None
+
+
+def to_prove(mods: list, events: list, cur) -> list:
+    """Solid skills nobody has seen them use on something new since: oldest first. Does it still hold, without help?"""
+    tries = later_tries(mods, events)
+    old = [(r["last"], k) for k in (cur or {}).get("concepts") or [] if isinstance(k, dict) and k.get("status") == "mastered" and not is_mix(k)
+           and (r := tries.get(k["id"])) and r["held"] is not True and (_days_since(r["last"]) or 0) >= HOLDS_AFTER]
+    return [{**k, "days": int(_days_since(last) or 0)} for last, k in sorted(old, key=lambda x: x[0])]
+
+
+def did_not_hold(mods: list, events: list, cur, since: int = -1) -> list:
+    """Solid skills that failed on a new task after a week, since the last adaptation."""
+    tries, day = later_tries(mods, events), (events[since].get("ts") or "")[:10] if since >= 0 else ""
+    return [k["id"] for k in (cur or {}).get("concepts") or [] if isinstance(k, dict) and k.get("status") == "mastered"
+            and (r := tries.get(k["id"])) and r["held"] is False and r["day"] >= day]
+
+
+def can_now(cur) -> list:
+    """What they've shown they can do since they started. Only solid skills: the page never says more than is true."""
+    return [k.get("can") or k.get("title") for k in (cur or {}).get("concepts") or [] if isinstance(k, dict) and k.get("status") == "mastered"] if isinstance(cur, dict) else []
+
+
+NEWS_HOURS = 20
+
+
+def news_due(profile, mods: list, rows: list) -> bool:
+    """They want news, the last one is from another day, and no unread one is waiting: it never piles up."""
+    mine = [m for m in mods if str(m.get("id")).startswith("NEWS")]
+    if not (profile or {}).get("news") or any(r["id"].startswith("NEWS") and r["status"] != "finished" for r in rows):
+        return False
+    last = max((str((m.get("source") or {}).get("created_at") or "") for m in mine), default="")
+    return not last or (_days_since(last) or 0) * 24 >= NEWS_HOURS
+
+
 def learned(cur) -> list:
     """Concepts the learner has met: everything taught or tested out."""
     return [k for k in (cur or {}).get("concepts") or [] if isinstance(k, dict) and k.get("status") in ("active", "mastered", "tested_out")]
@@ -594,11 +669,11 @@ def mix_in(mods: list, events: list, state: dict, cur, without=()) -> list:
     rows = []
     for k in learned(cur):
         cid = k["id"]
-        if cid in without or cid not in last:
+        if cid in without:
             continue
         shaky = next((s["why"] for s in shaky_under({"prereqs": [cid]}, {}, mastery)), None)
-        why = shaky or ("due for review" if cid in due else f"last used {last[cid][:10]}")
-        rows.append((0 if shaky else 1 if cid in due else 2, last[cid], {"concept": cid, "can": k.get("can") or k.get("title"), "why": why}))
+        why = shaky or ("due for review" if cid in due else f"last used {last[cid][:10]}" if cid in last else "no practice here yet")
+        rows.append((0 if shaky else 1 if cid in due else 2 if cid in last else 3, last.get(cid, ""), {"concept": cid, "can": k.get("can") or k.get("title"), "why": why}))
     return [r[2] for r in sorted(rows, key=lambda r: r[:2])[:MIX_IN]]
 
 
@@ -1037,6 +1112,7 @@ def next_step() -> dict:
                      messages=[{"file": f, **m} for f, m in others], recent_units=recent_units(events),
                      **({"workshops": made} if (made := workshop_results(mods, events, last_adapt)) else {}),
                      **({"what_happened": said} if (said := what_happened(mods, events, last_adapt)) else {}),
+                     **({"did_not_hold": gone} if (gone := did_not_hold(mods, events, cur, last_adapt)) else {}),
                      flags=attention_flags(mods, events, state, cur))
     low = _running_low(mods, state)
     if low:
@@ -1044,6 +1120,11 @@ def next_step() -> dict:
                                "using how the finished ones went (teacher/04-author.md §7).",
                      **low, recent_units=recent_units(events), flags=attention_flags(mods, events, state, cur),
                      student=student(mods, events, state, cur, profile, [c for m in mods if m.get("id") == low["lesson_id"] for c in lesson_concepts(m)]))
+    prove = to_prove(mods, events, cur)
+    checking = any(r["id"].startswith("CHECK") and r["status"] != "finished" for r in rows)
+    if not checking and (len(prove) >= 3 or prove and prove[0]["days"] >= CHECK_LATEST):
+        return _step("author", guide="teacher/more/real-life.md", reason=f"{len(prove)} solid skill(s) haven't been used on anything new for a week or more. One short check with fresh tasks and no help: "
+                               "do they still hold?", still_solid=prove[:5], student=student(mods, events, state, cur, profile))
     upcoming = next_concepts(cur)
     if exam:
         upcoming = labexam.frontier(cur, next_concepts(cur, limit=999), labexam.skill_states(cur, events, mods, state, labexam.load_bank()))
@@ -1055,6 +1136,9 @@ def next_step() -> dict:
                                "mixed check on them (teacher/04-author.md §6), or mark the ones that already have.",
                      concepts=_to_teach(being_taught, profile, cur, mods, events),
                      recent_units=recent_units(events), flags=attention_flags(mods, events, state, cur),
+                     student=student(mods, events, state, cur, profile))
+    if news_due(profile, mods, rows):
+        return _step("author", guide="teacher/more/books.md", reason=f"Today's news: {profile['news']}. One story that matters for the goal.", news=profile["news"],
                      student=student(mods, events, state, cur, profile))
     if not upcoming and not teaching:
         return _step("complete", "Every concept in the curriculum is done. Look at what the target calls done, then propose a new goal.")
@@ -1088,7 +1172,9 @@ def next_step() -> dict:
                      student=student(mods, events, state, cur, profile))
     return _step("wait", "The learner has work queued; nothing is required until they study. If you've decided a "
                          "lesson is needed (a review, a fix, the next one ahead), you may still write it.",
-                 lessons=teaching, review_due=review_due(state, mods))
+                 lessons=teaching, review_due=review_due(state, mods),
+                 **({} if "keep_ready" in profile else {"ask_once": "Ask if you may look in by yourself every few hours, so the next lesson is always ready (teacher/00-loop.md, "
+                                                                     "\"On a schedule\"). Write the answer in the profile: \"keep_ready\": true or false"}))
 
 
 def guide_card(path: str) -> dict:
@@ -1103,9 +1189,10 @@ def guide_card(path: str) -> dict:
     return {"in_one_line": line("In one line"), "do": bullets("Do"), "dont": bullets("Don't"), "done_when": line("Done when")}
 
 
-def _step(step: str, reason: str, **details) -> dict:
-    card = guide_card(PLAYBOOKS[step])
-    return {"step": step, "playbook": PLAYBOOKS[step], "reason": reason, **({"card": card} if card else {}), **details}
+def _step(step: str, reason: str, guide: str | None = None, **details) -> dict:
+    guide = guide or PLAYBOOKS[step]
+    card = guide_card(guide)
+    return {"step": step, "playbook": guide, "reason": reason, **({"card": card} if card else {}), **details}
 
 
 def status() -> dict:
