@@ -557,6 +557,20 @@ def templates():
         got = " ".join(core.run_python(q["code"])["stdout"].split())
         if got not in q["accept"]:
             check(False, f"{q['id']}: the code prints {got!r}, which isn't accepted")
+    # "What does this print?" with no code can't be answered: refused when written, and never asked if it's already saved
+    blind = json.loads(json.dumps(example)); asked = blind["parts"][0]["quiz"]
+    asked[0] = {"id": "DICT-blind", "type": "short", "prompt": "What does this print?", "accept": ["4"], "explanation": "x"}
+    errs, _ = core.validate_module(blind, run_code=False)
+    check([e for e in errs if "shows none" in e and "DICT-blind" in e] == errs and errs, "a question about code that shows no code is refused")
+    fine = [{"prompt": "What does `print([])` show?"}, {"prompt": "What does this print?", "code": "print(4)"}, {"prompt": "What does this print?\n```python\nprint(4)\n```"},
+            {"prompt": "`n = 4 + 1`. What does this print?"}, {"prompt": "What does the thermometer show?"}, {"prompt": "When does a program stop?"}]
+    check(not any(map(core.code_is_missing, fine)) and core.code_is_missing({"prompt": "The person types `7`. What does this print?"}),
+          "questions that show their code, or aren't about code, are left alone")
+    write(HOME / "blind" / "DICT.json", blind)
+    kept = core._load_dir(HOME / "blind", "inbox")[0]
+    page = core.client_module(kept)
+    check(kept["_broken"] == ["DICT-blind"] and "_broken" not in page and len(page["parts"][0]["quiz"]) == len(asked) - 1
+          and "DICT-blind" not in json.dumps(page), "a saved question without its code is set aside: not asked, not counted, listed for the tutor")
     # "If something isn't clear, add a part": in between, without losing what's done
     pids = [p["id"] for p in example["parts"]]
     done = {"completedAt": "2026-12-23", "briefRead": True}

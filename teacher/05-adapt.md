@@ -29,6 +29,7 @@ The wrong answer tells you what they think. For each one in `labctl mistakes`:
 | 4+ runs on an exercise, or the same kind of typing slip in two exercises | they understand it, but their **hands** don't know it yet | more turns: 2–3 easy exercises on exactly that in each of the next parts, or a practice part (`04-author.md` §7) |
 | `left for later` in the flags | that step was too big | don't reteach everything: add one easier exercise just before it, in the next parts |
 | wrong everywhere in one concept | the concept didn't land | reinforce it (step 3) |
+| `questions_without_code` in `next` | we forgot to show the code; the page no longer asks it and it doesn't count | add the `code`, give the question a **new id** so the old answers stay out, `push --replace` |
 | wrong on a question they should have got | maybe a **bad question** | reread it; fix it with `push --replace` |
 
 One line each in `learner/mistakes.md`:

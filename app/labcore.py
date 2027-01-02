@@ -204,6 +204,7 @@ def _load_dir(folder: Path, origin: str) -> list:
             continue
         if isinstance(m, dict) and m.get("id"):
             expand_checks(m)
+            _set_aside_broken(m)
             m["_file"] = str(p)
             # "content" = installed from a pack (source.pack set); "inbox" = pushed by the tutor
             src = m.get("source") if isinstance(m.get("source"), dict) else {}
@@ -313,6 +314,30 @@ def units_of(m: dict):
 def _items(unit: dict, key: str):
     v = unit.get(key)
     return [x for x in v if isinstance(x, dict)] if isinstance(v, list) else []
+
+
+ASKS_ABOUT_CODE = re.compile(r"\b(does|do|will|would|did) (this|it|the following) print\b"
+                             r"|\b(does|will|would|did|is|in|of|about|with|run|runs|read) (this|the following) (code|program|snippet|script|loop|function)\b"
+                             r"|\b(code|program|snippet|script) (above|below)\b", re.I)
+
+
+def code_is_missing(q) -> bool:
+    """A question about "this code" with no code to look at: nobody can answer it, so it is never asked and never counts."""
+    if not isinstance(q, dict) or (isinstance(q.get("code"), str) and q["code"].strip()):
+        return False
+    prompt = str(q.get("prompt") or "")
+    shown = "```" in prompt or any(re.search(r"[(=\[+*/<>%-]", c) for c in re.findall(r"`([^`]+)`", prompt))
+    return bool(ASKS_ABOUT_CODE.search(prompt)) and not shown
+
+
+def _set_aside_broken(m: dict):
+    """Take questions nobody can answer out of a loaded lesson (the file keeps them) and list them in `_broken` for the tutor."""
+    broken = [q.get("id") for _, _, _, q in iter_questions(m) if code_is_missing(q)]
+    if broken:
+        for _, _, unit in units_of(m):
+            if isinstance(unit.get("quiz"), list):
+                unit["quiz"] = [q for q in unit["quiz"] if not code_is_missing(q)]
+        m["_broken"] = broken
 
 
 def iter_questions(m: dict):
@@ -444,6 +469,7 @@ def client_module(m: dict) -> dict:
     out = copy.deepcopy(m)
     out["inbox"] = out.pop("_origin", "content") == "inbox"
     out.pop("_file", None)
+    out.pop("_broken", None)
     _strip_secrets(out)
     return out
 
@@ -579,6 +605,8 @@ def _check_question(q, i: int, errs: list, warns: list, prefix: str = ""):
         errs.append(f"{where}: type must be one of {QUIZ_TYPES}, got {q.get('type')!r}")
     if not _is_str(q.get("prompt")):
         errs.append(f"{where}: missing prompt")
+    if code_is_missing(q):
+        errs.append(f"{where}: asks about code, but shows none. Put the code in 'code' (or in the prompt)")
     if q.get("type") == "number":
         if not (_is_num(q.get("answer")) or isinstance(q.get("answer"), str) and NUMBER_RE.match(q["answer"])):
             errs.append(f"{where}: number needs an 'answer' like 12.5, \"3/8\" or \"40%\"")

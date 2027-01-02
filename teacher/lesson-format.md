@@ -31,7 +31,9 @@ The short version. `docs/PROTOCOL.md` has every field; you rarely need it. A fin
 - `mcq`: `options` (3–4) and `answer` (the position, from 0);
 - `multi`: `options` and `answer`, a list of every right position;
 - `number` (typed): `answer`, like `12.5`, `"3/8"` or `"40%"`, and `tolerance` if near is good enough. Say the form in the prompt;
-- `short` or `predict` (typed): `accept`, a list of every fair way to write it. `predict` also has `code`. Big and small letters don't matter.
+- `short` or `predict` (typed): `accept`, a list of every fair way to write it. Big and small letters don't matter.
+
+**Asking about code?** Put it in `code`, on any type of question: *"What does this print?"* with no `code` can't be answered, and is refused.
 
 **An exercise:** `id`, `title`, `kind` (`fill`, `fix`, `write`), `prompt` (what to make, not how), `template` (must fail), `solution` (must pass), `hints`, `repeat`,
 `concepts` (if it practises an older skill: list the old one and this part's), and how to check it:

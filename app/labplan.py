@@ -940,7 +940,10 @@ def next_step() -> dict:
                      not_solid=[shaky[k["id"]] for k in learned(cur) if k["id"] in shaky])
     others = [(p.name, m) for p, m in pending_outbox() if m.get("kind") != "question"]
     tree = tree_check(mods, events, cur)
+    broken = {m["id"]: m["_broken"] for m in mods if m.get("_broken")}
     due = {"tree_check": tree} if tree else {}       # rides along with a step the tutor takes anyway; never a step of its own
+    if broken:
+        due["questions_without_code"] = broken
     last_adapt = _last_index(events, lambda e: e.get("type") == "tutor_note" and e.get("action") in ("adapt", "plan"))
     last_finish = _last_index(events, lambda e: e.get("type") in ("part_finished", "lesson_finished", "synthesis_finished", "test_finished")
                               or (e.get("type") == "why" and (e.get("note") or e.get("reason") == "didnt_know"))
