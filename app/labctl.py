@@ -337,6 +337,9 @@ def _write_lesson(m: dict, dest: Path):
 
 def _broken_rules(m: dict, dest: Path) -> list:
     """House rules for the parts this push adds or changes. Parts the learner has begun may still get small fixes."""
+    if core.is_workshop(m) and not dest.exists():
+        cur = labplan.load_curriculum()
+        return core.workshop_rules(m, {k["id"] for k in labplan.learned(cur)} | {k["id"] for k in cur["concepts"] if labplan.is_mix(k)} if isinstance(cur, dict) and cur.get("concepts") else None)
     if not core.is_parts_module(m) or m.get("role") in ("capstone", "diagnostic"):
         return []
     old = {p.get("id"): p for p in core.read_json(dest).get("parts") or []} if dest.exists() else {}
@@ -362,7 +365,7 @@ def cmd_push(args) -> int:
         return 1
     broken = _broken_rules(m, dest)
     if broken and not args.because:
-        print("✗ push refused: the rules in teacher/04-author.md\n  " + "\n  ".join(broken))
+        print(f"✗ push refused: the rules in teacher/{'06-workshop' if core.is_workshop(m) else '04-author'}.md\n  " + "\n  ".join(broken))
         print('  Fix them, or say why this lesson is different: --because "<reason>"')
         return 1
     tmp = core.LESSONS / f".{m['id']}.json.{os.getpid()}.tmp"

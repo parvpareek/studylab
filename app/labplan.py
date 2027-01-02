@@ -34,7 +34,7 @@ RECENT_EXERCISES = 6
 MAX_WORDS = 8            # new terms one lesson can introduce without becoming a word list
 DONE_STATUSES = ("mastered", "tested_out", "skipped")
 CONCEPT_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$")
-JOURNAL_ACTIONS = ("onboard", "diagnose", "plan", "author", "adapt", "answer", "note", "tree", "research", "update")
+JOURNAL_ACTIONS = ("onboard", "diagnose", "plan", "author", "adapt", "answer", "note", "tree", "research", "update", "workshop")
 MAX_STEPS = 8        # more small moves than this is more than one skill
 PLAYBOOKS = {
     "init": "AGENTS.md (First run)",
@@ -44,6 +44,7 @@ PLAYBOOKS = {
     "plan": "teacher/03-plan.md",
     "break_down": "teacher/roles/tree-splitter.md",
     "author": "teacher/04-author.md",
+    "workshop": "teacher/06-workshop.md",
     "adapt": "teacher/05-adapt.md",
     "answer": "teacher/07-answer.md",
     "update": "teacher/update.md",
@@ -110,9 +111,18 @@ def check_profile(p) -> tuple[list, list]:
             date.fromisoformat(str(dl))
         except ValueError:
             errs.append("deadline must be YYYY-MM-DD (or null)")
+    if "used_for" in p and not isinstance(p["used_for"], str):
+        errs.append("used_for must be text: where they'll use this, and what the real thing looks like there")
+    if not _str(p.get("used_for")):
+        warns.append("no 'used_for': where they'll really use this (an exam answer, their project, a decision at work). Workshops are shaped like it")
     if "skip_diagnostic" in p and not isinstance(p["skip_diagnostic"], bool):
         errs.append("skip_diagnostic must be true or false")
     return errs, warns
+
+
+def is_mix(k) -> bool:
+    """A workshop's place in the tree: it stands on the skills it mixes, so it comes up once they've been taught."""
+    return isinstance(k, dict) and k.get("kind") == "workshop"
 
 
 def check_curriculum(c) -> tuple[list, list]:
@@ -190,6 +200,10 @@ def check_curriculum(c) -> tuple[list, list]:
             later = [x for x in pre if x not in seen]
             if later:
                 errs.append(f"{where}: prereqs {later} must be listed earlier in concepts (order = teaching order)")
+        if k.get("kind", "skill") not in ("skill", "workshop"):
+            errs.append(f"{where}: kind must be 'skill' (or left out) or 'workshop'")
+        if is_mix(k) and not (_str(k.get("can")) and isinstance(pre, list) and len(pre) >= 2):
+            errs.append(f"{where}: a workshop needs 'can' (what they'll have made) and two or more prereqs: the skills it mixes")
         mods = k.get("modules", [])
         if not (isinstance(mods, list) and all(isinstance(x, str) for x in mods)):
             errs.append(f"{where}: modules must be a list of lesson ids")
@@ -477,6 +491,74 @@ def revisit(upcoming: list, cur, mods: list, events: list) -> dict | None:
     return {"skill": first, "times_before": len(done), **waiting[first["id"]]}
 
 
+WORKSHOP_EVERY = 3       # finished lessons between two workshops
+WORKSHOP_SKILLS = 3      # solid skills before there is something to make with them
+
+
+def _index_of_workshop(mods: list, events: list) -> int:
+    made = {m.get("id") for m in mods if core.is_workshop(m)}
+    return _last_index(events, lambda e: (e.get("type") in ("lesson_pushed", "lesson_finished") and e.get("lesson_id") in made)
+                       or (e.get("type") == "tutor_note" and e.get("action") == "workshop"))
+
+
+def workshop_due(mods: list, events: list, cur, state: dict | None = None) -> dict | None:
+    """Is it time to make something? After a few finished lessons, with enough solid skills to make it from. Only solid ones are offered:
+    in a workshop the one new thing is putting them together."""
+    lessons = {m.get("id") for m in mods if (m.get("role") or "lesson") == "lesson"}
+    since = list(dict.fromkeys(e.get("lesson_id") for e in events[_index_of_workshop(mods, events) + 1:]
+                               if e.get("type") == "lesson_finished" and e.get("lesson_id") in lessons))
+    if len(since) < WORKSHOP_EVERY:
+        return None
+    mix = workshop_mix(mods, events, cur)
+    return {"finished_since_last": since, **mix} if len(mix["solid"]) >= WORKSHOP_SKILLS else None
+
+
+def workshop_mix(mods: list, events: list, cur) -> dict:
+    """What a workshop can be made from now: the solid skills (never mixed yet first), the ones that aren't ready, and workshops already in the tree."""
+    mastery, known = concept_mastery(mods, events), [k for k in learned(cur) if not is_mix(k)]
+    shaky = {k["id"]: s[0]["why"] for k in known if (s := shaky_under({"prereqs": [k["id"]]}, {}, mastery))}
+    mixed = {c for m in mods if core.is_workshop(m) for c in lesson_concepts(m)}
+    solid = sorted((k for k in known if k["id"] not in shaky), key=lambda k: k["id"] in mixed)
+    return {"solid": [{"id": k["id"], "can": k.get("can") or k.get("title"), "mixed_before": k["id"] in mixed} for k in solid],
+            "not_ready": shaky,
+            "in_the_tree": [{x: k.get(x) for x in ("id", "title", "can", "prereqs")} for k in (cur or {}).get("concepts") or [] if is_mix(k) and k.get("status") == "todo"][:3]}
+
+
+def workshop_results(mods: list, events: list, since: int = -1) -> list:
+    """How the mixing went, for each workshop touched since then. They can combine the skills when the steps they did alone went well;
+    a hard step names its skills, and whether each of those is fine by itself."""
+    out, mastery = [], None
+    for m in mods:
+        if not core.is_workshop(m) or not any(e.get("lesson_id") == m["id"] and e.get("type") in ("code_run", "work", "lesson_finished") for e in events[since + 1:]):
+            continue
+        mastery = concept_mastery([x for x in mods if not core.is_workshop(x)], events) if mastery is None else mastery
+        mine, steps = [e for e in events if e.get("lesson_id") == m["id"]], []
+        for c in m.get("challenges") or []:
+            if c.get("kind") == "own":
+                continue
+            runs = [e for e in mine if e.get("type") == "code_run" and e.get("challenge_id") == c["id"]]
+            work = [e for e in mine if e.get("type") == "work" and e.get("challenge_id") == c["id"]]
+            tries = next((i for i, e in enumerate(runs, 1) if e.get("passed")), None)
+            steps.append({"c": c, "done": bool(tries or work), "tries": tries or len(runs), "work": work,
+                          "help": any(e.get("type") == "hint_opened" and e.get("challenge_id") == c["id"] for e in mine)})
+        alone = [s for s in steps if s["c"].get("alone") and s["c"].get("kind") != "text"]
+        hard = [s for s in steps if s["tries"] >= HARD_RUNS or (s["help"] and s["c"].get("alone"))]
+        weak = {x["concept"] for x in shaky_under({"prereqs": sorted({t for s in hard for t in s["c"].get("concepts") or []})}, {}, mastery)}
+        row = {"lesson_id": m["id"], "done": f"{sum(s['done'] for s in steps)} of {len(steps)} steps",
+               "alone": {s["c"]["id"]: ("not yet" if not s["done"] else f"{s['tries']} tries" + (", with help" if s["help"] else "")) for s in alone}}
+        if alone:
+            row["can_combine"] = all(s["done"] and s["tries"] < HARD_RUNS and not s["help"] for s in alone)
+        if hard:
+            row["hard_steps"] = [{"step": s["c"]["id"], "title": s["c"].get("title"), "tries": s["tries"],
+                                  "skills": {t: "also shaky by itself" if t in weak else "fine by itself" for t in s["c"].get("concepts") or []}} for s in hard]
+        written = [{"step": s["c"]["id"], "asked": s["c"].get("prompt"), "alone": bool(s["c"].get("alone")), "skills": s["c"].get("concepts") or [], "text": s["work"][-1].get("text"),
+                    "seconds": s["work"][-1].get("seconds"), "they_say_it_has": [x for i, x in enumerate(s["c"]["look_for"]) if i in (s["work"][-1].get("ticked") or [])],
+                    "they_say_it_lacks": [x for i, x in enumerate(s["c"]["look_for"]) if i not in (s["work"][-1].get("ticked") or [])]}
+                   for s in steps if s["work"] and s["work"][-1] in events[since + 1:]]
+        out.append({**row, **({"read_and_answer": written} if written else {})})
+    return out
+
+
 TREE_AHEAD = 5           # how far ahead a tree check looks; the rest stays rough
 
 
@@ -521,7 +603,7 @@ def mix_in(mods: list, events: list, state: dict, cur, without=()) -> list:
 def student(mods: list, events: list, state: dict, cur, profile, without=()) -> dict:
     """Who the next lesson is for, in one place, so its writer needn't read the whole course."""
     p, known = profile or {}, learned(cur)
-    return {"goal": (cur or {}).get("goal"), "level": f"{(p.get('background') or {}).get('level', '?')}, pace {p.get('pace', '?')}",
+    return {"goal": (cur or {}).get("goal"), **({"used_for": p["used_for"]} if p.get("used_for") else {}), "level": f"{(p.get('background') or {}).get('level', '?')}, pace {p.get('pace', '?')}",
             "can_do": [k.get("can") or k.get("title") for k in known], "words_known": [w["word"] for w in words_met(mods)],
             "mix_in": mix_in(mods, events, state, cur, without),
             "mistakes": [ln.strip() for ln in _md_body(core.MISTAKES).splitlines() if "[watching]" in ln]}
@@ -945,12 +1027,13 @@ def next_step() -> dict:
     if broken:
         due["questions_without_code"] = broken
     last_adapt = _last_index(events, lambda e: e.get("type") == "tutor_note" and e.get("action") in ("adapt", "plan"))
-    last_finish = _last_index(events, lambda e: e.get("type") in ("part_finished", "lesson_finished", "synthesis_finished", "test_finished")
+    last_finish = _last_index(events, lambda e: e.get("type") in ("part_finished", "lesson_finished", "synthesis_finished", "test_finished", "work")
                               or (e.get("type") == "why" and (e.get("note") or e.get("reason") == "didnt_know"))
                               or (e.get("type") == "drill_finished" and e.get("stuck")))
     if others or last_finish > last_adapt:
         return _step("adapt", "New results or messages since the last adaptation.", **due, **marks,
                      messages=[{"file": f, **m} for f, m in others], recent_units=recent_units(events),
+                     **({"workshops": made} if (made := workshop_results(mods, events, last_adapt)) else {}),
                      **({"what_happened": said} if (said := what_happened(mods, events, last_adapt)) else {}),
                      flags=attention_flags(mods, events, state, cur))
     low = _running_low(mods, state)
@@ -983,6 +1066,13 @@ def next_step() -> dict:
             return _step("author", reason, **due, **marks, revisit=back, concepts=_to_teach([skill], profile, cur, mods, events),
                          recent_units=recent_units(events), flags=attention_flags(mods, events, state, cur),
                          student=student(mods, events, state, cur, profile))
+        make = workshop_due(mods, events, cur)
+        if is_mix(upcoming[0]) or make:
+            node = upcoming[0] if is_mix(upcoming[0]) else None
+            return _step("workshop", f"{node['id']} is next in the tree: every skill it mixes has been taught." if node else
+                         f"{len(make['finished_since_last'])} lessons finished since they last made something, and {len(make['solid'])} skills are solid. Time to put them together.",
+                         **due, **marks, **({"workshop": node} if node else {}), **(make or workshop_mix(mods, events, cur)),
+                         flags=attention_flags(mods, events, state, cur), student=student(mods, events, state, cur, profile))
         if not upcoming[0].get("steps"):         # nobody sees a whole tree at once: look closely at each skill when you reach it
             k, bank = upcoming[0], labexam.load_bank()["questions"]
             stands = {p: next((x.get("can") or x.get("title") for x in cur["concepts"] if x.get("id") == p), "") for p in k.get("prereqs") or []}

@@ -636,7 +636,7 @@ def templates():
         errs, _ = labplan.check_curriculum(json.loads((REPO / "teacher" / "templates" / name).read_text()))
         check(not errs, f"teacher/templates/{name} passes check_curriculum {errs or ''}")
     tree = json.loads((REPO / "teacher" / "templates" / "curriculum-beginner-python.json").read_text())
-    check(not labplan.check_curriculum(tree)[1] and all(k["can"] and (k["words"] or k["id"] == "web.project") for k in tree["concepts"]), "every skill in the beginner plan says what they can do and which words it brings")
+    check(not labplan.check_curriculum(tree)[1] and all(k["can"] and (k["words"] or labplan.is_mix(k)) for k in tree["concepts"]), "every skill in the beginner plan says what they can do and which words it brings")
     bad = json.loads(json.dumps(tree)); bad["concepts"][3]["words"] = "file"; bad["concepts"][4].pop("can")
     errs, warns = labplan.check_curriculum(bad)
     check(any("words must be" in e for e in errs) and any("py.variables" in w for w in warns), "a plan without words as a list or without 'can' is reported")
@@ -900,6 +900,86 @@ def exams():
     core.configure(None)
 
 
+def workshops():
+    """Several solid skills joined into one real thing: when it comes up, what a good one has, and what the results say."""
+    import labcore as core  # noqa: E402
+    import labplan  # noqa: E402
+    import server  # noqa: E402
+    shop = json.loads((TEMPLATES / "example-workshop.json").read_text())
+    letter = json.loads((TEMPLATES / "example-workshop-writing.json").read_text())
+    jobs = [subprocess.Popen([sys.executable, str(REPO / "app" / "labctl.py"), "validate", "--strict", str(TEMPLATES / f"{n}.json")], env=ENV, cwd=REPO, stdout=subprocess.DEVNULL)
+            for n in ("example-workshop", "example-workshop-writing")]
+    check(all(j.wait() == 0 for j in jobs), "both example workshops validate, and every step's solution runs")
+    check(core.workshop_rules(shop) == [] and core.workshop_rules(letter) == [], "and they follow the workshop rules")
+    page = copy.deepcopy(shop); core.expand_workshop(page); core.expand_checks(page); page = core.client_module(page)
+    check(page["challenges"][4]["carries"] and not any(c["template"] for c in page["challenges"][1:]) and not has_secret(page), "the page never gets the last step's solution as a start")
+    hand = copy.deepcopy(shop)
+    for c in hand["challenges"]:
+        c.pop("alone", None)
+    check(any("fade" in x for x in core.workshop_rules(hand)) and any("taught" in x for x in core.workshop_rules(shop, {"py.if"})), "a workshop that helps to the end, or uses untaught skills, is refused")
+    check(any("only work" in e for e in core.validate_module({**letter, "role": "lesson"}, run_code=False, others=[])[0]), "written steps belong in a workshop")
+
+    skills = ["py.lists", "py.if", "py.sums", "py.input", "py.f-strings", "fnd.print", "py.numbers-types", "py.booleans"]
+    cur = {"concepts": [{"id": i, "title": i, "can": i, "status": "active"} for i in skills]}
+    lessons = [{"id": f"L{n}", "title": "t", "concepts": [skills[n]], "challenges": [{"id": f"L{n}-c{k}", "concepts": [skills[n]]} for k in (1, 2)]} for n in range(3)]
+    done = lambda *ids: [{"type": "lesson_finished", "lesson_id": i, "ts": "2026-12-20"} for i in ids]
+    run = lambda lid, cid, ok: {"type": "code_run", "lesson_id": lid, "challenge_id": cid, "passed": ok, "ts": "2026-12-21"}
+    due = lambda ev, mods=lessons: labplan.workshop_due(mods, ev, cur)
+    check(due(done("L0", "L1")) is None and len(due(done("L0", "L1", "L2"))["solid"]) == 8, "three finished lessons with solid skills: time to make something")
+    check(due(done("L0", "L1", "L2") + [{"type": "tutor_note", "action": "workshop"}]) is None, "not now: it waits for three more lessons")
+    check(due(done("L0", "L1", "L2") + done("CAFE"), lessons + [shop]) is None, "after a workshop it starts again")
+    hard = [run("L1", f"L1-c{k}", ok) for k in (1, 2) for ok in (False, False, False, True)]
+    got = due(done("L0", "L1", "L2") + hard)
+    check("py.if" in got["not_ready"] and "py.if" not in [s["id"] for s in got["solid"]], "a shaky skill isn't offered for mixing")
+    node = [{"id": "make.x", "kind": "workshop", "title": "x", "track": "T", "status": "todo", "prereqs": ["a"], "can": "x"}]
+    base = {"status": "draft", "goal": "g", "tracks": [{"id": "T", "name": "T"}], "concepts": [{"id": "a", "title": "a", "track": "T", "status": "todo", "can": "a"}] + node}
+    check(any("two or more prereqs" in e for e in labplan.check_curriculum(base)[0]), "a workshop in the tree mixes at least two skills")
+
+    steps = [c["id"] for c in shop["challenges"] if c["kind"] != "own"]
+    easy = [run("CAFE", i, True) for i in steps]
+    res = labplan.workshop_results(lessons + [shop], easy)[0]
+    check(res["can_combine"] and "hard_steps" not in res, "the steps they did alone went well: they can combine these skills")
+    stuck = easy[:7] + [run("CAFE", "CAFE-s8", False)] * 4 + [run("CAFE", "CAFE-s8", True), run("CAFE", "CAFE-s9", True)]
+    res = labplan.workshop_results(lessons + [shop], stuck)[0]
+    check(not res["can_combine"] and res["hard_steps"][0]["skills"] == {"py.booleans": "fine by itself", "py.if": "fine by itself"}, "fine alone but hard together: the joining is what's new")
+    res = labplan.workshop_results(lessons + [shop], hard + stuck)[0]
+    check(res["hard_steps"][0]["skills"]["py.if"] == "also shaky by itself", "hard because a piece underneath is weak: it says which one")
+    work = [{"type": "work", "lesson_id": "STREET", "challenge_id": "STREET-s1", "text": "Look at both sides.", "ticked": [0], "seconds": 30}]
+    wrote = labplan.workshop_results([letter], work)[0]["read_and_answer"][0]
+    check(wrote["text"] == "Look at both sides." and len(wrote["they_say_it_has"]) == 1 and len(wrote["they_say_it_lacks"]) == 1, "written work reaches the tutor, with what they think it has")
+
+    saved = core.DATA
+    labctl("init", "shop-test", "--title", "Shop")
+    try:
+        core.configure(HOME / "courses" / "shop-test")
+        profile = {**json.loads((TEMPLATES / "profile.json").read_text()), "status": "complete", "skip_diagnostic": True}
+        write(core.PROFILE, profile)
+        core.TARGET.write_text("# Target\n## Goal\nprograms\n")
+        ks = [{"id": i, "title": i, "track": "PY", "status": "active", "can": i, "prereqs": []} for i in ("py.if", "py.lists", "py.sums")]
+        tree = {"schema_version": 1, "status": "approved", "approved_at": "2026-12-20T00:00:00Z", "goal": "g", "tracks": [{"id": "PY", "name": "Python"}],
+                "concepts": ks + [{"id": "make.bill", "kind": "workshop", "title": "A bill", "track": "PY", "status": "todo", "can": "Make a bill", "prereqs": ["py.if", "py.lists"]},
+                                  {"id": "py.for", "title": "for", "track": "PY", "status": "todo", "can": "loop", "prereqs": ["py.lists"]}]}
+        write(core.CURRICULUM, tree)
+        st = labplan.next_step()
+        check(st["step"] == "workshop" and st["workshop"]["id"] == "make.bill" and len(st["solid"]) == 3 and st["student"]["used_for"] == profile["used_for"],
+              f"the tree reaches a workshop: next says so, with the solid skills and what it's for ({st['step']})")
+        tree["concepts"].pop(3); write(core.CURRICULUM, tree)
+        check(labplan.next_step()["step"] == "break_down", "no workshop in the tree and too few lessons: on to the next skill")
+        for n, k in enumerate(ks):
+            write(core.LESSONS / f"D{n}.json", {"id": f"D{n}", "track": "PY", "title": "t", "brief": "b", "concepts": [k["id"]], "quiz": [{"id": f"D{n}-q1", "type": "mcq", "prompt": "a?", "options": ["a", "b"], "answer": 0}]})
+            core.append_event({"type": "lesson_finished", "lesson_id": f"D{n}"})
+        core.append_event({"type": "tutor_note", "action": "adapt", "text": "x"})
+        core.write_json_atomic(core.STATE, {"modules": {f"D{n}": {"briefRead": True, "quizBest": 1, "finishedAt": "2026-12-20"} for n in range(3)}})
+        st = labplan.next_step()
+        check(st["step"] == "workshop" and st["finished_since_last"] == ["D0", "D1", "D2"], f"three lessons finished: next asks for a workshop even if the tree has none ({st['step']})")
+        write(core.LESSONS / "CAFE.json", shop)
+        out = [server.handle_run({"challenge_id": "CAFE-s1", "code": "print('Red Cup')"})[1] for _ in range(5)]
+        check("way" not in out[3] and out[4].get("way") == shop["challenges"][0]["solution"], "after five tries the page can show a way, so nobody is stuck on a step for good")
+        check(server.handle_run({"challenge_id": "CAFE-s10", "code": "print('mine')"})[1]["passed"], "in the last step anything that runs is right")
+    finally:
+        core.configure(saved)
+
+
 def packs():
     r = labctl("init", "packs-test", "--pack", str(REPO / "packs" / "example"))
     check(r.returncode == 0 and "installed 1 lesson" in r.stdout, "init --pack installs the example pack")
@@ -936,6 +1016,7 @@ def main() -> int:
         runner_input()
         templates()
         exams()
+        workshops()
         packs()
     finally:
         shutil.rmtree(HOME, ignore_errors=True)

@@ -30,6 +30,9 @@ teach me"*. From then on, just talk to it. You never need to run a command.
 
 You study in the app: short lessons, quizzes, code exercises and reviews. You talk to the tutor in your agent.
 
+**Works for** things you can practise on a computer and check: programming, exams, data, writing, a new idea for your job, understanding how something works.
+**Not for** things it can't see, hear or check: speaking, instruments, sport, drawing, or work where a mistake hurts someone. The full list: [teacher/subjects.md](teacher/subjects.md).
+
 ## Why it exists
 
 Asking a chatbot to teach you works for an afternoon. Then it forgets who you are, explains instead of making you practise,
@@ -40,6 +43,8 @@ and never checks whether last week stuck. StudyLab gives the agent what a tutor 
 - **Real files, not just a box.** After each programming lesson, the tutor helps you write and run the same thing in your
   own files, the way software is really made.
 - **Real practice.** Quizzes you answer without notes, code that has to pass hidden tests, and reviews spaced over weeks.
+- **Things you make.** Every few lessons, your skills come together in a workshop: a program you'd really use, a whole exam answer, or a piece of your own work. The help fades, and the last steps
+  are yours alone.
 - **Exams.** Say "I want to ace CAT" or "JEE". The tutor researches the exam, collects past papers on your computer, and breaks the questions
   into skills. You make each skill automatic, and real questions open up as soon as you have every skill they need.
 - **Honest evidence.** The code records facts; the agent judges them and writes down why. Something counts as learned only

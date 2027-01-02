@@ -7,12 +7,15 @@ and a journal line. `next` stays on `onboard` until the profile is complete and 
 
 It's a conversation, not a form: 2–3 questions per message, about 3–5 exchanges. Use the learner's words.
 
+**Can we teach this well?** Look at `subjects.md` first. If it's something we don't actively support, say so now, kindly, with what we can offer instead.
+
 ## 1. Ask what they want
 
 | Ask about | Goes in |
 |---|---|
 | What they want to be able to *do* when this is done. Push gently from vague to concrete: "an AI engineering job" → what kind of company, which country, what level? | target `Goal`; profile `goals`, `subject` |
 | Why now: job, project, curiosity | profile `why` |
+| Where they'll really use it, and what that looks like: an exam answer, a program, a decision at work, explaining it to someone. Learning for work? What are they building or deciding **this month**? | profile `used_for`: everything they make here is a small version of it |
 | Where they stand: what they've done with this or anything close | profile `background` |
 | How they like to learn: examples or theory first, short or thorough, analogies | profile `style` |
 | Anything they'd like to build along the way | profile `style.project_ideas` |

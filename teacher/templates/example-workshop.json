@@ -1,0 +1,269 @@
+{
+  "schema_version": 1,
+  "id": "CAFE",
+  "track": "PY",
+  "track_meta": {
+    "name": "Python"
+  },
+  "order": 13.5,
+  "role": "workshop",
+  "title": "A café bill that splits itself",
+  "subtitle": "Make a program you can use the next time you eat out with friends",
+  "concepts": [
+    "make.cafe-bill"
+  ],
+  "brief": "Four of you had coffee. The bill comes, and it has to be split. Somebody takes out a phone, types all the prices, forgets one, and starts again.\n\nYou can write the program that ends this. Here it is, after you finish:\n\n```output\nBlue Cup\nHello Asha!\nItems: 4\nTotal: 600\n10% off: 60\nTo pay: 540\nEach pays: 135\nLeft over: 0\n```\n\nIt knows who is asking. It adds the thing somebody ordered late. It takes 10% off a big bill by itself, and it splits what's left.\n\n?? Which parts of this could you already write today?\n\nAll of them. There is nothing new in this workshop: you've used `input()`, lists, sums and `if` before. What's new is putting them together in one program.\n\nYou'll make it in 10 small steps, and it runs after every one. At the start, I tell you exactly what to add. Later I only say what the café wants. The last steps are all yours.",
+  "challenges": [
+    {
+      "id": "CAFE-s1",
+      "kind": "write",
+      "title": "The name over the door",
+      "prompt": "Every bill starts with the name of the café. Print `Blue Cup`.",
+      "concepts": [
+        "fnd.print"
+      ],
+      "solution": "print(\"Blue Cup\")\n",
+      "output": "Blue Cup",
+      "hints": [
+        "Use `print( )`, with the name in quotes.",
+        "`print(\"Blue Cup\")`"
+      ],
+      "template": "# the café's name goes here\n"
+    },
+    {
+      "id": "CAFE-s2",
+      "kind": "write",
+      "title": "Say hello",
+      "prompt": "Now it should know who is there. Under your line, ask for a name with `input()` and keep it in `name`. Then print a hello with that name in it.",
+      "concepts": [
+        "py.input",
+        "py.f-strings"
+      ],
+      "solution": "print(\"Blue Cup\")\nname = input(\"Your name? \")\nprint(f\"Hello {name}!\")\n",
+      "cases": [
+        {
+          "stdin": "Asha",
+          "output": "Blue Cup\nHello Asha!"
+        },
+        {
+          "stdin": "Leo",
+          "output": "Blue Cup\nHello Leo!"
+        }
+      ],
+      "hints": [
+        "`name = input(\"Your name? \")` asks and keeps the answer.",
+        "Put an `f` before the quotes, and `{name}` where the name goes."
+      ]
+    },
+    {
+      "id": "CAFE-s3",
+      "kind": "write",
+      "title": "What did they order?",
+      "prompt": "Three things are on the table: 120, 80 and 150. Put these prices in a list called `prices`. Then print how many things there are, and let `len()` do the counting.",
+      "concepts": [
+        "py.lists",
+        "py.f-strings"
+      ],
+      "solution": "print(\"Blue Cup\")\nname = input(\"Your name? \")\nprint(f\"Hello {name}!\")\nprices = [120, 80, 150]\nprint(f\"Items: {len(prices)}\")\n",
+      "cases": [
+        {
+          "stdin": "Asha",
+          "output": "Blue Cup\nHello Asha!\nItems: 3"
+        },
+        {
+          "stdin": "Leo",
+          "set": {
+            "prices": [
+              60,
+              90
+            ]
+          },
+          "output": "Blue Cup\nHello Leo!\nItems: 2"
+        }
+      ],
+      "hints": [
+        "A list has square brackets, with commas between the items.",
+        "`len(prices)` is the number of things in the list. It can go inside `{ }`."
+      ]
+    },
+    {
+      "id": "CAFE-s4",
+      "kind": "write",
+      "title": "One more coffee, please",
+      "prompt": "Somebody always orders one more thing at the end. After the line with your list, ask what it costs, and add that price to the list. The number of items must count it too.",
+      "concepts": [
+        "py.lists",
+        "py.numbers-types"
+      ],
+      "solution": "print(\"Blue Cup\")\nname = input(\"Your name? \")\nprint(f\"Hello {name}!\")\nprices = [120, 80, 150]\nextra = int(input(\"One more thing. What does it cost? \"))\nprices.append(extra)\nprint(f\"Items: {len(prices)}\")\n",
+      "cases": [
+        {
+          "stdin": "Asha\n100",
+          "output": "Blue Cup\nHello Asha!\nItems: 4"
+        },
+        {
+          "stdin": "Leo\n40",
+          "set": {
+            "prices": [
+              60,
+              90
+            ]
+          },
+          "output": "Blue Cup\nHello Leo!\nItems: 3"
+        }
+      ],
+      "hints": [
+        "What does `input()` give you, text or a number? You need a number in the list.",
+        "`prices.append(…)` puts one more at the end. Do it before you count."
+      ]
+    },
+    {
+      "id": "CAFE-s5",
+      "kind": "write",
+      "title": "What does it cost?",
+      "prompt": "The part everyone waits for. Show the total of all the prices.",
+      "concepts": [
+        "py.lists",
+        "py.f-strings"
+      ],
+      "solution": "print(\"Blue Cup\")\nname = input(\"Your name? \")\nprint(f\"Hello {name}!\")\nprices = [120, 80, 150]\nextra = int(input(\"One more thing. What does it cost? \"))\nprices.append(extra)\nprint(f\"Items: {len(prices)}\")\ntotal = sum(prices)\nprint(f\"Total: {total}\")\n",
+      "cases": [
+        {
+          "stdin": "Asha\n100",
+          "output": "Blue Cup\nHello Asha!\nItems: 4\nTotal: 450"
+        },
+        {
+          "stdin": "Leo\n40",
+          "set": {
+            "prices": [
+              60,
+              90
+            ]
+          },
+          "output": "Blue Cup\nHello Leo!\nItems: 3\nTotal: 190"
+        }
+      ],
+      "hints": [
+        "`sum(prices)` adds up a whole list. Keep the answer in `total`; you'll need it again."
+      ]
+    },
+    {
+      "id": "CAFE-s6",
+      "kind": "write",
+      "title": "Big orders get 10% off",
+      "prompt": "The café takes 10% off when the total is 500 or more. Then the bill shows how much came off. At the end it always shows what there is to pay. Work with whole numbers: `//` gives you one tenth without a decimal point.",
+      "concepts": [
+        "py.if",
+        "py.sums"
+      ],
+      "solution": "print(\"Blue Cup\")\nname = input(\"Your name? \")\nprint(f\"Hello {name}!\")\nprices = [120, 80, 150]\nextra = int(input(\"One more thing. What does it cost? \"))\nprices.append(extra)\nprint(f\"Items: {len(prices)}\")\ntotal = sum(prices)\nprint(f\"Total: {total}\")\nif total >= 500:\n    off = total // 10\n    print(f\"10% off: {off}\")\n    total = total - off\nprint(f\"To pay: {total}\")\n",
+      "cases": [
+        {
+          "stdin": "Asha\n100",
+          "output": "Blue Cup\nHello Asha!\nItems: 4\nTotal: 450\nTo pay: 450"
+        },
+        {
+          "stdin": "Asha\n250",
+          "output": "Blue Cup\nHello Asha!\nItems: 4\nTotal: 600\n10% off: 60\nTo pay: 540"
+        },
+        {
+          "stdin": "Leo\n150",
+          "set": {
+            "prices": [
+              150,
+              200
+            ]
+          },
+          "output": "Blue Cup\nHello Leo!\nItems: 3\nTotal: 500\n10% off: 50\nTo pay: 450"
+        }
+      ],
+      "hints": [
+        "Only two things happen inside the `if`: show what came off, and make `total` smaller. The last line is for everybody."
+      ]
+    },
+    {
+      "id": "CAFE-s7",
+      "kind": "write",
+      "title": "Split it",
+      "prompt": "Now what you came for. Ask how many people are paying. Show what each one pays, in whole numbers, and how much is left over.",
+      "concepts": [
+        "py.sums",
+        "py.numbers-types"
+      ],
+      "solution": "print(\"Blue Cup\")\nname = input(\"Your name? \")\nprint(f\"Hello {name}!\")\nprices = [120, 80, 150]\nextra = int(input(\"One more thing. What does it cost? \"))\nprices.append(extra)\nprint(f\"Items: {len(prices)}\")\ntotal = sum(prices)\nprint(f\"Total: {total}\")\nif total >= 500:\n    off = total // 10\n    print(f\"10% off: {off}\")\n    total = total - off\nprint(f\"To pay: {total}\")\npeople = int(input(\"How many people? \"))\neach = total // people\nleft = total % people\nprint(f\"Each pays: {each}\")\nprint(f\"Left over: {left}\")\n",
+      "cases": [
+        {
+          "stdin": "Asha\n100\n4",
+          "output": "Blue Cup\nHello Asha!\nItems: 4\nTotal: 450\nTo pay: 450\nEach pays: 112\nLeft over: 2"
+        },
+        {
+          "stdin": "Asha\n250\n7",
+          "output": "Blue Cup\nHello Asha!\nItems: 4\nTotal: 600\n10% off: 60\nTo pay: 540\nEach pays: 77\nLeft over: 1"
+        }
+      ],
+      "hints": [
+        "You know a sign for sharing in whole numbers, and another one for what's left."
+      ]
+    },
+    {
+      "id": "CAFE-s8",
+      "kind": "write",
+      "title": "Free cake",
+      "prompt": "The café's owner has an idea: a table with 6 people or more, that has 1000 or more to pay, gets a free cake. The bill should tell them.",
+      "concepts": [
+        "py.booleans",
+        "py.if"
+      ],
+      "solution": "print(\"Blue Cup\")\nname = input(\"Your name? \")\nprint(f\"Hello {name}!\")\nprices = [120, 80, 150]\nextra = int(input(\"One more thing. What does it cost? \"))\nprices.append(extra)\nprint(f\"Items: {len(prices)}\")\ntotal = sum(prices)\nprint(f\"Total: {total}\")\nif total >= 500:\n    off = total // 10\n    print(f\"10% off: {off}\")\n    total = total - off\nprint(f\"To pay: {total}\")\npeople = int(input(\"How many people? \"))\neach = total // people\nleft = total % people\nprint(f\"Each pays: {each}\")\nprint(f\"Left over: {left}\")\nif people >= 6 and total >= 1000:\n    print(\"Free cake for the table!\")\n",
+      "cases": [
+        {
+          "stdin": "Asha\n900\n6",
+          "output": "Blue Cup\nHello Asha!\nItems: 4\nTotal: 1250\n10% off: 125\nTo pay: 1125\nEach pays: 187\nLeft over: 3\nFree cake for the table!"
+        },
+        {
+          "stdin": "Asha\n900\n5",
+          "output": "Blue Cup\nHello Asha!\nItems: 4\nTotal: 1250\n10% off: 125\nTo pay: 1125\nEach pays: 225\nLeft over: 0"
+        },
+        {
+          "stdin": "Asha\n100\n6",
+          "output": "Blue Cup\nHello Asha!\nItems: 4\nTotal: 450\nTo pay: 450\nEach pays: 75\nLeft over: 0"
+        }
+      ],
+      "alone": true
+    },
+    {
+      "id": "CAFE-s9",
+      "kind": "write",
+      "title": "Somebody types 0",
+      "prompt": "Run your program and say that 0 people are paying. It stops with an error, in front of the guests. Make it say `Nobody to split with` instead, and nothing after that. For everyone else, it works as before.",
+      "concepts": [
+        "py.if",
+        "py.sums",
+        "py.numbers-types"
+      ],
+      "solution": "print(\"Blue Cup\")\nname = input(\"Your name? \")\nprint(f\"Hello {name}!\")\nprices = [120, 80, 150]\nextra = int(input(\"One more thing. What does it cost? \"))\nprices.append(extra)\nprint(f\"Items: {len(prices)}\")\ntotal = sum(prices)\nprint(f\"Total: {total}\")\nif total >= 500:\n    off = total // 10\n    print(f\"10% off: {off}\")\n    total = total - off\nprint(f\"To pay: {total}\")\npeople = int(input(\"How many people? \"))\nif people == 0:\n    print(\"Nobody to split with\")\nelse:\n    each = total // people\n    left = total % people\n    print(f\"Each pays: {each}\")\n    print(f\"Left over: {left}\")\n    if people >= 6 and total >= 1000:\n        print(\"Free cake for the table!\")\n",
+      "cases": [
+        {
+          "stdin": "Asha\n100\n0",
+          "output": "Blue Cup\nHello Asha!\nItems: 4\nTotal: 450\nTo pay: 450\nNobody to split with"
+        },
+        {
+          "stdin": "Asha\n900\n6",
+          "output": "Blue Cup\nHello Asha!\nItems: 4\nTotal: 1250\n10% off: 125\nTo pay: 1125\nEach pays: 187\nLeft over: 3\nFree cake for the table!"
+        },
+        {
+          "stdin": "Leo\n30\n2",
+          "output": "Blue Cup\nHello Leo!\nItems: 4\nTotal: 380\nTo pay: 380\nEach pays: 190\nLeft over: 0"
+        }
+      ],
+      "alone": true
+    },
+    {
+      "id": "CAFE-s10",
+      "kind": "own",
+      "title": "Make it yours",
+      "prompt": "It's your program now. Change anything you like: your own café, your own prices, a tip, a joke at the bottom. If it runs, it counts.\n\nNo idea? What would *you* want to see on a bill?",
+      "stdin": "Asha\n100\n4"
+    }
+  ]
+}

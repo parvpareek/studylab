@@ -124,7 +124,9 @@
         "py.tooling.pytest"
       ],
       "status": "todo",
-      "modules": []
+      "modules": [],
+      "kind": "workshop",
+      "can": "Make a command-line tool that tidies a Downloads folder"
     }
   ],
   "updated_at": "2026-01-06T18:00:00Z"

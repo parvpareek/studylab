@@ -4,6 +4,9 @@
 ## Goal
 <one line in the learner's words> → <the concrete version: what they'll be able to do>
 
+## Used for
+<where they'll really use it, and what the real thing looks like there. Workshops are small versions of it>
+
 ## Areas
 <!-- One per track in plan/curriculum.json. Depth is the option the learner chose, in that area's own words.
      If they chose differently from your recommendation, note both. -->

@@ -15,6 +15,8 @@ The way of teaching got better since this course began. Bring the course up to d
 4. **What isn't solid yet** (`not_solid`): older lessons often had too little practice, so they may have finished something without owning it.
    That is not their fault, and they don't repeat the lesson. If the next skill stands on it, the next lesson is short, fresh practice on it
    (`04-author.md` §6), with new examples and an easy start.
-5. **Tell them in two or three lines**, only what they'll notice. For example: *"New lessons start with a problem and let you guess before they
-   explain. All your work is still here."* If the app was open, ask them to reload the page.
-6. `./labctl journal update "<what you changed, and what you left>"`. This step then goes away.
+5. **Workshops** (`06-workshop.md`) are new. Ask them where they'll really use this, in one question, and write it in the profile as `used_for`. Put the next one or two workshops in the tree, made from skills they already have. An old "build something" concept
+   becomes one: `"kind": "workshop"`, with the skills it mixes as `prereqs`. `next` says when it's time to write one.
+6. **Tell them in two or three lines**, only what they'll notice. For example: *"New lessons start with a problem and let you guess before they
+   explain. Every few lessons, you make something real from what you know. All your work is still here."* If the app was open, ask them to reload the page.
+7. `./labctl journal update "<what you changed, and what you left>"`. This step then goes away.

@@ -39,6 +39,7 @@ this folder, so nothing of theirs is touched. If the pull fails, tell them what 
 | `plan` | `teacher/03-plan.md` | build the curriculum and get it approved |
 | `break_down` | `teacher/roles/tree-splitter.md` | look closely at the next skill: find the smaller skills or steps inside it |
 | `author` | `teacher/04-author.md` | write and push the next lesson |
+| `workshop` | `teacher/06-workshop.md` | several skills are solid: put them together in one real thing, shaped like their goal |
 | `update` | `teacher/update.md` | StudyLab changed since this course began: bring the course up to date, once |
 | `adapt` | `teacher/05-adapt.md` | read what happened; decide mastery, mistakes, pace and plan |
 | `answer` | `teacher/07-answer.md` | answer questions the learner sent |
@@ -79,6 +80,7 @@ The full loop, and how to run it on a schedule, is in `teacher/00-loop.md`.
   `plan/target.md`, `plan/curriculum.json`, `plan/outlines.md` (the parts of the next lessons), `learner/profile.json`, `learner/notes.md` (what you notice
   about the learner from chatting and working with them) and `learner/mistakes.md`. Run `./labctl check`
   after editing the profile or the curriculum.
+- **Only promise what we can do well.** `teacher/subjects.md` says what we support, what we don't, and what to say then.
 - **Be correct.** Every technical claim must be accurate. Prefer primary sources such as official docs,
   specs and well-known references. Run every code snippet you show; `push` runs every solution
   for you and refuses lessons whose tests don't fail on the template and pass on the solution.

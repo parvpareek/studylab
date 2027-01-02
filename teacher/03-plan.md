@@ -47,8 +47,8 @@ part of a lesson, not a concept.
 - **Prerequisites are what it really needs**, not just what comes before it in the list. f-strings need variables, not sums. A plan where everything
   waits for the one before it can't move on when one thing is hard.
 - **Split what's crowded:** True/False, then `if`; `for`, then `while`. **Skip what isn't needed yet:** a concept comes just before something uses it.
-- **Every 5–8 concepts, let them build something of their own:** a concept with no new ideas, only a loose request ("make a small quiz") that they
-  turn into steps and then a program. Fewer, longer parts are fine here: choose, plan, build, break it, improve it.
+- **Workshops: every 3–5 concepts, something real made from them** (`06-workshop.md`): `{"id": "make.cafe-bill", "kind": "workshop", "can": "what they'll have made", "prereqs": [the skills it mixes]}`. No new ideas in it. Work
+  backwards: from the real thing they came for (`used_for`), to a smaller version, to the first small one. Each uses more skills than the last, and the final one is the target's "Done when". That way every lesson leads to something they want.
 - **Depth** comes from the concept's area. Add a `depth_note` only where a concept needs something different,
   e.g. a prerequisite that something the learner chose deep relies on ("deeper: how data moves through
   functions, because RAG builds on it"). If they keep asking "why?" later, offer to go deeper (update `target.md`).

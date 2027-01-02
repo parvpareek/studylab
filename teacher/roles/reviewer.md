@@ -41,7 +41,9 @@ Look for:
    - **Simple?** Would someone with basic English follow every sentence? Quote hard words, idioms, and any line that brings in
      two new things at once. For a first-time learner, also check `teacher/beginners.md` §4.
    - **Narrow quiz?** Does every question test this part's idea and nothing else?
-11. **Order:** list the parts' questions in sequence. Say where one doesn't follow from the last, or where two parts could swap
+11. **A workshop?** Read `teacher/06-workshop.md`. After the opening, do *you* want the finished thing? Does every step add something they can see? Does the help really fade, or do the steps they do alone still say how?
+   Anything in it they haven't been taught is a *must fix*. For written steps, could two people disagree about whether a `look_for` line is true? Then it's too vague.
+12. **Order:** list the parts' questions in sequence. Say where one doesn't follow from the last, or where two parts could swap
    without anyone noticing.
 
 Return a list, most serious first, each item: `must fix` or `consider`, the item id, the problem in one line, and

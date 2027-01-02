@@ -45,15 +45,15 @@ def look(cur: dict, bank: dict | None = None) -> dict:
     graded = any(k.get("weight") for k in ks.values())
     notes = {
         "no clear 'can'": [i for i, k in ks.items() if not k.get("can") or VAGUE.match(str(k["can"]).strip())],
-        "maybe several skills": [i for i, k in ks.items() if len(needs[i]) >= MANY_NEEDS or len(re.findall(r";|\band\b", str(k.get("can") or ""))) >= 3],
-        "nothing needs it, and it has no weight": [i for i, k in ks.items() if graded and not above[i] and not k.get("weight")],
+        "maybe several skills": [i for i, k in ks.items() if k.get("kind") != "workshop" and (len(needs[i]) >= MANY_NEEDS or len(re.findall(r";|\band\b", str(k.get("can") or ""))) >= 3)],
+        "nothing needs it, and it has no weight": [i for i, k in ks.items() if graded and not above[i] and not k.get("weight") and k.get("kind") != "workshop"],
         "stands on nothing": [i for i in ks if not needs[i] and not above[i]],
         "maybe the same skill twice": twins,
         "questions need both, but there's no link": [[a, b, n] for (a, b), n in pairs.most_common() if n >= TOGETHER],
         "link already there through another skill": [[i, p] for i in ks for p in needs[i] if any(p in under[o] for o in needs[i] if o != p)],
         "many stand on it, and it has no drill": [i for i, n in above.most_common() if n >= max(5, len(ks) // 10) and i not in drilled] if graded else [],
         "real steps that no skill covers": [[f"{q['id']}#{n}", step] for q in bank["questions"] for n, step in enumerate(q.get("missing") or [], 1)],
-        "no question in the bank needs it": [i for i in ks if i not in asked and not any(i in under[a] for a in asked if a in ks)] if len(bank["questions"]) >= ENOUGH else [],
+        "no question in the bank needs it": [i for i in ks if i not in asked and ks[i].get("kind") != "workshop" and not any(i in under[a] for a in asked if a in ks)] if len(bank["questions"]) >= ENOUGH else [],
     }
     past = [q for q in bank["questions"] if q["source"]["kind"] == "past"] if bank["questions"] else []
     tracks = Counter(k.get("track") for k in ks.values())

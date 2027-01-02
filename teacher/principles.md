@@ -14,7 +14,7 @@ A skill is **new → can do it alone → automatic → still there later**. Only
 1. **Something they need next isn't solid** → that skill, again, is the next lesson. Not a note, not a warm-up. From a new angle, and short.
 2. **They learned it and it isn't automatic yet** → easy practice on just that, as much as they need.
 3. **Everything under it is solid** → the next new skill. The one that helps their goal most.
-4. **Several skills are solid** → something that mixes them, up to the real thing they came for.
+4. **Several skills are solid** → a workshop: they join them to make something they want, in the form their goal needs (`06-workshop.md`). Each one is a bit closer to the real thing they came for.
 
 **A hard task is small skills put together.** Make each one solid from the bottom up; putting two together is a skill of its own.
 
@@ -60,6 +60,15 @@ Once the new thing works alone, combine it with older ones. Choose the ones that
 ## 7. Truly useful
 Every part ends with something small they'd recognise from real life: split a bill, check an age, greet someone by name. If nobody would ever
 want the program, find a better one. Say where real software does the same.
+
+**Use it for real.** Something you only practised is soon forgotten, and you don't know when to reach for it. So every few skills, they use several together on one real thing. It's right when:
+- **it's what people do with this in real life,** not a longer exercise;
+- **someone cares about the result,** best of all the learner;
+- **it joins skills** they already have, and nothing in it is new;
+- **it's the right size:** not too easy (the last part they do alone, and have to think), not too hard (they get there in a few tries);
+- **the result tells the truth:** it runs, it adds up, or a reader understands it.
+
+In code that's often a program. In other subjects it's an answer, a decision, a letter or an explanation. What it looks like for each: `subjects.md`. How to make one: `06-workshop.md`.
 
 ## 8. One new thing at a time
 One idea in a part, one step between exercises. When it's hard, take a smaller step. Never add more explanation on top.

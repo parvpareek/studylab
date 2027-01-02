@@ -93,7 +93,7 @@ def _initial_data() -> Path | None:
 configure(_initial_data())
 
 
-METHOD = 5      # raise it when the way of teaching changes enough that running courses should catch up (teacher/update.md)
+METHOD = 6      # raise it when the way of teaching changes enough that running courses should catch up (teacher/update.md)
 
 
 def course_method() -> int:
@@ -203,6 +203,7 @@ def _load_dir(folder: Path, origin: str) -> list:
             print(f"bad content file {p}: {e}", file=sys.stderr, flush=True)
             continue
         if isinstance(m, dict) and m.get("id"):
+            expand_workshop(m)
             expand_checks(m)
             _set_aside_broken(m)
             m["_file"] = str(p)
@@ -412,6 +413,26 @@ def _cases(ch: dict) -> list:
     return ch["cases"] if ch.get("cases") else [{"output": ch["output"]}] if _is_str(ch.get("output")) else []
 
 
+def is_workshop(m) -> bool:
+    """Several solid skills used together to make one real thing, step by step (teacher/06-workshop.md)."""
+    return isinstance(m, dict) and m.get("role") == "workshop"
+
+
+def expand_workshop(m: dict) -> None:
+    """One program grows through the steps: a code step without a `template` starts from the learner's own code so far
+    (here, to check the lesson, from the solution of the step before)."""
+    before = None
+    for _, _, _, ch in iter_challenges(m) if is_workshop(m) else ():
+        if ch.get("kind") == "text":
+            continue
+        if before and "template" not in ch:
+            ch["template"], ch["carries"] = before, True
+        if ch.get("kind") == "own":              # anything that runs is right
+            ch.setdefault("tests", f'print("{PASS_MARKER}")')
+            ch.setdefault("solution", ch.get("template"))
+        before = ch.get("solution") or before
+
+
 def expand_checks(m: dict) -> None:
     """Give every exercise with a plain expected output its hidden tests, its input, and the output shown in its prompt."""
     for _, _, _, ch in iter_challenges(m):
@@ -456,6 +477,8 @@ def _strip_secrets(node) -> None:
             if k == "challenges" and isinstance(v, list):
                 for c in v:
                     if isinstance(c, dict):
+                        if c.get("carries"):
+                            c["template"] = ""           # the page starts from their own code; this was the last step's solution
                         for s in SECRET_CHALLENGE_KEYS:
                             c.pop(s, None)
             _strip_secrets(v)
@@ -568,13 +591,13 @@ COLOR_RE = re.compile(r"^#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$")
 QUIZ_TYPES = ("mcq", "short", "predict", "number", "multi")
 TYPED = ("short", "predict", "number")
 NUMBER_RE = re.compile(r"^-?\d[\d,]*(\.\d+)?(/\d+)?%?$|^-?\.\d+%?$")
-CHALLENGE_KINDS = ("fill", "fix", "write")
+CHALLENGE_KINDS = ("fill", "fix", "write", "text", "own")      # text: written work; own: change it any way you like (both only in a workshop)
 KNOWN_MODULE_KEYS = {
     "id", "track", "order", "title", "subtitle", "minutes", "brief", "quiz", "challenges",
     "track_meta", "explain_prompt", "source", "passMark", "parts", "synthesis", "intro",
     "concepts", "role", "schema_version", "skills",
 }
-LESSON_ROLES = ("lesson", "diagnostic", "review", "capstone")
+LESSON_ROLES = ("lesson", "diagnostic", "review", "capstone", "workshop")
 PART_KEYS = {"id", "order", "title", "subtitle", "minutes", "brief", "quiz", "challenges", "passMark", "connects",
              "concepts", "planned", "words", "trap", "map", "examples", "drill", "check", "ask"}
 INTRO_KEYS = {"title", "subtitle", "minutes", "brief", "goals"}
@@ -642,6 +665,16 @@ def _check_challenge(c, i: int, errs: list, warns: list, prefix: str = ""):
         errs.append(f"{where}: must be an object")
         return
     where = f"{prefix}challenges[{i}] ({c.get('id', '?')})"
+    if c.get("kind") == "text":
+        look = c.get("look_for")
+        errs.extend(f"{where}: missing '{k}'" for k in ("id", "title", "prompt") if not _is_str(c.get(k)))
+        if not (isinstance(look, list) and len(look) >= 2 and all(_is_str(x) for x in look)):
+            errs.append(f"{where}: written work needs 'look_for': two or more things a good answer has, each one they can see for themselves")
+        if "model" in c and not _is_str(c["model"]):
+            errs.append(f"{where}: model (one good answer, shown after theirs) must be text")
+        if "minutes" in c and not (_is_num(c["minutes"]) and c["minutes"] > 0):
+            errs.append(f"{where}: minutes must be a number: only when the real thing has a clock")
+        return
     bad = _bad_checks(c)
     if bad:
         errs.append(f"{where}: {bad}")
@@ -695,6 +728,35 @@ def _warn_range(n: int, rng: tuple, what: str, where: str, warns: list):
         warns.append(f"{where}: {n} {what} (recommended {rng[0]}-{rng[1]})")
 
 
+
+
+WORKSHOP_STEPS = (5, 20)
+
+
+def workshop_rules(m: dict, known: set | None = None) -> list:
+    """What a new workshop is missing (teacher/06-workshop.md). `known`: skills they've been taught; None = can't tell."""
+    out, steps = [], _items(m, "challenges")
+    work = [c for c in steps if c.get("kind") != "own"]
+    alone = [c for c in work if c.get("alone") is True]
+    used = {t for c in work for t in c.get("concepts") or []}
+    if not WORKSHOP_STEPS[0] <= len(steps) <= WORKSHOP_STEPS[1]:
+        out.append(f"{len(steps)} steps (a workshop has {WORKSHOP_STEPS[0]}-{WORKSHOP_STEPS[1]}; something bigger is two workshops)")
+    if "```" not in str(m.get("brief") or ""):
+        out.append("the opening doesn't show the finished thing: put it in a block (a run of the program, the finished page), so they want it")
+    if [c.get("id") for c in work if not c.get("concepts")]:
+        out.append(f"steps without 'concepts': {[c.get('id') for c in work if not c.get('concepts')]}. Without them nobody can see which skill a hard step needs")
+    if len(used) < 2:
+        out.append("it uses fewer than two skills: that is practice, not a mix")
+    if not alone or work[-1] not in alone:
+        out.append("help must fade: the last step they're asked to do is theirs alone (\"alone\": true)")
+    if alone and not any(len(set(c.get("concepts") or [])) > 1 for c in alone):
+        out.append("no step they do alone needs two skills at once, so passing wouldn't show that they can combine them")
+    if any(c.get("hints") for c in alone):
+        out.append("a step they do alone has hints")
+    new = sorted(used - known) if known is not None else []
+    if new:
+        out.append(f"uses skills they haven't been taught: {new}")
+    return out
 
 
 def house_rules(p: dict) -> list:
@@ -897,6 +959,9 @@ def _check_flat_layout(m: dict, errs: list, warns: list):
     _check_unit_lists(m, "", errs, warns)
     if not m.get("quiz") and not m.get("challenges"):
         errs.append("a lesson needs at least one quiz question or challenge")
+    chs = _items(m, "challenges")
+    if not is_workshop(m) and any(c.get("kind") in ("text", "own") for c in chs):
+        errs.append("steps of kind 'text' or 'own' only work in a lesson with \"role\": \"workshop\"")
 
 
 def _unlabelled_blocks(x) -> int:
@@ -1035,6 +1100,10 @@ def _run_one(path: str, c: dict, require_solution: bool, errs: list, warns: list
     cid = c.get("id", "?")
     where = f"{path} ({cid})"
     res = run_challenge(c["template"], c)
+    if c.get("kind") == "own":
+        if not res["passed"]:
+            errs.append(f"{where}: the program so far doesn't run here: {error_summary(res)} (does it need 'stdin'?)")
+        return
     if log:
         log(f"  {cid}: template + tests -> {'PASS' if res['passed'] else 'fail'} ({res['elapsed_ms']} ms)")
     if res["passed"]:
@@ -1066,6 +1135,7 @@ def validate_module(m, require_solution: bool = False, run_code: bool = True, ot
     if not isinstance(m, dict):
         return ["lesson must be a JSON object"], warns
     m = copy.deepcopy(m)
+    expand_workshop(m)
     expand_checks(m)
     _check_top(m, errs, warns)
     _check_concepts(m, errs, warns)
@@ -1102,6 +1172,7 @@ EVENT_TYPES = {
     "test_finished", "drill_finished",            # a timed test; a round of a speed drill
     "word_answer",                                # typed a word on the My words page
     "set_aside",                                  # left an exercise for later; it comes back in Reviews
+    "work",                                       # a written step of a workshop: their text, and what they think it has
     "hint_opened",                                # learner opened a challenge's hints
 }
 FEEL_RATINGS = ("too_easy", "just_right", "too_fast", "too_hard")

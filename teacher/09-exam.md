@@ -114,6 +114,8 @@ Ready-made: `teacher/templates/drills-arithmetic.json` (change `concept` to your
 - **Understand first, then fast.** Why 1/8 is 12.5% before drilling it. **Accuracy before speed.**
 - One small skill per drill, and only drills the exam needs. Not everything is a drill: judging an argument isn't.
 
+**Joining skills** before timed tests: a workshop (`06-workshop.md`). For written papers it's the main way to practise: one whole answer, built slowly, then a new question with the clock.
+
 ## 5. Tests, and what to do with them
 
 Section tests from the first few skills on (the app uses only open questions). Full tests once most heavy skills are ready, then regularly.

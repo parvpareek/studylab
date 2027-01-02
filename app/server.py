@@ -34,6 +34,7 @@ OUTBOX_KINDS = {"request_next", "question"}
 APP = core.app_version()          # the code this process started with; `labctl` compares it after an update
 LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1"}
 MAX_NOTE = 4000
+STUCK_RUNS = 5                    # tries on one workshop step before the page offers a way through (also in index.html)
 
 
 def handle_run(data: dict) -> tuple[int, dict]:
@@ -61,6 +62,8 @@ def handle_run(data: dict) -> tuple[int, dict]:
         "error": core.error_summary(res), **({"mode": "review"} if data.get("mode") == "review" else {}),
     })
     res["attempt"] = attempt
+    if core.is_workshop(mod) and not res["passed"] and attempt >= STUCK_RUNS and ch.get("solution"):
+        res["way"] = ch["solution"]      # the next step needs this one, so nobody gets stuck here for good
     return 200, res
 
 

@@ -7,6 +7,7 @@
     "Read and review my team's Python code confidently"
   ],
   "why": "Joined a team whose tooling is all Python; I'm a JavaScript developer.",
+  "used_for": "Small tools my team runs every day, and code reviews at work",
   "background": {
     "level": "some",
     "notes": "3 years of JavaScript. Did a Python tutorial once. Comfortable with git and the terminal."

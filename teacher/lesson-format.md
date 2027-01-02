@@ -44,4 +44,10 @@ The short version. `docs/PROTOCOL.md` has every field; you rarely need it. A fin
 - `"must_use": ["int("]`: only when the output can't tell.
 - `"tests"`: Python that prints `TESTS PASSED`, for functions they define.
 
+**A workshop** (`06-workshop.md`): `"role": "workshop"`, `brief`, and its steps in `challenges`, without parts. A step is an exercise as above, and:
+- `concepts` on every step; `"alone": true` on the last ones (no hints);
+- no `template` after the first code step: the box opens with their own program so far. `solution` is the whole program up to that step;
+- `"kind": "text"`, written work: `prompt`, `look_for` (things to check, two or more), `model` (one good answer, shown after theirs), `minutes` if the real thing has a clock;
+- `"kind": "own"`: change it any way they like; anything that runs is right. `stdin` if the program asks for something.
+
 **The synthesis:** `title`, `brief` (short), `quiz` (5–8), `challenges` (2–3). Tag every question and exercise with `concepts`.

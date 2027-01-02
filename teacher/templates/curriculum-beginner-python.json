@@ -248,6 +248,22 @@
       "modules": []
     },
     {
+      "id": "make.cafe-bill",
+      "kind": "workshop",
+      "title": "Workshop: a café bill that splits itself",
+      "track": "PY",
+      "prereqs": [
+        "py.lists",
+        "py.if",
+        "py.f-strings",
+        "py.numbers-types"
+      ],
+      "can": "Make a program that adds up an order, takes off a discount and splits the bill",
+      "words": [],
+      "status": "todo",
+      "modules": []
+    },
+    {
       "id": "py.for",
       "title": "Repeating for each item: for and range",
       "track": "PY",
@@ -284,7 +300,10 @@
       "title": "Build something of your own: one small program from a loose idea",
       "track": "PY",
       "prereqs": [
-        "py.while"
+        "py.while",
+        "py.for",
+        "py.if",
+        "py.f-strings"
       ],
       "can": "Turn \"make a small quiz\" into steps, then a working program, alone",
       "words": [
@@ -293,7 +312,8 @@
         "test"
       ],
       "status": "todo",
-      "modules": []
+      "modules": [],
+      "kind": "workshop"
     },
     {
       "id": "py.functions",
@@ -614,7 +634,8 @@
       "can": "Plan, build, test and explain an API of their own",
       "words": [],
       "status": "todo",
-      "modules": []
+      "modules": [],
+      "kind": "workshop"
     }
   ]
 }

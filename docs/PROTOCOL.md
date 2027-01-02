@@ -59,7 +59,7 @@ A lesson is one JSON object. **Bold** fields are required.
 | `track_meta` | object | `{"name": "Articulation", "color": "#38bdf8", "blurb": "optional"}`. Creates the track if `track` is unknown. `color` must be `#rgb` or `#rrggbb`. |
 | `explain_prompt` | string | No longer used; ignored. |
 | `concepts` | string[] | Curriculum concept ids this lesson teaches. Also allowed on parts, questions and challenges; the most specific tag wins. Drives `labctl mastery`. Unknown ids are warnings. |
-| `role` | string | `lesson` (default), `diagnostic` (placement check: no review, no pass/fail), `review` (reinforcement or an answer to a question), `capstone`. |
+| `role` | string | `lesson` (default), `diagnostic` (placement check: no review, no pass/fail), `review` (reinforcement or an answer to a question), `capstone`, `workshop` (flat: its `challenges` are the steps of one thing that grows; see "Workshop" below). |
 | `schema_version` | number | `1`. |
 | `source` | object | `{"generated_by": "<your harness>", "created_at": "<ISO-8601 UTC>", "reason": "<why this lesson, why now, in one line>"}`. Bump `created_at` on `--replace` to re-show the banner. |
 
@@ -109,6 +109,17 @@ spaces"), and run the snippet yourself to confirm the answer.
 | `hints` | string[] | Revealed on demand; opening them logs `hint_opened`. |
 | `stdin` | string | Optional. What the program's `input()` reads during the tests (lines separated by `\n`). Without it, `input()` gets nothing and raises `EOFError`. |
 | `timeout` | number | Seconds, max 10. Default 5. |
+
+**Workshop** (`"role": "workshop"`, guide: `teacher/06-workshop.md`). Flat, one lesson. Differences for its `challenges`:
+
+| Field | Notes |
+|---|---|
+| `template` | Required on the first code step. Left out on later ones: the page opens with the learner's own program from the step before, and `validate` checks that the step before's `solution` doesn't pass yet. |
+| `alone` | `true`: no help. The last step (before an `own` one) must have it, and one of them needs two or more `concepts`. |
+| `"kind": "own"` | Needs no check. Right if it was changed and runs. |
+| `"kind": "text"` | Written work, no code. **`look_for`**: 2+ strings the learner ticks. `model`: markdown, shown after they send theirs. `minutes`: number. Sent as a `work` event: `text`, `ticked` (positions), `seconds`. |
+
+Steps open in order. After 5 runs without passing, `/api/run` also returns `way` (the step's solution). Using it logs `hint_opened` with `way: true`. The last step logs `lesson_finished`.
 
 **Simple checks.** For a program that prints, say what it must print; the app makes the hidden tests, the friendly messages and the
 "must print exactly this" screen in the prompt. Don't repeat the output in the prompt.
@@ -250,7 +261,7 @@ originals, and it starts `parts: {}` and `synthesis: {}` at zero. The overview s
 ./labctl assess <concept>... --note T [--by tutor|examiner]      # record what a chat check showed
 ./labctl concept <concept>... --status todo|active|mastered|tested_out|skipped   # set status in the curriculum
 ./labctl outbox [--done FILE]... [--done-all]                     # learner messages; mark handled
-./labctl journal <action> "<why>"                                 # onboard|diagnose|plan|author|adapt|grade|answer|note
+./labctl journal <action> "<why>"                                 # onboard|diagnose|plan|author|workshop|adapt|grade|answer|note
 ```
 
 `push` refuses to overwrite an existing lesson unless you pass `--replace` (the learner's progress is
@@ -349,7 +360,8 @@ lesson that owns the question or challenge, even during spaced review.
 | `test_finished` | `name, score, max, right, wrong, skipped, partly, lost_to_wrong, sections, skipped_ids, slow_ids` | A timed test. Its answers are also logged as `answer` with `mode: "test"` and `seconds`. |
 | `word_answer` | `word, correct, given, hint, picked` | The learner found a word from its meaning (picked from choices, or typed) on the **My words** page. `labctl words` counts them. |
 | `set_aside` | `lesson_id, challenge_id, runs`, optional `part_id` | The learner left an exercise for later (offered after 5 runs, one per part). The part can finish; the exercise comes back in Reviews. |
-| `hint_opened` | `lesson_id, challenge_id`, optional `part_id` | The learner opened a challenge's hints. |
+| `hint_opened` | `lesson_id, challenge_id`, optional `part_id`, `way` | The learner opened a challenge's hints, or (`way: true`) a workshop step's solution. |
+| `work` | `lesson_id, challenge_id, text, ticked, seconds` | A written workshop step. `next` hands it to the tutor to read (`workshops` in `adapt`). |
 | `feedback` | `lesson_id, signal` (`harder`\|`easier`) | only in old logs (no longer written); read as `too_easy`/`too_hard` |
 | `request_next` | `note`, optional `lesson_id` | "Ask for something" / "Ask for the next one" |
 | `intro_read` | `lesson_id` | "Start Part 1 →" on the intro (first time) |

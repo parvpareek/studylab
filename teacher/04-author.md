@@ -82,7 +82,8 @@ further ahead only if you rarely run.
 
 - **Lesson with parts** (intro, small parts, 1–3 mix parts, synthesis): the normal case, also for relearning something.
 - **Flat lesson** (`"role": "review"`): an answer to a question, or a mixed check (§6). Never a new topic.
-- **Project** (`"role": "capstone"`, or a "build something" concept): a loose request they turn into steps, then a program. Few, longer parts.
+- **Workshop** (`"role": "workshop"`): several solid skills joined to make one real thing. Its own guide: `06-workshop.md`.
+- **Project** (`"role": "capstone"`): a loose request they turn into steps, then a program, alone. Few, longer parts. After a few workshops.
 
 **Rusty learners** get the same small parts, faster: open with "what would this print?", keep what they know short, write code sooner.
 

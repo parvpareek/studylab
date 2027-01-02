@@ -17,6 +17,8 @@ changed if warranted, messages handled, and **a journal line with action `adapt`
 
 `./labctl report --since <date>` has the full detail if you need it.
 
+`workshops` in `next --json`? It shows whether they can join their skills, and it may hold written work that waits for your answer: `06-workshop.md`, "Afterwards".
+
 ## 2. Find the mistakes to avoid
 
 The wrong answer tells you what they think. For each one in `labctl mistakes`:

@@ -143,6 +143,11 @@
   .option.correct .letter{color:var(--good)} .option.wrong .letter{color:var(--bad)}
   .answer-input,.answer-area,:is(#code-editor,#redo-editor){width:100%; background:var(--bg); color:var(--text); border:1px solid var(--line2); border-radius:8px; padding:12px 14px; font-family:inherit; font-size:16px; line-height:1.5}
   .answer-area{min-height:120px; resize:vertical}
+  .answer-area.work{min-height:260px} .answer-area[readonly]{background:var(--soft)}
+  .look-for{border:1px solid var(--line); border-radius:10px; padding:10px 18px; margin:16px 0} .look-for legend{font-weight:600; padding:0 6px}
+  .look-for label{display:flex; gap:10px; align-items:baseline; padding:6px 0; cursor:pointer}
+  .made{white-space:pre-wrap; background:var(--soft); border:1px solid var(--line); border-radius:8px; padding:14px 18px}
+  .step:disabled{opacity:.45; cursor:default}
   .answer-input:focus,.answer-area:focus,:is(#code-editor,#redo-editor):focus{outline:none; border-color:var(--blue); box-shadow:0 0 0 3px var(--blue-soft)}
   .hint-error{color:var(--bad); font-size:15px; margin-top:10px}
   .feedback{border-radius:10px; padding:14px 18px; margin-top:18px}
@@ -924,6 +929,7 @@ function finishIntro(mid){
 function continueModule(mid){
   const m = moduleById(mid);
   if(!m) return;
+  if(isWorkshop(m)){ openModule(mid, stats(m).briefRead ? "code" : "learn"); return; }
   if(!isParts(m)){ startModuleQuiz(mid); return; }
   const pp = partsProgress(m);
   if(pp.hasIntro && !pp.introRead){ openModule(mid); return; }
@@ -945,7 +951,8 @@ function markBriefRead(){
   if(!us.briefRead) logEvent("brief_read", Object.assign({ lesson_id: u.m.id }, u.kind === "part" ? { part_id: u.id } : {}));
   us.briefRead = true; markActivity(); saveState();
   checkCompletion(u);
-  S.tab = "quiz"; render(true);
+  S.tab = u.quiz.length || !isWorkshop(u.m) ? "quiz" : "code"; if(S.tab === "code") pickChallenge(u);
+  render(true);
 }
 function startModuleQuiz(mid){
   const m = moduleById(mid); if(!m) return;
@@ -1126,7 +1133,7 @@ function renderLearn(u){
   const skip = u.kind === "part" && !u.check && u.quiz.length && !unitState(u).briefRead ? `<p class="skip-row">Know this already? <button class="link" onclick="markBriefRead()">Try the quiz now</button></p>` : "";
   if(pausesLeft(u)) return `${skip}<article class="prose">${briefHtml(u)}</article>`;
   return `${skip}<article class="prose">${briefHtml(u)}</article>${u.kind === "part" ? examplesHtml(u) : ""}${u.trap ? `<section class="trap"><h2>Common mistake</h2>${trapHtml(u.trap, !u.challenges.length)}</section>` : ""}${partMap(u)}${words}${connects}
-    <div class="learn-foot"><button class="btn primary" onclick="markBriefRead()">${u.check ? "Start the check" : "Go to the quiz"}</button></div>`;
+    <div class="learn-foot"><button class="btn primary" onclick="markBriefRead()">${u.check ? "Start the check" : isWorkshop(u.m) && !u.quiz.length ? "Start making it" : "Go to the quiz"}</button></div>`;
 }
 function renderQuiz(u){
   const m = u.m, pid = u.kind === "flat" ? null : u.partId;
@@ -1294,6 +1301,71 @@ function renderQuizSummary(){
   </div>${u && u.kind === "synthesis" && unitProgress(u, unitState(u)).complete ? renderSynthesisSummary(u.m) : ""}`;
 }
 
+/* ---------- workshops: one real thing, made step by step from skills they already have ---------- */
+function isWorkshop(m){ return !!m && m.role === "workshop"; }
+function stepPassed(us, c){ return !!((us.challenges || {})[c.id] || {}).passed; }
+/* What a box starts with: what they typed here before, or the given start, or (in a workshop) their own program so far. */
+function startCode(u, ch){
+  if(!ch.carries) return ch.template || "";
+  const us = unitState(u), before = u.challenges.slice(0, u.challenges.indexOf(ch)).reverse().find(c => c.kind !== "text" && stepPassed(us, c));
+  return before ? goodCode(us.challenges[before.id]) : "";
+}
+function madeCode(u){ const us = unitState(u), last = u.challenges.slice().reverse().find(c => c.kind !== "text" && stepPassed(us, c)); return last ? goodCode(us.challenges[last.id]) : ""; }
+function goodCode(c){ return c.good || c.code || ""; }     // what worked, even if they typed on afterwards
+/* The last step passed: it's finished, without another button to press. */
+function workshopDone(u){
+  const us = unitState(u, true);
+  if(!isWorkshop(u.m) || us.finishedAt || !u.challenges.every(c => stepPassed(us, c))) return;
+  us.finishedAt = new Date().toISOString(); logEvent("lesson_finished", { lesson_id: u.m.id });
+}
+function takeWay(cid){
+  const u = curUnit(), c = ensureChallenge(unitState(u, true), cid);
+  c.code = S.run.output.way; c.hint = true; S.run = null;
+  logEvent("hint_opened", { lesson_id: u.m.id, challenge_id: cid, way: true });
+  saveState(); render();
+}
+function onWork(v){ ensureChallenge(unitState(curUnit(), true), S.challengeId).code = v; saveState(); }
+function workWritten(){
+  const u = curUnit(), ch = u.challenges.find(c => c.id === S.challengeId), c = ensureChallenge(unitState(u, true), ch.id);
+  if(!String(c.code || "").trim()){ flash("Write something first"); return; }
+  if(c.seconds == null) c.seconds = Math.round((activeNow() - S.workFrom.at) / 1000);
+  c.looking = true; c.ticked = c.ticked || []; saveState(); render();
+}
+function workTick(i){ const c = ensureChallenge(unitState(curUnit(), true), S.challengeId); c.ticked = toggleIn(c.ticked, i); saveState(); render(); }
+function workEdit(){ const c = ensureChallenge(unitState(curUnit(), true), S.challengeId); c.looking = false; saveState(); render(); }
+function workSend(){
+  const u = curUnit(), ch = u.challenges.find(c => c.id === S.challengeId), c = ensureChallenge(unitState(u, true), ch.id);
+  c.passed = true; c.looking = false; c.sent = c.code; c.attempts = (c.attempts || 0) + 1;
+  logEvent("work", { lesson_id: u.m.id, challenge_id: ch.id, text: String(c.code).slice(0, MAX_WORK), ticked: c.ticked, seconds: c.seconds });
+  workshopDone(u); markActivity(); saveState(true); render();
+}
+const MAX_WORK = 9000;   // characters kept for the tutor; one event holds 20 kB
+function workHtml(u, ch, c){
+  if(!S.workFrom || S.workFrom.id !== ch.id) S.workFrom = { id: ch.id, at: activeNow() };
+  const n = (String(c.code || "").match(/\S+/g) || []).length, same = c.passed && c.sent === c.code;
+  return `<label class="field-label" for="work-area">Your work</label>
+    <textarea id="work-area" class="answer-area work" rows="12" maxlength="${MAX_WORK}" ${c.looking ? "readonly" : ""} oninput="onWork(this.value)">${esc(c.code || "")}</textarea>
+    ${ch.minutes ? `<p class="sub">In the real thing you get about ${ch.minutes} minutes.${c.seconds ? ` This took you ${Math.max(1, Math.round(c.seconds / 60))}.` : ""}</p>` : ""}
+    ${c.looking ? `<fieldset class="look-for"><legend>Read it once more. What does it have?</legend>${ch.look_for.map((x, i) =>
+        `<label><input type="checkbox" ${c.ticked.includes(i) ? "checked" : ""} onchange="workTick(${i})"><span>${inline(x)}</span></label>`).join("")}</fieldset>
+      <div class="code-actions"><button class="btn primary" onclick="workSend()">Send it to my tutor</button><button class="btn ghost" onclick="workEdit()">Make it better first</button></div>`
+      : `<div class="code-actions">${same ? "" : `<button class="btn primary" onclick="workWritten()">${c.passed ? "Check it again" : "I've written it"}</button>`}</div>`}
+    ${c.passed && ch.model && !c.looking ? `<section class="words"><h2>One good answer</h2><p class="sub">Yours can be different and just as good. What does this one do that yours doesn't?</p><div class="prose">${md(ch.model)}</div></section>` : ""}`;
+}
+function copyMade(){ navigator.clipboard.writeText(madeCode(curUnit())).then(() => flash("Copied"), () => flash("Select the code and copy it by hand")); }
+function renderMade(m){
+  const u = unitOf(m, null), us = unitState(u), code = madeCode(u), work = u.challenges.filter(c => c.kind === "text" && stepPassed(us, c));
+  return `<div class="card"><h2>You made this</h2>
+    <p class="sub">${esc(m.title)}, ${u.challenges.length} steps.${work.length ? " Your tutor reads what you wrote and tells you what to work on next." : ""}</p>
+    ${code ? `${codeHtml(code)}<div class="quiz-actions"><button class="btn" onclick="copyMade()">Copy my program</button></div>` : ""}
+    ${work.map(c => `<h3>${esc(c.title)}</h3><div class="made">${esc(us.challenges[c.id].sent || "")}</div>`).join("")}
+    ${feelRow(u)}
+    <div class="wrap-section"><h3>Next</h3><div class="quiz-actions">
+      <button class="btn primary" onclick="goHome()">Back to Today</button>
+      <button class="btn ghost" onclick="openRequest('${m.id}')">I'd like to make something else</button></div></div>
+  </div>`;
+}
+
 /* ---------- code challenges ---------- */
 function setChallenge(cid){
   S.challengeId = cid; S.run = null; render();
@@ -1313,21 +1385,23 @@ function renderCode(u){
   S.challengeId = ch.id;
   const p = unitState(u, true);
   const c = ensureChallenge(p, ch.id);
-  const code = c.code || ch.template || "";
+  const shop = isWorkshop(u.m), noun = shop ? "Step" : "Exercise";
+  const code = c.code || startCode(u, ch);
   const out = (S.run && S.run.challengeId === ch.id) ? S.run : null;
   const cs = codeState(u, p), todo = x => x !== ch && cs.open.includes(x);
   const nextCh = chs.slice(chs.indexOf(ch) + 1).find(todo) || chs.find(todo);   // forward first, then the ones skipped
   const isDone = x => !!(p.challenges[x.id] && p.challenges[x.id].passed);
-  const steps = chs.length > 1 ? `<div class="steps"><span>Exercise ${chs.indexOf(ch) + 1} of ${chs.length}</span>${chs.map((x, i) =>
-    `<button class="step ${x === ch ? "active" : ""} ${isDone(x) ? "done" : cs.extra.includes(x) ? "extra" : ""}" onclick="setChallenge('${x.id}')" title="${escAttr(x.title)}"
-      aria-label="Exercise ${i + 1}: ${escAttr(x.title)}${isDone(x) ? ", done" : cs.extra.includes(x) ? ", extra practice" : cs.later.includes(x) ? ", left for later" : ""}" ${x === ch ? 'aria-current="step"' : ""}>${isDone(x) ? "✓" : i + 1}</button>`).join("")}</div>${cs.extra.length && !c.passed && cs.extra.includes(ch) ? `<p class="sub step-note">Extra practice. You already have this, so it's up to you.</p>` : ""}` : "";
+  const steps = chs.length > 1 ? `<div class="steps"><span>${noun} ${chs.indexOf(ch) + 1} of ${chs.length}</span>${chs.map((x, i) =>
+    `<button class="step ${x === ch ? "active" : ""} ${isDone(x) ? "done" : cs.extra.includes(x) ? "extra" : ""}" onclick="setChallenge('${x.id}')" ${shop && x !== ch && !isDone(x) && x !== cs.open[0] ? "disabled" : ""} title="${escAttr(x.title)}"
+      aria-label="${noun} ${i + 1}: ${escAttr(x.title)}${isDone(x) ? ", done" : cs.extra.includes(x) ? ", extra practice" : cs.later.includes(x) ? ", left for later" : ""}" ${x === ch ? 'aria-current="step"' : ""}>${isDone(x) ? "✓" : i + 1}</button>`).join("")}</div>${cs.extra.length && !c.passed && cs.extra.includes(ch) ? `<p class="sub step-note">Extra practice. You already have this, so it's up to you.</p>` : ""}` : "";
   const canLeave = u.kind !== "flat" && !c.passed && !c.later && (c.attempts || 0) >= STUCK_RUNS && !cs.later.length;
   const hintsOpen = !!S.hintOpen[ch.id];
   return `${steps}
     <div class="code-card">
       <h2 class="code-head">${esc(ch.title)}</h2>
+      ${ch.alone && !c.passed ? `<p class="sub">This one is all yours. You have everything you need.</p>` : ""}
       <div class="ch-prompt">${md(ch.prompt || "", true)}</div>
-      <label class="field-label" for="code-editor">Your code</label>
+      ${ch.kind === "text" ? workHtml(u, ch, c) : `<label class="field-label" for="code-editor">${ch.carries ? "Your program so far" : "Your code"}</label>
       <textarea id="code-editor" rows="${Math.min(22, Math.max(4, code.split("\n").length + 2))}" spellcheck="false" autocapitalize="off" autocorrect="off" oninput="onCodeInput(this.value)" onkeydown="codeKey(event)">${esc(code)}</textarea>
       <div class="code-actions">
         <button class="btn primary" onclick="runCode()" ${out && out.running ? "disabled" : ""}>${out && out.running ? "Running…" : "Run my code"}</button>
@@ -1337,16 +1411,18 @@ function renderCode(u){
       </div>
       ${hintsOpen && (ch.hints || []).length ? `<div class="hints"><ul>${ch.hints.map(h => `<li>${inline(h)}</li>`).join("")}</ul></div>` : ""}
       ${runResultHtml(out)}
-      ${c.later && !c.passed || out && out.output && out.output.passed ? `<div class="pass-note">
-          <span>${c.later && !c.passed ? "Left for later. It comes back in Reviews, when your mind is fresh." : nextCh ? `${chs.filter(isDone).length} of ${chs.length} done${cs.extra.length ? ". You have this, so we skip the repeats" : ""}`
-            : cs.extra.length || cs.later.length ? "You finished the code for this part." : chs.length > 1 ? `You solved all ${chs.length}!` : "You finished the code for this part."}</span>
+      ${out && out.output && out.output.way ? `<div class="hints"><p>This one is hard. You can look at one way to do it, then run it and go on.</p><button class="btn small" onclick="takeWay('${ch.id}')">Show me a way</button></div>` : ""}`}
+      ${c.later && !c.passed || ch.kind === "text" && c.passed && !c.looking || out && out.output && out.output.passed ? `<div class="pass-note">
+          <span>${c.later && !c.passed ? "Left for later. It comes back in Reviews, when your mind is fresh." : nextCh ? `${shop ? "Step " : ""}${chs.filter(isDone).length} of ${chs.length} done${cs.extra.length ? ". You have this, so we skip the repeats" : ""}`
+            : shop ? "That was the last step. It's finished!" : cs.extra.length || cs.later.length ? "You finished the code for this part." : chs.length > 1 ? `You solved all ${chs.length}!` : "You finished the code for this part."}</span>
           ${nextCh
-            ? `<button class="btn primary small" onclick="setChallenge('${nextCh.id}')">Next exercise</button>`
+            ? `<button class="btn primary small" onclick="setChallenge('${nextCh.id}')">${shop ? "Next step" : "Next exercise"}</button>`
+            : shop ? `<button class="btn primary small" onclick="finishLesson()">See what you made</button>`
             : u.kind === "flat" ? `<button class="btn primary small" onclick="finishLesson()">Finish lesson</button>`
             : codeDoneActions(u)}
         </div>` : ""}
     </div>
-    ${u.kind === "flat" ? `<div class="learn-foot"><button class="btn ghost" onclick="finishLesson()">Finish lesson</button></div>` : ""}`;
+    ${u.kind === "flat" && !shop ? `<div class="learn-foot"><button class="btn ghost" onclick="finishLesson()">Finish lesson</button></div>` : ""}`;
 }
 /* One line on how it went, why it failed in plain words, then the learner's own output on a screen. */
 function runResultHtml(out){
@@ -1403,6 +1479,7 @@ async function runCode(){
   const ch = u.challenges.find(x => x.id === S.challengeId); if(!ch) return;
   const el = document.getElementById("code-editor");
   const code = el ? el.value : "";
+  if(ch.kind === "own" && code.trim() === startCode(u, ch).trim()){ flash("Change something first. Anything you like"); return; }
   const c = ensureChallenge(unitState(u, true), ch.id);
   c.code = code; saveState();
   S.run = { challengeId: ch.id, running: true, output: null, passed: false };
@@ -1417,9 +1494,9 @@ async function runCode(){
     res = { error: "Could not reach the runner: " + String(e) };
   }
   if(!res.error) c.attempts = (c.attempts || 0) + 1;   // a run that never happened isn't a try
-  if(res && res.passed) c.passed = true;
+  if(res && res.passed){ c.passed = true; c.good = code; }
   S.run = { challengeId: ch.id, running: false, output: res, passed: !!(res && res.passed) };
-  if(res && res.passed) checkCompletion(u);
+  if(res && res.passed){ checkCompletion(u); workshopDone(u); }
   markActivity(); saveState(true);
   render();
 }
@@ -1427,7 +1504,7 @@ function resetCode(){
   const u = curUnit(); if(!u) return;
   const ch = u.challenges.find(x => x.id === S.challengeId); if(!ch) return;
   const c = ensureChallenge(unitState(u, true), ch.id);
-  c.code = ch.template || ""; S.run = null; saveState(); render();
+  c.code = startCode(u, ch); S.run = null; saveState(); render();
 }
 
 /* ---------- lesson wrap-up ---------- */
@@ -1458,6 +1535,7 @@ function feelRow(u){
     </div>`;
 }
 function renderFinish(m){
+  if(isWorkshop(m)) return renderMade(m);
   const st = stats(m);
   const levelNote = st.complete
     ? "You finished every step of this lesson."
@@ -1893,6 +1971,7 @@ function lessonStatus(m){
   const st = stats(m);
   if(st.complete || moduleFinished(m)) return `<span class="ok">Finished ✓</span>`;
   if(!(S.state.modules[m.id] || {}).startedAt) return "Not started";
+  if(isWorkshop(m)) return `${st.passedCh} of ${st.chCount} steps done`;
   return st.parts ? `${st.parts.partsDone} of ${st.parts.partsTotal} parts done` : "Started";
 }
 function upNextHtml(m){
@@ -1910,7 +1989,7 @@ function upNextHtml(m){
     ${pp ? `<div class="bar" role="img" aria-label="${pp.partsDone} of ${pp.partsTotal} parts done"><i style="width:${st.pct}%"></i></div>` : `<div class="quiz-actions"></div>`}
     <div class="card-actions">${waiting
       ? `<button class="btn primary" onclick="openRequest('${m.id}')">I'm ready for more</button><button class="btn ghost" onclick="openModule('${m.id}')">See all parts</button>`
-      : `<button class="btn primary" onclick="${pp && begun ? "continueModule" : "openModule"}('${m.id}')">${begun ? "Continue" : "Start"}</button>`}</div>
+      : `<button class="btn primary" onclick="${(pp || isWorkshop(m)) && begun ? "continueModule" : "openModule"}('${m.id}')">${begun ? "Continue" : "Start"}</button>`}</div>
   </section>`;
 }
 function renderHome(){
@@ -1980,16 +2059,17 @@ function mainHtml(){
       if(S.partId) return renderUnitPage(m, S.partId);
       return renderModuleOverview(m);
     }
-    const fu = unitOf(m, null);
+    const fu = unitOf(m, null), shop = isWorkshop(m);
     return `<div class="crumbs"><button class="link" onclick="goHome()">Today</button></div>
       <header class="mod-head">
         <h1>${esc(m.title)}</h1>
         <p class="sub">${inline(m.subtitle || "")}</p>
       </header>
       <div class="tabs">
-        <button class="tab ${S.tab === "learn" ? "active" : ""}" onclick="setTab('learn')">Learn</button>
-        <button class="tab ${S.tab === "quiz" ? "active" : ""}" onclick="setTab('quiz')">Quiz</button>
-        ${(m.challenges || []).length ? `<button class="tab ${S.tab === "code" ? "active" : ""}" onclick="setTab('code')">Code</button>` : ""}
+        <button class="tab ${S.tab === "learn" ? "active" : ""}" onclick="setTab('learn')">${shop ? "What you'll make" : "Learn"}</button>
+        ${shop && !fu.quiz.length ? "" : `<button class="tab ${S.tab === "quiz" ? "active" : ""}" onclick="setTab('quiz')">Quiz</button>`}
+        ${(m.challenges || []).length ? `<button class="tab ${S.tab === "code" ? "active" : ""}" onclick="setTab('code')">${shop ? "Make it" : "Code"}</button>` : ""}
+        ${shop && moduleFinished(m) ? `<button class="tab ${S.tab === "finish" ? "active" : ""}" onclick="setTab('finish')">What you made</button>` : ""}
       </div>
       <section class="tab-body">
         ${S.tab === "learn" ? renderLearn(fu) : S.tab === "quiz" ? renderQuiz(fu) : S.tab === "finish" ? renderFinish(m) : renderCode(fu)}
