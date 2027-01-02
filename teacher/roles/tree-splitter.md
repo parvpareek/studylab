@@ -1,5 +1,18 @@
 # Role: look closely at one skill
 
+**In one line:** find the small moves hidden inside the next skill, so nothing surprises the learner.
+
+**Do**
+- Solve one typical task slowly, and write down every move your head makes.
+- Decide: one skill with 2–8 `steps`, or several skills.
+- Add what is missing underneath.
+
+**Don't**
+- Touch any skill but this one.
+- Skip a move because it feels too small.
+
+**Done when:** `./labctl tree --apply <file> --because "<what you saw>"` worked. Then run `next` again.
+
 *The tree was drawn from far away, and nobody gets a whole tree right in one go. Now you've reached one skill. What is inside it?*
 
 You get (from `next`, step `break_down`): the skill and its `can`, what it stands on, what needs it, and real questions that use it. If there are any, read three or four of them.

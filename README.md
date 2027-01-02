@@ -101,7 +101,7 @@ This is an early version.
 | Path | What |
 |---|---|
 | `AGENTS.md` | entry point for the agent (Claude Code reads it via `CLAUDE.md`) |
-| `teacher/` | playbooks (`00-loop` … `08-check`), pacing guidance, beginners, roles, templates |
+| `teacher/` | principles, one short guide per step, `more/` (details), `templates/` (finished examples), `roles/` (jobs for helper agents) |
 | `docs/PROTOCOL.md` | lesson JSON format, events, state, HTTP API |
 | `app/` | the web app and `labctl` (Python standard library only) |
 | `packs/` | ready-made lesson packs: `./labctl pack list` |

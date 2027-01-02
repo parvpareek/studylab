@@ -597,7 +597,7 @@ KNOWN_MODULE_KEYS = {
     "track_meta", "explain_prompt", "source", "passMark", "parts", "synthesis", "intro",
     "concepts", "role", "schema_version", "skills",
 }
-LESSON_ROLES = ("lesson", "diagnostic", "review", "capstone", "workshop")
+LESSON_ROLES = ("lesson", "diagnostic", "review", "workshop", "capstone")      # capstone: only in older courses; now a workshop
 PART_KEYS = {"id", "order", "title", "subtitle", "minutes", "brief", "quiz", "challenges", "passMark", "connects",
              "concepts", "planned", "words", "trap", "map", "examples", "drill", "check", "ask"}
 INTRO_KEYS = {"title", "subtitle", "minutes", "brief", "goals"}

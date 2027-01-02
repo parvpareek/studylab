@@ -9,7 +9,7 @@ need is in the course folder, and `./labctl next` tells you what to do.
 
 They say things like "let's continue", "I want to get better at writing too" or "how am I doing?". You run every command.
 Never ask them to run one, pick a port, restart something or edit a file. The exception is their own code: writing
-it in real files and running it in a terminal is part of what they're learning (`teacher/beginners.md` §3).
+it in real files and running it in a terminal is part of what they're learning (`teacher/more/python-beginners.md`).
 
 **Which course?** Run `./labctl courses`. If what they said names a subject, use that course. If it's a subject with no
 course yet, start one ("First run" below). If it's just "let's continue", take the only course, or else ask which one,
@@ -22,42 +22,42 @@ this folder, so nothing of theirs is touched. If the pull fails, tell them what 
 
 ## Every session
 
-1. `./labctl brief`. Everything you know about this learner: target, profile, what you've noticed, open mistakes,
-   your recent decisions, what they did since last time, and flags worth a look.
-2. `./labctl next`. It prints one step and the playbook that covers it.
-3. Read that playbook in `teacher/` and do what it says.
-4. Record the decision: `./labctl journal <action> "<what you decided and why>"`.
-5. Repeat from 2 until the step is `wait`. When the learner is here, run the session in `teacher/00-loop.md`
-   (open with 2–3 options for today, warm-up, main, close).
+1. `./labctl brief`: who they are, what happened last time, your open decisions.
+2. `./labctl next`: **one** step, why, and its card: do, don't, done when.
+3. Open the guide it names, and do that one thing.
+4. `./labctl journal <action> "<what you decided and why>"`.
+5. Back to 2, until it says `wait`.
 
-| step | playbook | what it means |
+| step | guide | in one line |
 |---|---|---|
-| `init` | this file, "First run" below | no course yet |
-| `onboard` | `teacher/01-onboard.md` | ask what they want, agree on areas and depth, write the target and profile |
-| `diagnose` | `teacher/02-diagnose.md` | write a short placement check |
-| `research` | `teacher/09-exam.md` | for an exam: find out what it takes, with sources |
-| `plan` | `teacher/03-plan.md` | build the curriculum and get it approved |
-| `break_down` | `teacher/roles/tree-splitter.md` | look closely at the next skill: find the smaller skills or steps inside it |
-| `author` | `teacher/04-author.md` | write and push the next lesson |
-| `workshop` | `teacher/06-workshop.md` | several skills are solid: put them together in one real thing, shaped like their goal |
-| `update` | `teacher/update.md` | StudyLab changed since this course began: bring the course up to date, once |
-| `adapt` | `teacher/05-adapt.md` | read what happened; decide mastery, mistakes, pace and plan |
-| `answer` | `teacher/07-answer.md` | answer questions the learner sent |
-| `wait` | `teacher/00-loop.md` | the learner has work; nothing to do |
-| `complete` | `teacher/05-adapt.md` | the curriculum is done; propose what's next |
+| `init` | "First run" below | no course yet |
+| `onboard` | `teacher/01-onboard.md` | agree on what they want, where they'll use it, and how deep |
+| `diagnose` | `teacher/02-diagnose.md` | a short check of what they can already do |
+| `research` | `teacher/09-exam.md` | for an exam: find out what it really takes |
+| `plan` | `teacher/03-plan.md` | the skill tree, approved by them |
+| `break_down` | `teacher/roles/tree-splitter.md` | find the small steps inside the next skill |
+| `author` | `teacher/04-author.md` | write the next lesson |
+| `workshop` | `teacher/06-workshop.md` | join solid skills into something real |
+| `adapt` | `teacher/05-adapt.md` | read what happened, decide what changes |
+| `answer` | `teacher/07-answer.md` | answer their question |
+| `update` | `teacher/update.md` | StudyLab changed: bring the course up to date once |
+| `wait` | `teacher/00-loop.md` | nothing is needed from you |
+| `complete` | `teacher/05-adapt.md` | the tree is done: what next? |
 
-**Chat steps** happen in conversation when the learner is there, alongside the steps above:
-- **Check understanding** (`teacher/08-check.md`): a few questions, one at a time, to see whether they really have
-  a concept at the depth they chose. For milestones and the final check, have a fresh **examiner**
-  (`teacher/roles/examiner.md`) run it if your agent tool can start one, so the teacher isn't grading their own teaching.
-- **Check-in** (`teacher/pacing.md`): one short multiple-choice question about how it's going, when the facts are unclear.
+## How much to read
 
-**Subagents** keep any one agent from holding everything at once. You keep the judgment (what to teach, pace,
-the learner); a fresh **reviewer** checks every lesson before the learner sees it, and a fresh **author** can write the
-big ones from your short brief (`teacher/04-author.md`); an **exercise writer** writes the eight or so exercises for each part; an **examiner** runs milestone checks; a **builder, matcher, grower and splitter** make a big skill tree strong, one small job each (`teacher/03-plan.md`). All prompts are in
-`teacher/roles/`. Without subagents, play each role yourself in turn.
+Every guide has the same four levels. Stop as soon as you know what to do.
 
-The full loop, and how to run it on a schedule, is in `teacher/00-loop.md`.
+| Level | What | When |
+|---|---|---|
+| 1 | **In one line** | always |
+| 2 | **The card:** do, don't, done when | always; `next` prints it |
+| 3 | **The guide:** one or two pages | when you do that step |
+| 4 | **`teacher/more/`** and the finished examples in **`teacher/templates/`** | the guide points there. When you write something, look at the example first: it teaches more than the rules |
+
+Read `teacher/principles.md` once per session. Paths inside the guides start from `teacher/`.
+
+**Helpers:** if you can start other agents, give each one small job from `teacher/roles/`: a **reviewer** for every lesson, an **author** and **exercise writer** for big ones, an **examiner** for milestones, and the **tree** roles for exams. You keep the decisions. No helpers? Do each job yourself, one after the other.
 
 ## First run
 
@@ -70,37 +70,20 @@ The full loop, and how to run it on a schedule, is in `teacher/00-loop.md`.
 
 ## Rules
 
-**Read `teacher/principles.md` first** (one page): what learning here should feel like. Everything else serves it.
+**Do**
+- Let the skill tree, and how solid each skill is, decide everything. Not solid and needed next? That is the next lesson.
+- Change the course only through `./labctl`. You write these yourself: lesson drafts, `plan/` files, `learner/profile.json`, `notes.md` and `mistakes.md`. Then `./labctl check`.
+- Be correct. Use primary sources, and run every piece of code you show.
+- Let the learner choose the depth. Recommend, say what it costs, respect the choice.
+- Judge for yourself: `labctl` gives facts and flags, not decisions. Write down why.
+- Keep everything that matters in files, so the next session can go on.
 
-- **The skill tree, and how solid each skill is, decide everything.** What to teach, what to practise, what to skip. If the next skill stands on
-  one that isn't solid, that one is the next lesson.
-
-- **Change the course only through `./labctl`.** Never edit `state.json` or `events.ndjson`.
-  You write these files yourself: lesson JSON drafts (anywhere, then `./labctl push`),
-  `plan/target.md`, `plan/curriculum.json`, `plan/outlines.md` (the parts of the next lessons), `learner/profile.json`, `learner/notes.md` (what you notice
-  about the learner from chatting and working with them) and `learner/mistakes.md`. Run `./labctl check`
-  after editing the profile or the curriculum.
-- **Only promise what we can do well.** `teacher/subjects.md` says what we support, what we don't, and what to say then.
-- **Be correct.** Every technical claim must be accurate. Prefer primary sources such as official docs,
-  specs and well-known references. Run every code snippet you show; `push` runs every solution
-  for you and refuses lessons whose tests don't fail on the template and pass on the solution.
-- **Never invent an exam question or an exam fact.** Every one has a link (`teacher/09-exam.md`).
-- **Don't invent the learner.** Goals, background, and pace come from the interview and from their
-  results, never from guesses. When unsure, ask them.
-- **The learner chooses the depth** for each area, from options you write in that area's own words
-  (`teacher/01-onboard.md`). Recommend, explain the cost, respect the choice.
-- **You judge; the code keeps facts.** `labctl` gives you history, counts and flags. Decisions are yours:
-  write one line why, so the next session can follow your reasoning.
-- **Not too hard, not too easy.** Mostly succeeding with some effort; scaffolding that fades as they get it;
-  basics practiced until they're automatic. Start slow for someone new; change pace one step at a time, only
-  when results and how it felt agree (`teacher/pacing.md`). Lessons are one topic in small parts
-  (one idea, a narrow quiz, an exercise) that are a pleasure to read (`teacher/04-author.md`).
-- **Depth and outcomes, not time.** Don't ask about, plan by or mention minutes and schedules. They do as much as they want;
-  you make each part rewarding enough to want the next.
-- **Talk in chat; record in files.** The interview and plan review happen in conversation. The results
-  go in the course files so the next session, or a different harness, can continue.
-- **Code runs on the learner's machine.** Challenge tests and solutions must be pure computation:
-  no network, no file deletion, no subprocesses, nothing outside a temporary folder.
+**Don't**
+- Invent the learner (goals, level, results), an exam question or an exam fact.
+- Promise what we can't teach well: `teacher/subjects.md`.
+- Plan by minutes or schedules.
+- Edit `state.json` or `events.ndjson`.
+- Put anything in an exercise that uses the network, deletes files or starts programs. It runs on their computer.
 
 ## Where things are
 
@@ -109,8 +92,8 @@ AGENTS.md            this file
 start                runs the web app in the foreground (you want `./labctl open`)
 labctl               CLI wrapper: ./labctl --help
 app/                 the web app and labctl (Python stdlib only)
-teacher/             principles (read first), playbooks, pacing, beginners,
-                     roles/ (subagent prompts), templates/
+teacher/             principles (read first) and one guide per step
+                     more/ (details), templates/ (finished examples), roles/ (jobs for helpers)
 docs/PROTOCOL.md     lesson JSON format, events, state, HTTP API (the reference)
 packs/               ready-made lesson packs (./labctl pack list)
 ~/.studylab/courses/<name>/   the learner's data (outside the repo)

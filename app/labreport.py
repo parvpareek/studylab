@@ -275,7 +275,7 @@ def _pace_lines(mods: list, events: list) -> list:
     if not units:
         out.append("- (none finished yet)")
     out += ["", "## Worth a look"] + ([f"- {f}" for f in flags] or ["- (nothing flagged)"])
-    out += ["- Facts, not verdicts: teacher/pacing.md says how to judge them.", ""]
+    out += ["- Facts, not verdicts: teacher/05-adapt.md says how to judge them.", ""]
     return out
 
 

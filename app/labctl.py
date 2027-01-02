@@ -258,8 +258,13 @@ def cmd_open(args) -> int:
 def _print_step(step: dict):
     print(f"NEXT: {step['step']}  →  read {step['playbook']}")
     print(f"  why: {step['reason']}")
+    if card := step.get("card"):
+        print(f"  in one line: {card['in_one_line']}")
+        for head, key in (("do", "do"), ("don't", "dont")):
+            print(f"  {head}:" + "".join(f"\n    - {x}" for x in card[key]))
+        print(f"  done when: {card['done_when']}")
     for key, val in step.items():
-        if key in ("step", "playbook", "reason"):
+        if key in ("step", "playbook", "reason", "card"):
             continue
         print(f"  {key}: {json.dumps(val, ensure_ascii=False, default=str)[:1500]}")
 
@@ -569,7 +574,7 @@ def cmd_brief(args) -> int:
 
 
 def cmd_mastery(args) -> int:
-    """Facts per concept, recent units, and flags. No verdicts: the tutor decides (teacher/pacing.md)."""
+    """Facts per concept, recent units, and flags. No verdicts: the tutor decides (teacher/05-adapt.md)."""
     _need_course()
     rows = labplan.concept_mastery()
     units, flags = labplan.recent_units(), labplan.attention_flags()
@@ -908,7 +913,7 @@ def cmd_bank(args) -> int:
 
 
 def cmd_tree(args) -> int:
-    """The skill tree's shape, and what is worth a second look. Facts only: teacher/roles/tree-critic.md judges."""
+    """The skill tree's shape, and what is worth a second look. Facts only: the tutor judges."""
     _need_course()
     cur = labplan.load_curriculum()
     errs, _ = labplan.check_curriculum(cur)

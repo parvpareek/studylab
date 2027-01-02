@@ -1,4 +1,4 @@
-"""The skill tree's shape: facts that are easy to miss in a long list. It points; the planner and the critic judge (teacher/03-plan.md, "A strong tree")."""
+"""The skill tree's shape: facts that are easy to miss in a long list. It points; the planner and the critic judge (teacher/more/big-tree.md)."""
 from __future__ import annotations
 
 import re

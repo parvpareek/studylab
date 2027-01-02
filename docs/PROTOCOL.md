@@ -59,7 +59,7 @@ A lesson is one JSON object. **Bold** fields are required.
 | `track_meta` | object | `{"name": "Articulation", "color": "#38bdf8", "blurb": "optional"}`. Creates the track if `track` is unknown. `color` must be `#rgb` or `#rrggbb`. |
 | `explain_prompt` | string | No longer used; ignored. |
 | `concepts` | string[] | Curriculum concept ids this lesson teaches. Also allowed on parts, questions and challenges; the most specific tag wins. Drives `labctl mastery`. Unknown ids are warnings. |
-| `role` | string | `lesson` (default), `diagnostic` (placement check: no review, no pass/fail), `review` (reinforcement or an answer to a question), `capstone`, `workshop` (flat: its `challenges` are the steps of one thing that grows; see "Workshop" below). |
+| `role` | string | `lesson` (default), `diagnostic` (placement check: no review, no pass/fail), `review` (reinforcement or an answer to a question), `workshop` (flat: its `challenges` are the steps of one thing that grows; see "Workshop" below). |
 | `schema_version` | number | `1`. |
 | `source` | object | `{"generated_by": "<your harness>", "created_at": "<ISO-8601 UTC>", "reason": "<why this lesson, why now, in one line>"}`. Bump `created_at` on `--replace` to re-show the banner. |
 
@@ -300,7 +300,7 @@ events from the previous flat version or from removed parts. Fumbles show `modul
 - **Requests for next lesson**: what the learner asked for.
 - **Explain-back grades**, **Questions the learner asked** (Ask tutor).
 - **Concepts (facts)**: per concept: first try, latest answers, all answers, review misses, code runs.
-- **Recent units** (first try, most runs, how it felt) and **Worth a look** (flags). Facts only; the tutor judges (`teacher/pacing.md`).
+- **Recent units** (first try, most runs, how it felt) and **Worth a look** (flags). Facts only; the tutor judges (`teacher/05-adapt.md`).
 - **Lessons in this course**: every lesson, its status, and whether it came from a pack or the tutor.
 
 Levels are earned, never inflated: 4 steps per lesson = brief read, quiz passed (≥70%, rounded up),

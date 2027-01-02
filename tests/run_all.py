@@ -900,6 +900,40 @@ def exams():
     core.configure(None)
 
 
+GUIDE_WORDS = 1100       # a guide is one or two pages; details go in teacher/more/
+LESSON_WORDS = 4500      # everything a tutor must read to write a lesson for a beginner
+
+
+def guides():
+    """The guides stay short, have the same card at the top, and point to things that exist."""
+    import labplan  # noqa: E402
+    teacher, words = REPO / "teacher", lambda p: len(p.read_text().split())
+    step_guides = {p for p in labplan.PLAYBOOKS.values() if p.startswith("teacher/")} | {"teacher/08-check.md", "teacher/beginners.md", "teacher/roles/reviewer.md"}
+    cards = {p: labplan.guide_card(p) for p in step_guides}
+    bad = [p for p, c in cards.items() if not (c["in_one_line"] and 2 <= len(c["do"]) <= 7 and 2 <= len(c["dont"]) <= 7 and c["done_when"])]
+    check(not bad, f"every step's guide opens with its card: one line, do, don't, done when {bad or ''}")
+    long = [f"{p.name}: {words(p)}" for p in teacher.glob("*.md") if words(p) > GUIDE_WORDS]
+    need = sum(words(p) for p in [REPO / "AGENTS.md"] + [teacher / f"{n}.md" for n in ("principles", "04-author", "lesson-format", "beginners")])
+    check(not long and need <= LESSON_WORDS, f"the guides stay short ({need} words to write a beginner's lesson) {long or ''}")
+    lost = []
+    for f in [REPO / "AGENTS.md", REPO / "README.md", REPO / "docs" / "PROTOCOL.md", *teacher.rglob("*.md")]:
+        text = f.read_text()
+        for ref in set(re.findall(r"`((?:teacher/)?(?:(?:more|roles|templates)/)?[a-z0-9-]+\.(?:md|json))`", text)):
+            if ref.startswith(("teacher/", "more/", "roles/", "templates/")) or re.match(r"0\d-|principles|beginners|lesson-format|subjects|update", ref):
+                if not (REPO / ref).exists() and not (teacher / ref).exists():
+                    lost.append(f"{f.name} → {ref}")
+        for ref, n in re.findall(r"`(?:teacher/)?([a-z0-9-]+\.md)` §(\d+)", text):
+            if (teacher / ref).exists() and not re.search(rf"^## {n}\. ", (teacher / ref).read_text(), re.M):
+                lost.append(f"{f.name} → {ref} §{n}")
+    for f in (REPO / "app").glob("*.py"):
+        for ref, n in re.findall(r"teacher/((?:roles/|more/|templates/)?[a-z0-9-]+\.(?:md|json))(?: §(\d+))?", f.read_text()):
+            if not (teacher / ref).exists() or n and not re.search(rf"^## {n}\. ", (teacher / ref).read_text(), re.M):
+                lost.append(f"{f.name} → {ref} {n}")
+    check(not lost, f"every guide and section that is pointed to exists {sorted(set(lost)) or ''}")
+    out = labctl("next").stdout
+    check("in one line:" in out or "First run" in out, "next prints the card, so nobody has to open the guide to know what to do and what not")
+
+
 def workshops():
     """Several solid skills joined into one real thing: when it comes up, what a good one has, and what the results say."""
     import labcore as core  # noqa: E402
@@ -1016,6 +1050,7 @@ def main() -> int:
         runner_input()
         templates()
         exams()
+        guides()
         workshops()
         packs()
     finally:

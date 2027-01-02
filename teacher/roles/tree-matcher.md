@@ -11,6 +11,6 @@ For each question:
    Most papers have some, even with a good tree. None at all, or the same number of skills on every question, means you matched too quickly.
 5. **Complete on its own?** The learner sees only this question. Put a shared story in `context`, the full text of each choice in `options` (not "(A)"), and in `explanation` every step, not
    "it can be shown".
-6. The rest as in `teacher/09-exam.md` §2: exact wording, level, seconds, source with its link, how you checked.
+6. The rest as in `teacher/more/question-bank.md`: exact wording, level, seconds, source with its link, how you checked.
 
 Skip questions that need a figure you can't describe, and say how many. Then `./labctl bank add <file>`, and fix what it reports.

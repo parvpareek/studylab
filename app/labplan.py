@@ -9,7 +9,7 @@ of the same one) can pick up where the last one stopped:
     plan/journal.md        why past decisions were made
     events.ndjson          what actually happened  -> concept_mastery(), recent_units(), attention_flags()
 
-The code keeps facts; the tutor judges (teacher/pacing.md). next_step() says which playbook in teacher/ to
+The code keeps facts; the tutor judges (teacher/05-adapt.md). next_step() says which playbook in teacher/ to
 run now, and brief() gathers what a session starts from. Stdlib only.
 """
 from __future__ import annotations
@@ -316,7 +316,7 @@ def _days_ago_iso(days: int) -> str:
 def concept_mastery(mods: list | None = None, events: list | None = None) -> dict:
     """Facts per concept, from questions and challenges tagged with it: first-try answers, the latest answers,
     review answers and recent misses, code runs and chat-check notes. No verdicts:
-    the tutor judges what they mean (teacher/pacing.md).
+    the tutor judges what they mean (teacher/05-adapt.md).
     """
     mods = core.load_raw_modules() if mods is None else mods
     events = core.read_events() if events is None else events
@@ -772,7 +772,7 @@ def attention_flags(mods: list | None = None, events: list | None = None, state:
                 flags.append(f"{chid}: {'passed on run ' + str(runs) if ch['passed_on'] else str(runs) + ' runs, not passed yet'}")
     feels = [e.get("rating") for e in events if e.get("type") == "feel"]
     if "too_fast" in feels[-2:]:
-        flags.append("they said a part went too fast: next ones start from the plain idea and its words, one step per line (teacher/pacing.md)")
+        flags.append("they said a part went too fast: next ones start from the plain idea and its words, one step per line (teacher/05-adapt.md)")
     if feels[-2:] == ["too_hard", "too_hard"]:
         flags.append("the last two parts both felt too hard")
     if feels[-2:] == ["too_easy", "too_easy"]:
@@ -1055,7 +1055,7 @@ def next_step() -> dict:
                      recent_units=recent_units(events), flags=attention_flags(mods, events, state, cur),
                      student=student(mods, events, state, cur, profile))
     if not upcoming and not teaching:
-        return _step("complete", "Every concept in the curriculum is done. Propose a capstone or new goals.")
+        return _step("complete", "Every concept in the curriculum is done. Look at what the target calls done, then propose a new goal.")
     if upcoming and (not teaching or (not unstarted and all(r["pct"] >= 50 for r in teaching))):
         back = revisit(upcoming, cur, mods, events)
         if back:
@@ -1089,8 +1089,21 @@ def next_step() -> dict:
                  lessons=teaching, review_due=review_due(state, mods))
 
 
+def guide_card(path: str) -> dict:
+    """The top of a guide: its one line, what to do, what not to do, and when it's done. `next` shows it, so a tutor
+    that reads nothing else still has the most important part. The guide is the only place it's written."""
+    f = core.REPO / path
+    if not f.exists():
+        return {}
+    text = f.read_text(encoding="utf-8")
+    line = lambda name: (m.group(1).strip() if (m := re.search(rf"^\*\*{name}:\*\* (.+)$", text, re.M)) else "")
+    bullets = lambda name: re.findall(r"^- (.+)$", m.group(1), re.M) if (m := re.search(rf"^\*\*{name}\*\*\n((?:- .+\n)+)", text, re.M)) else []
+    return {"in_one_line": line("In one line"), "do": bullets("Do"), "dont": bullets("Don't"), "done_when": line("Done when")}
+
+
 def _step(step: str, reason: str, **details) -> dict:
-    return {"step": step, "playbook": PLAYBOOKS[step], "reason": reason, **details}
+    card = guide_card(PLAYBOOKS[step])
+    return {"step": step, "playbook": PLAYBOOKS[step], "reason": reason, **({"card": card} if card else {}), **details}
 
 
 def status() -> dict:

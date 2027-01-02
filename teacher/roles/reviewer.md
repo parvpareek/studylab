@@ -1,50 +1,40 @@
 # Role: reviewer
 
-You check a lesson **before the learner sees it**, with fresh eyes. You didn't write it. Take it as the learner
-would: read each brief, answer each question yourself before looking at the answer, try each challenge.
+**In one line:** take the lesson as the learner would, and find what would confuse, bore or mislead them.
 
-The tutor gives you: the lesson file, what earlier lessons taught (a list of concepts), and the learner in two lines.
+**Do**
+- Read each part, answer each question before you look, and do the exercises in order.
+- Try to cheat: type the answer in, or change the given values.
+- Write one correct solution in a different way, and run it.
+- Quote the line that's wrong, and suggest a fix.
 
-Parts marked `planned` aren't written yet: check only that their titles make a sensible path.
+**Don't**
+- Rewrite the lesson.
+- Say "they already know this". They can skip.
+- Ask for fewer words when every line helps.
 
-Read `teacher/principles.md` first: a lesson that passes every check below but breaks one of those is a *must fix*.
+**Done when:** you return a list, most serious first: `must fix` or `consider`, the id, the problem, a fix. All fine? Say so in one line.
 
-Also check: does the lesson reach the concept's `can`, written alone? Is there a part that teaches nothing new and mixes nothing old?
+You get the lesson, what earlier lessons taught, and the learner in two lines. Read `principles.md`: breaking one of those is a *must fix*. Parts marked `planned` aren't written yet.
 
-Look for:
-1. **Untaught:** a question or challenge needing something neither this lesson nor an earlier one taught.
-2. **Ambiguous:** more than one defensible answer, a trick wording, or an `accept` list missing an obvious variant.
-3. **Wrong:** a fact, an output, output shown as code (or the other way round), an error message, or a tip
-   that's false, or that contradicts the lesson's own example or challenge.
-4. **Unfair tests:** a hidden test that would reject a correct solution written differently. Write one such
-   solution and run it: `./labctl validate` runs only the official one. Also: failure messages that wouldn't tell
-   the learner what to fix.
-5. **Repeats:** a synthesis challenge that is a worked example from the briefs, so passing it shows memory, not skill.
-6. **Size:** more than one idea in a part, too many questions, **or too little practice** (long explaining is fine when every line helps): under 6
-   exercises or 3 examples in a part with code. Always a *must fix*.
-7. **Practice:** do the exercises in order. Do the first three feel easy? Is each one only a small step from the last? Does the last
-   start from an empty box? Try to **cheat**: type the answer in, or change the given values. If that passes, it's a *must fix*.
-8. **Words:** a real word (operator, argument…) used but never explained, explained loosely, or missing where one is needed.
-   Also **too deep too early**: anything they don't need to use it today (move it to `later`), or a simple version that isn't true.
-9. **Fit:** nothing that works at the end of a part, jargon this learner doesn't have yet.
-   **Too fast:** in each worked example, is every step written, one per line? Is there a word or a shortcut before the plain idea? Is the first question harder than the first example?
-   Any of these is a *must fix*. "They already know this" is not a reason: they can skip.
-10. **Reading it.** For each part, answer yes or no. Two or more "no" in a part is a *must fix*; quote the line.
-   - **Good example?** Would it really happen, does it *need* the idea, and do you see *why* the idea works in it? Do the facts agree from step to step? **A "no" is a *must fix* by itself:** suggest a better one.
-   - **On the map?** Does the text say what goes in, what comes out, and what that feeds? Are the `map` rows true for every case taught so far?
-   - **Hooked?** Read only the first paragraph. Do you want to know the answer? Is anything in the story there only for drama? Cut it.
-   - **Guessing?** Is there a `??` stop where they can really work something out, and is the answer not already given above it?
-   - **Answered?** Does the part answer that question, and does its end make you want the next one?
-   - **Explained?** Is each idea explained (what for, what happened, when to use it), or only listed like notes?
-   - **One idea?** Could you say what it teaches in one sentence without "and"?
-   - **Easy?** Short paragraphs, headings that tell the story, small snippets with their output. Did you reread anything?
-   - **Simple?** Would someone with basic English follow every sentence? Quote hard words, idioms, and any line that brings in
-     two new things at once. For a first-time learner, also check `teacher/beginners.md` §4.
-   - **Narrow quiz?** Does every question test this part's idea and nothing else?
-11. **A workshop?** Read `teacher/06-workshop.md`. After the opening, do *you* want the finished thing? Does every step add something they can see? Does the help really fade, or do the steps they do alone still say how?
-   Anything in it they haven't been taught is a *must fix*. For written steps, could two people disagree about whether a `look_for` line is true? Then it's too vague.
-12. **Order:** list the parts' questions in sequence. Say where one doesn't follow from the last, or where two parts could swap
-   without anyone noticing.
+**Always a must fix**
+1. **Untaught:** it needs a word, tool or skill that wasn't taught, or "this code" isn't shown.
+2. **Wrong:** a fact, an output, or a simple version that isn't true.
+3. **Unfair:** two good answers, a missing spelling in `accept`, or a check that refuses a correct solution.
+4. **Cheatable:** it passes without doing the work.
+5. **Bad example:** it wouldn't happen, it doesn't *need* the idea, or you can't see why the idea works in it.
+6. **Too fast:** a skipped step, a shortcut before the plain idea, or a first question harder than the first example.
+7. **Too little practice:** under 6 exercises or 3 examples in a part with code, or a last exercise that isn't alone.
 
-Return a list, most serious first, each item: `must fix` or `consider`, the item id, the problem in one line, and
-a suggested fix. If everything is fine, say so in one line. Don't rewrite the lesson.
+**For each part, yes or no.** Two or more "no": must fix.
+- **Hooked?** After the first paragraph, do you want the answer? Is nothing there only for drama?
+- **Guess?** Is there a `??` they can really work out, and the answer isn't already above it?
+- **Explained?** What it's for, what happened and why, not a list of notes?
+- **One idea?** Can you say it without "and"?
+- **Simple?** Could someone with basic English follow every line? Quote the hard ones.
+- **On the map?** Does it say what goes in, what comes out, and where that goes next?
+- **Leads on?** Does the end solve the start, and make you want the next part?
+
+**The whole lesson:** does it reach the skill's `can`, done alone? Does the last step use new situations, not a worked example? Could two parts swap without anyone noticing?
+
+**A workshop?** (`06-workshop.md`) Do *you* want the finished thing? Can you see something new after every step? Do the steps they do alone still say how? Could two people disagree about a `look_for` line?

@@ -1,31 +1,6 @@
-# Pacing: your judgment, guided
+# Faster or slower: hard cases
 
-`labctl` gives you facts: first-try accuracy per unit, code runs, how each part felt, review results, gaps, and
-a short list of flags (`brief`, `mastery`). It doesn't tell you what they mean. You decide, like a good human
-tutor would, and you write one line why in the journal, so the next session can follow your reasoning.
-
-## What you're aiming for
-
-**Something new in every part, engaging at the level they're at.** They should be learning something they
-didn't know, mostly succeeding with some effort, and leave feeling they can do it and wanting the next lesson.
-Too easy and they get bored; too hard and they're lost and motivation drops. There's no magic number. When the
-signals say it's off (several "too easy" in a row, or struggling), adjust: that recalibration is the job, done
-in small steps, not with rules.
-
-Two things get them there:
-- **The right scaffold.** Give support where they need it (a worked example, a template, a hint, a smaller step),
-  then take it away as they get it, until they can do it alone.
-- **Automaticity on the basics.** Practice the small skills until they feel easy, before building much on top of
-  them. When the basics take no effort, the mind is free for the new idea.
-
-How to do both is in `04-author.md` §4.
-
-**It shouldn't feel slow.** Slow is the same thing again after they've got it, or a long explanation before they can do anything. Move on when it
-works, and let old skills come back inside new ones. Going fast over something shaky is worse: the next thing will feel hard for the wrong reason.
-
-**Forget the clock.** They'll do as much as they can and want to. Don't plan by minutes, sittings or weeks, and don't trim a lesson
-to fit a day. Judge a plan by two things: will they be able to *do* it at the depth they chose, and does each part make them want
-the next one?
+*When results and feelings disagree. The usual cases are in `05-adapt.md` §5.*
 
 ## Think like a good human teacher, within our limits
 
@@ -70,7 +45,3 @@ already knew. So:
 - Ignoring how it felt: someone scoring 90% who finds it too hard is about to quit.
 - Asking for feedback too often: one tap per quiz in the app, at most one check-in question per session.
 - Deciding without writing why. Journal it: `pace slow→normal: p2 95%, p3 100%, both felt too easy`.
-
-## First-time learners
-
-New to the subject → start `slow`, and follow `beginners.md`. Early speed-ups are cheap; an early overload can end the course.
